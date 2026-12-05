@@ -21,6 +21,7 @@ export function ProfilesSheet({ store, profiles, onChanged, onClose }: { store: 
   const [targetFor, setTargetFor] = useState<string | null>(null);
   const [tNutrient, setTNutrient] = useState<(typeof TARGET_NUTRIENTS)[number][0]>("total_sugars");
   const [tValue, setTValue] = useState("");
+  const [removing, setRemoving] = useState<string | null>(null);
 
   async function run(fn: () => Promise<void>) {
     setError(null);
@@ -94,6 +95,31 @@ export function ProfilesSheet({ store, profiles, onChanged, onClose }: { store: 
                 <Button variant="ghost" onClick={() => setTargetFor(targetFor === p.id ? null : p.id)}>
                   {t("profiles.target")}
                 </Button>
+                <Button variant="ghost" className="text-chilli" onClick={() => setRemoving(p.id)}>
+                  {t("profiles.remove")}
+                </Button>
+              </div>
+            )}
+            {removing === p.id && (
+              <div role="alertdialog" aria-label={t("profiles.removeConfirm", { name: p.displayName })} className="mt-2 rounded-xl border-2 border-chilli bg-chilli-wash p-2">
+                <p className="text-sm font-bold">{t("profiles.removeConfirm", { name: p.displayName })}</p>
+                <div className="mt-2 flex gap-2">
+                  <Button
+                    variant="secondary"
+                    onClick={() =>
+                      run(async () => {
+                        await store.remove(p.id);
+                        setRemoving(null);
+                        if (targetFor === p.id) setTargetFor(null);
+                      })
+                    }
+                  >
+                    {t("profiles.removeYes")}
+                  </Button>
+                  <Button variant="ghost" onClick={() => setRemoving(null)}>
+                    {t("scan.cancel")}
+                  </Button>
+                </div>
               </div>
             )}
 

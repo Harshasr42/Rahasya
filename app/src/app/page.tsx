@@ -2,7 +2,6 @@ import Link from "next/link";
 import { t } from "@/lib/i18n";
 import { RecentList } from "@/components/RecentList";
 import { LabelDecodeHero } from "@/components/LabelDecodeHero";
-import { ScanStoryHero } from "@/components/ScanStoryHero";
 import { IconBarcode, IconCamera, IconChevron, IconSearch } from "@/components/icons";
 import { Wordmark } from "@/components/ui";
 
@@ -24,7 +23,7 @@ export default function Home() {
   return (
     <main className="page-in mx-auto w-full max-w-xl px-4 pb-12 pt-4 lg:grid lg:max-w-6xl lg:grid-cols-[1fr_1fr] lg:gap-x-14 lg:px-8 lg:pt-8">
       <div className="hidden lg:col-start-2 lg:row-span-4 lg:row-start-1 lg:block lg:pt-20">
-        <ScanStoryHero />
+        <LabelDecodeHero />
       </div>
       <div className="lg:col-start-1">
       <Wordmark />
@@ -34,9 +33,6 @@ export default function Home() {
         <span className="block">{t("home.headline3")}</span>
       </h1>
       <p className="mt-4 max-w-[52ch] text-lg text-ink-2">{t("home.subline")}</p>
-      <div className="lg:hidden">
-        <ScanStoryHero />
-      </div>
 
       <section aria-labelledby="find-h" className="mt-6">
         <h2 id="find-h" className="text-xl font-extrabold">{t("home.findTitle")}</h2>

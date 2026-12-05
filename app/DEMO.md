@@ -29,12 +29,11 @@ it for the question "why label community data?"
 |---|---|
 | Working progress | The live script below on Boost / Dairy Milk / Frooti, plus the offline switch |
 | Technical build | `/journey` → "Under the hood": AI reads, you confirm, code calculates; 251 tests; OFF v3.6 + cache + rate limit; offline replay |
-| Design & ease of use | Home hero (scan → answer → better choice), 2 taps to an answer, 1 tap to reopen |
+| Design & ease of use | Dark glass UI, 2 taps to an answer, 1 tap to reopen, glowing answer card on Quick View |
 | Acting on Round 1 feedback | `/journey` → "You asked. We built it." → **Try a bill** (Retail Connect) |
 | Teamwork & plan to finish | `/journey` → Team roles + Done / Next 2 weeks / Later |
 
-**Opening (15 s):** let the Home hero play once: "Scan once. Know instantly. Choose better." The animation shows the
-real Boost record (3.2 g sugar in a 9 g sachet → a better choice at 13.0 g protein → how it was calculated).
+**Opening (15 s):** on Home, read the headline: "Scan once. Know instantly. Choose better." Then go straight to Scan barcode.
 **Closing (20 s):** Home → **Since Round 1** page: feedback → what we built → team → plan to finish.
 
 ## The script (3 minutes)

@@ -27,8 +27,7 @@ the maths, so every number can be traced back to its source."
 
 ### 1. Home screen (`/`)
 - **What you see:**
-  - the headline and the animated phone (the *recorded* real Boost example: scan → 3.2 g sugar → a better choice →
-    how it was calculated);
+  - the headline "Scan once. Know instantly. Choose better.";
   - three ways to find a product;
   - **Recently checked**, **Since Round 1**, **For stores: Retail Connect**, and **Try with sample data**.
 - **Why:** one clear question, "What product are you checking?". No sign-up and no tutorial.
@@ -229,7 +228,7 @@ the maths, so every number can be traced back to its source."
 5. **If anything fails:** present from this laptop at **http://localhost:3100**. It's running and fully tested.
 
 ## PART D: Before you go on stage
-- Open Home and let the hero play.
+- Open Home.
 - Warm up Boost → Compare (More protein) and Dairy Milk → Compare (Less sugar).
 - Charged device, brightness at maximum, Do Not Disturb on, packets in hand.
 - Rehearse once live and once in sample mode.

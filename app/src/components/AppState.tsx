@@ -38,6 +38,8 @@ export interface AppData {
   category: string | null;
   goal: Goal;
   sampleProfiles: SampleProfile[];
+  /** The illustrative family is added once; removing everyone must not bring it back. */
+  sampleSeeded: boolean;
   sampleList: string[];
   /** A barcode the user typed or scanned — kept across fallbacks so progress is never lost. */
   barcodeDraft: string;
@@ -53,6 +55,7 @@ export const INITIAL: AppData = {
   category: null,
   goal: "total_sugars",
   sampleProfiles: [],
+  sampleSeeded: false,
   sampleList: [],
   barcodeDraft: "",
   searchDraft: "",

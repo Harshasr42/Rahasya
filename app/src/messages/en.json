@@ -219,7 +219,10 @@
     "targetNutrient": "Nutrient",
     "targetValue": "Amount per day",
     "close": "Close",
-    "perDay": "per day"
+    "perDay": "per day",
+    "remove": "Remove",
+    "removeConfirm": "Remove {name}? Their consent and targets are deleted too.",
+    "removeYes": "Yes, remove"
   },
   "choose": {
     "title": "Choose Better",

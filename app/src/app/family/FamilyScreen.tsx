@@ -43,9 +43,9 @@ export function FamilyScreen() {
 
   // Seed the illustrative sample personas once (pending consent: each still agrees for themselves).
   useEffect(() => {
-    if (ready && local && data.sampleProfiles.length === 0)
-      update({ sampleProfiles: SAMPLE_PERSONAS.map((n, i) => ({ id: `sample-${i + 1}-${n}`, displayName: n, consent: "pending", targets: [] })) });
-  }, [ready, local, data.sampleProfiles.length, update]);
+    if (ready && local && !data.sampleSeeded && data.sampleProfiles.length === 0)
+      update({ sampleSeeded: true, sampleProfiles: SAMPLE_PERSONAS.map((n, i) => ({ id: `sample-${i + 1}-${n}`, displayName: n, consent: "pending", targets: [] })) });
+  }, [ready, local, data.sampleSeeded, data.sampleProfiles.length, update]);
 
   // Sample mode reads profiles straight from state (always current); live mode fetches from the server.
   const profiles: ProfileItem[] = useMemo(
