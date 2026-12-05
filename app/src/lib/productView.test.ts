@@ -159,3 +159,13 @@ describe("reopen without a new photo", () => {
     expect(recentRef({ ...base, scanId: "manual-sample" }, null)).toBeNull();
   });
 });
+
+import { displayName } from "./productView";
+describe("displayName", () => {
+  it("never repeats the brand", () => {
+    expect(displayName("Boost", "Boost")).toBe("Boost");
+    expect(displayName("Britannia", "Good Day Cashew Cookies")).toBe("Britannia Good Day Cashew Cookies");
+    expect(displayName("Horlicks", "Horlicks Lite")).toBe("Horlicks Lite");
+    expect(displayName(null, null)).toBe("");
+  });
+});

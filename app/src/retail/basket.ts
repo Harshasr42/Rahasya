@@ -7,6 +7,7 @@ import { calculate } from "@/nutrition/engine";
 import { formatNutrient, type DisplayUnit } from "@/nutrition/format";
 import type { NutrientId, NutrientRecord } from "@/types/nutrition";
 import type { ProductInfo } from "@/contracts";
+import { displayName } from "@/lib/productView";
 
 export interface StoreItem {
   barcode: string;
@@ -81,7 +82,7 @@ export interface ProductSummary {
 }
 
 export function productSummary(l: Line): ProductSummary {
-  const name = l.lookup.k === "nutrition" ? [l.lookup.product.brand, l.lookup.product.name].filter(Boolean).join(" ") || l.item?.name || l.barcode : (l.item?.name ?? `Item ${l.barcode}`);
+  const name = l.lookup.k === "nutrition" ? displayName(l.lookup.product.brand, l.lookup.product.name) || l.item?.name || l.barcode : (l.item?.name ?? `Item ${l.barcode}`);
   if (l.lookup.k !== "nutrition") return { barcode: l.barcode, name, qty: l.qty, status: l.lookup.k, source: null, rows: [], basisUnit: null, netQty: null, missing: [] };
   const { nutrients, product } = l.lookup;
   const rows = KEY_NUTRIENTS.map((id) => {

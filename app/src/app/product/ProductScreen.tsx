@@ -16,7 +16,7 @@ import { api, liveConfigured } from "@/lib/browser";
 import { t } from "@/lib/i18n";
 import { portionLabel } from "@/lib/labels";
 import { lookupBarcodeClient, searchCatalogue } from "@/lib/products";
-import { catalogueToCurrent, essentialRows, quickActions, quickRows, quickSource, recentRef, type Current } from "@/lib/productView";
+import { catalogueToCurrent, displayName, essentialRows, quickActions, quickRows, quickSource, recentRef, type Current } from "@/lib/productView";
 import { keyOf, recordRecent, setSaved, useRecents } from "@/lib/recents";
 import { isFixtureName, SAMPLE_CATALOGUE, sampleBarcodeView } from "@/fixtures";
 import { freshnessOf } from "@/nutrition/freshness";
@@ -95,7 +95,7 @@ export function ProductScreen() {
 
   // Remember what was opened (identifiers only) so it can be reopened in one tap.
   const ref = scan ? recentRef(scan, sampleName) : null;
-  const label = scan ? [scan.product.brand, scan.product.name].filter(Boolean).join(" ") || t(scan.product.dataSource === "open_food_facts" ? "product.nameUnknown" : "scan.productNotOnPhoto") : "";
+  const label = scan ? displayName(scan.product.brand, scan.product.name) || t(scan.product.dataSource === "open_food_facts" ? "product.nameUnknown" : "scan.productNotOnPhoto") : "";
   useEffect(() => {
     if (!scan || !ref || open) return;
     recordRecent({ ...ref, label: [label, scan.product.variant].filter(Boolean).join(" · "), checkedAt: scan.product.retrievedAt ?? scan.nutrients[0]?.capturedAt ?? null, sample });

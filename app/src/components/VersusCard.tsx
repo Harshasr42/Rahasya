@@ -5,6 +5,7 @@ import { useState } from "react";
 import { t } from "@/lib/i18n";
 import { GOAL_DIRECTION, type Candidate, type Comparison, type Goal } from "@/nutrition/alternatives";
 import { IconBasket, IconCheck } from "./icons";
+import { displayName } from "@/lib/productView";
 import { AnimatedNumber, EvidenceStamp } from "./ui";
 
 function Bars({ c, highlight }: { c: Comparison; highlight: "alt" | "orig" }) {
@@ -48,7 +49,7 @@ export function VersusCard({ best, portionText, scanLabel, onSave }: { best: Can
         <div className="bg-turmeric-wash p-4">
           <div className="text-[13px] font-bold uppercase tracking-[0.06em] text-ink-2">{t("choose.alternative")}</div>
           <div className="mt-1 font-extrabold leading-snug">
-            {p.brand} {p.name}
+            {displayName(p.brand, p.name)}
           </div>
           <div className="text-[13px] text-ink-2">{p.variant}</div>
         </div>

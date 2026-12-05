@@ -174,3 +174,12 @@ export function recentRef(c: Current, sample: SampleName | null): { kind: Recent
   return null;
 }
 
+
+/** "Brand Name" without repeating the brand when the record's name already is (or starts with) the brand. */
+export function displayName(brand: string | null | undefined, name: string | null | undefined): string {
+  const b = brand?.trim() ?? "";
+  const n = name?.trim() ?? "";
+  if (!b) return n;
+  if (!n) return b;
+  return n.toLowerCase().startsWith(b.toLowerCase()) ? n : `${b} ${n}`;
+}

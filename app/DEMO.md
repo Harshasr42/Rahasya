@@ -24,6 +24,19 @@ it for the question "why label community data?"
    18.7 g sat fat per 100 g). If a printed value differs, say "community data can be out of date, which is why we show
    the source", or photograph that label instead.
 
+## Scoring map (Round 2: 5 × 10 marks)
+| Criterion | Show |
+|---|---|
+| Working progress | The live script below on Boost / Dairy Milk / Frooti, plus the offline switch |
+| Technical build | `/journey` → "Under the hood": AI reads, you confirm, code calculates; 251 tests; OFF v3.6 + cache + rate limit; offline replay |
+| Design & ease of use | Home hero (scan → answer → better choice), 2 taps to an answer, 1 tap to reopen |
+| Acting on Round 1 feedback | `/journey` → "You asked. We built it." → **Try a bill** (Retail Connect) |
+| Teamwork & plan to finish | `/journey` → Team roles + Done / Next 2 weeks / Later |
+
+**Opening (15 s):** let the Home hero play once: "Scan once. Know instantly. Choose better." The animation shows the
+real Boost record (3.2 g sugar in a 9 g sachet → a better choice at 13.0 g protein → how it was calculated).
+**Closing (20 s):** Home → **Since Round 1** page: feedback → what we built → team → plan to finish.
+
 ## The script (3 minutes)
 | Time | Say | Do |
 |---|---|---|

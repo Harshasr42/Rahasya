@@ -1,13 +1,12 @@
 {
   "app": {
     "name": "RAHASYA",
-    "nameKn": "ರಹಸ್ಯ",
-    "tagline": "A Kannada-first food-label understanding platform for Indian families.",
+    "tagline": "Know what’s in your food — every number traceable.",
     "sampleBadge": "Sample — not live",
     "loading": "Loading…",
     "errorGeneric": "Something went wrong. Please try again.",
-    "langToggle": "ಕನ್ನಡ / English",
-    "offline": "You seem to be offline. Check your connection and try again."
+    "offline": "You seem to be offline. Check your connection and try again.",
+    "nameSub": "Label, decoded"
   },
   "nav": {
     "scan": "Scan food",
@@ -24,8 +23,8 @@
     "fixtureClear": "Sample: clear label",
     "fixturePartial": "Sample: partly readable label",
     "fixtureUnreadable": "Sample: unreadable photo",
-    "headline": "Know what’s in your food.",
-    "subline": "Find a product. Understand it. Choose with confidence.",
+    "headline": "Scan once.",
+    "subline": "Point at any packet. See its declared nutrition for your portion, how every number was calculated, and a better choice — with honest trade-offs.",
     "fixturesNote": "Sample — not live. For trying the app without a packet.",
     "heroPeople": "Total sugars for each person, possible portion",
     "findTitle": "Find a product",
@@ -45,7 +44,10 @@
     "sampleBarcode": "Sample: barcode lookup (recorded Open Food Facts record)",
     "sampleSearch": "Sample: search the sample catalogue",
     "retailLink": "For stores: RAHASYA Retail Connect (simulated demo)",
-    "sampleRetail": "Sample: Retail Connect bill (offline)"
+    "sampleRetail": "Sample: Retail Connect bill (offline)",
+    "headline2": "Know instantly.",
+    "headline3": "Choose better.",
+    "journeyLink": "Since Round 1: what we built, how it works, and our plan"
   },
   "scan": {
     "title": "Scan & Confirm",

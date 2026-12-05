@@ -22,12 +22,12 @@ export function SampleBadge() {
 export function Wordmark() {
   return (
     <span className="inline-flex items-center gap-2.5">
-      <span aria-hidden="true" className="grid size-10 place-items-center rounded-[10px] border-2 border-ink bg-turmeric font-[family-name:var(--font-kn)] text-xl font-bold leading-none text-ink">
-        ರ
+      <span aria-hidden="true" className="grid size-10 place-items-center rounded-[12px] bg-turmeric font-[family-name:var(--font-display)] text-xl font-extrabold leading-none shadow-[0_0_24px_-4px_rgb(245_165_36/0.7)]">
+        R
       </span>
       <span className="flex flex-col leading-none">
         <span className="font-[family-name:var(--font-display)] text-lg font-extrabold tracking-[0.08em]">{t("app.name")}</span>
-        <span className="mt-0.5 font-[family-name:var(--font-kn)] text-sm font-medium text-ink-2">{t("app.nameKn")}</span>
+        <span className="mt-0.5 text-[11px] font-bold uppercase tracking-[0.18em] text-ink-3">{t("app.nameSub")}</span>
       </span>
     </span>
   );

@@ -9,7 +9,7 @@ import { useMemo, useRef, useState } from "react";
 import { Button, Wordmark } from "@/components/ui";
 import { IconBarcode, IconCheck, IconClose, IconExternal, IconMinus, IconPlus } from "@/components/icons";
 import { t } from "@/lib/i18n";
-import { cleanBarcode, gtinValid } from "@/lib/productView";
+import { cleanBarcode, displayName, gtinValid } from "@/lib/productView";
 import {
   addLine,
   basketSummary,
@@ -183,7 +183,7 @@ export function RetailScreen() {
                 return (
                   <li key={l.id} className="rise grid grid-cols-[1fr_auto] gap-2 px-4 py-3">
                     <div className="min-w-0">
-                      <div className="truncate font-bold">{l.lookup.k === "nutrition" ? [l.lookup.product.brand, l.lookup.product.name].filter(Boolean).join(" ") : (l.item?.name ?? `${t("retail.unknownItem")} ${l.barcode}`)}</div>
+                      <div className="truncate font-bold">{l.lookup.k === "nutrition" ? displayName(l.lookup.product.brand, l.lookup.product.name) || l.item?.name : (l.item?.name ?? `${t("retail.unknownItem")} ${l.barcode}`)}</div>
                       <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[12px]">
                         <StatusChip lookup={l.lookup} />
                         <span className="text-ink-3">{l.item?.category ?? t("retail.notInMaster")}</span>

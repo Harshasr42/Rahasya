@@ -9,7 +9,7 @@ import { Alert, EvidenceStamp } from "./ui";
 import { t } from "@/lib/i18n";
 import { availableGoals, GOAL_DIRECTION, type Candidate, type Goal } from "@/nutrition/alternatives";
 import type { Coverage } from "@/lib/off/candidates";
-import { LOOKUP_ERROR } from "@/lib/productView";
+import { displayName, LOOKUP_ERROR } from "@/lib/productView";
 
 type Resp = { status: "ok" | "none"; reason?: string; candidates: Candidate[]; coverage: Coverage[]; basis?: "g" | "ml"; categoryTag?: string };
 type State = { k: "loading" } | { k: "done"; r: Resp } | { k: "error"; message: string };
@@ -59,7 +59,7 @@ export function CommunityCompare({ scan, sample }: { scan: CurrentProduct; sampl
   }, [goal, code, sample, scan.product, scan.nutrients]);
 
   if (!goal) return <p className="mt-6 rounded-[22px] border-2 border-dashed border-ink bg-card p-5 font-bold">{t("choose.noGoals")}</p>;
-  const label = [scan.product.brand, scan.product.name].filter(Boolean).join(" ");
+  const label = displayName(scan.product.brand, scan.product.name) || t("product.nameUnknown");
 
   return (
     <>
@@ -139,7 +139,7 @@ function Result({ r, pick, setPick, label, goal }: { r: Resp; pick: number; setP
                   <button type="button" onClick={() => setPick(i)} className="pressable flex min-h-14 w-full items-center justify-between gap-3 px-4 py-2 text-left">
                     <span className="min-w-0">
                       <span className="block truncate font-bold">
-                        {c.product.brand} {c.product.name}
+                        {displayName(c.product.brand, c.product.name)}
                       </span>
                       <span className="text-[13px] text-ink-3">{c.product.variant}</span>
                     </span>
