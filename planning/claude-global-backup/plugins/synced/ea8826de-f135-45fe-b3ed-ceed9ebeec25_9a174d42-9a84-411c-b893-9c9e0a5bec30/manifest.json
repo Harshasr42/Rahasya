@@ -1,0 +1,18 @@
+{
+  "lastUpdated": 1796364504712,
+  "plugins": [
+    {
+      "pluginId": "plugin_01NHRacwLpEF71fR7SHK8qar",
+      "name": "local-business-website",
+      "description": "Use when building a pitch-ready website for a local business (café, bakery, gym, salon, shop) with Claude Code and the design skills stack, from finding the business to deploying and handing over.",
+      "version": "0001",
+      "updatedAt": "2026-11-29T10:41:38.869219Z",
+      "marketplaceName": "My Uploads",
+      "installationPreference": "available",
+      "marketplaceKind": "account_uploads"
+    }
+  ],
+  "appliedListIds": [
+    "plugin_01NHRacwLpEF71fR7SHK8qar"
+  ]
+}

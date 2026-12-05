@@ -1,0 +1,58 @@
+{
+  "claude-plugins-official": {
+    "source": {
+      "source": "github",
+      "repo": "anthropics/claude-plugins-official"
+    },
+    "installLocation": "C:\\Users\\Harsha S R\\.claude\\plugins\\marketplaces\\claude-plugins-official",
+    "lastUpdated": "2026-12-05T15:22:11.785Z"
+  },
+  "thedotmack": {
+    "source": {
+      "source": "github",
+      "repo": "thedotmack/claude-mem"
+    },
+    "installLocation": "C:\\Users\\Harsha S R\\.claude\\plugins\\marketplaces\\thedotmack",
+    "lastUpdated": "2026-11-19T00:44:22.858Z"
+  },
+  "one-skill-to-rule-them-all": {
+    "source": {
+      "source": "github",
+      "repo": "rebelytics/one-skill-to-rule-them-all"
+    },
+    "installLocation": "C:\\Users\\Harsha S R\\.claude\\plugins\\marketplaces\\one-skill-to-rule-them-all",
+    "lastUpdated": "2026-11-19T00:44:59.066Z"
+  },
+  "taste-skill": {
+    "source": {
+      "source": "github",
+      "repo": "Leonxlnx/taste-skill"
+    },
+    "installLocation": "C:\\Users\\Harsha S R\\.claude\\plugins\\marketplaces\\taste-skill",
+    "lastUpdated": "2026-11-29T06:17:49.996Z"
+  },
+  "designlang": {
+    "source": {
+      "source": "github",
+      "repo": "Manavarya09/design-extract"
+    },
+    "installLocation": "C:\\Users\\Harsha S R\\.claude\\plugins\\marketplaces\\designlang",
+    "lastUpdated": "2026-11-29T06:18:42.231Z"
+  },
+  "claude-video": {
+    "source": {
+      "source": "github",
+      "repo": "bradautomates/claude-video"
+    },
+    "installLocation": "C:\\Users\\Harsha S R\\.claude\\plugins\\marketplaces\\claude-video",
+    "lastUpdated": "2026-11-30T01:50:05.631Z"
+  },
+  "heydamir": {
+    "source": {
+      "source": "github",
+      "repo": "heydamir/unslop"
+    },
+    "installLocation": "C:\\Users\\Harsha S R\\.claude\\plugins\\marketplaces\\heydamir",
+    "lastUpdated": "2026-12-05T10:24:57.024Z"
+  }
+}

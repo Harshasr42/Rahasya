@@ -1,0 +1,95 @@
+{
+  "version": 2,
+  "plugins": {
+    "claude-code-setup@claude-plugins-official": [
+      {
+        "scope": "user",
+        "installPath": "C:\\Users\\Harsha S R\\.claude\\plugins\\cache\\claude-plugins-official\\claude-code-setup\\1.0.0",
+        "version": "1.0.0",
+        "installedAt": "2026-11-19T00:40:21.420Z",
+        "lastUpdated": "2026-11-19T00:40:21.420Z",
+        "gitCommitSha": "4d9854e0873b9d068fb444c8b14d00278ce2402a"
+      }
+    ],
+    "claude-mem@thedotmack": [
+      {
+        "scope": "user",
+        "installPath": "C:\\Users\\Harsha S R\\.claude\\plugins\\cache\\thedotmack\\claude-mem\\16.0.0",
+        "version": "16.0.0",
+        "installedAt": "2026-11-19T00:44:27.048Z",
+        "lastUpdated": "2026-11-19T00:44:27.048Z",
+        "gitCommitSha": "c62467ca301c85e809f2f40809b862c23cf47c1a"
+      }
+    ],
+    "task-observer@one-skill-to-rule-them-all": [
+      {
+        "scope": "user",
+        "installPath": "C:\\Users\\Harsha S R\\.claude\\plugins\\cache\\one-skill-to-rule-them-all\\task-observer\\3.11.2",
+        "version": "3.11.2",
+        "installedAt": "2026-11-19T00:45:11.774Z",
+        "lastUpdated": "2026-11-19T00:45:11.774Z",
+        "gitCommitSha": "b8f8b83d78fe585393b0edba6b05a42c32368e78"
+      }
+    ],
+    "claude-security@claude-plugins-official": [
+      {
+        "scope": "user",
+        "installPath": "C:\\Users\\Harsha S R\\.claude\\plugins\\cache\\claude-plugins-official\\claude-security\\0.13.1",
+        "version": "0.13.1",
+        "installedAt": "2026-11-22T06:54:46.005Z",
+        "lastUpdated": "2026-11-27T16:53:05.911Z",
+        "gitCommitSha": "0fbfda5a91f4adc311daca25acc99132f40f0b6e"
+      }
+    ],
+    "security-guidance@claude-plugins-official": [
+      {
+        "scope": "user",
+        "installPath": "C:\\Users\\Harsha S R\\.claude\\plugins\\cache\\claude-plugins-official\\security-guidance\\2.0.23",
+        "version": "2.0.23",
+        "installedAt": "2026-11-22T06:54:47.890Z",
+        "lastUpdated": "2026-12-05T01:12:01.091Z",
+        "gitCommitSha": "0222014ee4c005916dd3662a736fa3d0409b89ab"
+      }
+    ],
+    "taste-skill@taste-skill": [
+      {
+        "scope": "user",
+        "installPath": "C:\\Users\\Harsha S R\\.claude\\plugins\\cache\\taste-skill\\taste-skill\\2.5.1",
+        "version": "2.5.1",
+        "installedAt": "2026-11-29T06:06:17.044Z",
+        "lastUpdated": "2026-11-29T06:06:17.044Z",
+        "gitCommitSha": "952435f63acece7d2fcb4b4d3c1786c1c43603e0"
+      }
+    ],
+    "designlang@designlang": [
+      {
+        "scope": "user",
+        "installPath": "C:\\Users\\Harsha S R\\.claude\\plugins\\cache\\designlang\\designlang\\13.4.1",
+        "version": "13.4.1",
+        "installedAt": "2026-11-29T06:06:45.567Z",
+        "lastUpdated": "2026-11-29T06:06:45.567Z",
+        "gitCommitSha": "25fa810ba893142b21b1a9b93122403be19574f6"
+      }
+    ],
+    "watch@claude-video": [
+      {
+        "scope": "user",
+        "installPath": "C:\\Users\\Harsha S R\\.claude\\plugins\\cache\\claude-video\\watch\\0.3.2",
+        "version": "0.3.2",
+        "installedAt": "2026-11-30T01:50:07.297Z",
+        "lastUpdated": "2026-11-30T01:50:07.297Z",
+        "gitCommitSha": "03ceb42f7fa2c4439aca01752118044baabffb8f"
+      }
+    ],
+    "unslop@heydamir": [
+      {
+        "scope": "user",
+        "installPath": "C:\\Users\\Harsha S R\\.claude\\plugins\\cache\\heydamir\\unslop\\8091f22aaf30",
+        "version": "8091f22aaf30",
+        "installedAt": "2026-12-05T10:25:01.884Z",
+        "lastUpdated": "2026-12-05T10:25:01.884Z",
+        "gitCommitSha": "8091f22aaf303843caf45528541f746b4767e3de"
+      }
+    ]
+  }
+}
