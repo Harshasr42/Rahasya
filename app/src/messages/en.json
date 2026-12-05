@@ -375,7 +375,8 @@
     "matchedPack": "Marked as checked against your packet (this session).",
     "checkAnother": "Check another product",
     "nameUnknown": "Product name not in this record",
-    "noValuesTitle": "Nutrition values"
+    "noValuesTitle": "Nutrition values",
+    "inPortion": "in {portion} — tap the row below to see how"
   },
   "barcode": {
     "title": "Scan barcode",
@@ -385,7 +386,7 @@
     "stopCamera": "Stop camera",
     "noDetector": "This browser can’t read barcodes with the camera. Type the number printed under the barcode instead.",
     "cameraDenied": "Camera not available. Type the barcode number, search, or photograph the label.",
-    "sampleHint": "Sample mode: type {code} to replay a recorded Open Food Facts record.",
+    "sampleHint": "Sample mode: type 8909106018327 (Boost) or 7622202818332 (Dairy Milk) to replay recorded Open Food Facts records.",
     "typeLabel": "Or type the barcode number",
     "find": "Find",
     "looking": "Looking…",

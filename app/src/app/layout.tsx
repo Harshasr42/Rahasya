@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   description: "A Kannada-first food-label understanding platform for Indian families.",
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#fbf7ee" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#120d09" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

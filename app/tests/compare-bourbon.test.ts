@@ -61,3 +61,16 @@ describe("Bourbon vs India chocolate biscuits (real community records)", () => {
     expect(out.coverage[0].evaluated).toBeLessThan(out.coverage[0].fetched);
   });
 });
+
+describe("category tag hygiene", () => {
+  it("skips malformed tags (e.g. 'en:Cadbury') and searches the last well-formed one", async () => {
+    const tried: string[] = [];
+    await compareWithCommunity(
+      { id: "off:7622202818332", name: null, brand: null, variant: null, categoryTags: ["en:snacks", "en:chocolates", "en:Cadbury"], nutrients: d.nutrients },
+      "total_sugars",
+      [],
+      async (tag) => (tried.push(tag), { kind: "not_found" }),
+    );
+    expect(tried[0]).toBe("en:chocolates");
+  });
+});

@@ -73,7 +73,8 @@ export async function compareWithCommunity(
   curated: CatalogueProduct[],
   searchCategory: ReturnType<typeof createCategorySearch>,
 ): Promise<CompareOutcome> {
-  const tags = original.categoryTags.filter((t) => t.startsWith("en:"));
+  // Only well-formed taxonomy tags (community records sometimes carry malformed ones such as "en:Cadbury").
+  const tags = original.categoryTags.filter((t) => /^en:[a-z0-9-]+$/.test(t));
   if (!tags.length) return { kind: "no_category" };
   const dim = referenceDimension(original.nutrients, goal);
   if (!dim) return { kind: "no_goal_value" };

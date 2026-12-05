@@ -10,7 +10,7 @@ import { ConcernLink } from "@/components/ConcernLink";
 import { LensRowView } from "@/components/LensRowView";
 import { RahasyaConnect } from "@/components/RahasyaConnect";
 import { TrustPanel } from "@/components/TrustPanel";
-import { Alert, Button, EvidenceStamp, Expander, Header, Toast } from "@/components/ui";
+import { Alert, AnimatedNumber, Button, EvidenceStamp, Expander, Header, Toast } from "@/components/ui";
 import { IconBarcode, IconCamera, IconChevron, IconExternal, IconMinus, IconPlus, IconSearch, IconStar, IconUsers } from "@/components/icons";
 import { api, liveConfigured } from "@/lib/browser";
 import { t } from "@/lib/i18n";
@@ -240,10 +240,27 @@ export function ProductScreen() {
       </section>
       )}
 
+      {/* The answer, big: the first calculable essential for this portion (same engine output as the rows below) */}
+      {(() => {
+        const hero = essentials.find((r) => r.kind === "calculated" && r.nutrientId === "total_sugars") ?? essentials.find((r) => r.kind === "calculated");
+        if (!hero || chips.length === 0) return null;
+        return (
+          <section className="rise mt-5 overflow-hidden rounded-[26px] border-2 border-turmeric/60 bg-card p-5 text-center shadow-[0_0_60px_-20px_rgb(245_165_36/0.55)]" aria-live="polite">
+            <p className="text-[13px] font-bold uppercase tracking-[0.12em] text-ink-3">
+              {t(`nutrient.${hero.nutrientId}`)} · {t("family.calculated")}
+            </p>
+            <p className="pop-in num glow-text mt-1 text-[3.6rem] font-extrabold leading-none text-turmeric-deep" key={`${hero.nutrientId}-${hero.display}`}>
+              <AnimatedNumber value={hero.display} fromZero />
+            </p>
+            <p className="mt-2 text-[15px] text-ink-2">{t("product.inPortion", { portion: portionLabel(portion) })}</p>
+          </section>
+        );
+      })()}
+
       {/* Essential amounts, in words, each traceable */}
       <section className="mt-5 rounded-[22px] border-2 border-ink bg-card px-4 py-2" aria-labelledby="amounts-h">
         <h2 id="amounts-h" className="pt-2 text-lg font-extrabold">{chips.length > 0 ? t("product.amountsTitle", { portion: portionLabel(portion) }) : t("product.noValuesTitle")}</h2>
-        <ul>
+        <ul className="stagger">
           {essentials.map((r) => (
             <LensRowView key={r.nutrientId} row={r} portion={portion} servingQty={scan.product.servingQty} servingUnit={scan.product.servingUnit} />
           ))}
@@ -316,7 +333,7 @@ function Shell({ sample, children }: { sample: boolean; children: React.ReactNod
   return (
     <>
       <Header sample={sample} step={2} />
-      <main className="mx-auto w-full max-w-xl px-4 pb-16 pt-2">{children}</main>
+      <main className="page-in mx-auto w-full max-w-xl px-4 pb-16 pt-2">{children}</main>
     </>
   );
 }

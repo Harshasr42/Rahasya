@@ -21,13 +21,13 @@ export default function Home() {
     ["/retail?fixture=retail", "home.sampleRetail"],
   ] as const;
   return (
-    <main className="mx-auto w-full max-w-xl px-4 pb-12 pt-4 lg:grid lg:max-w-6xl lg:grid-cols-[1fr_1fr] lg:gap-x-14 lg:px-8 lg:pt-8">
+    <main className="page-in mx-auto w-full max-w-xl px-4 pb-12 pt-4 lg:grid lg:max-w-6xl lg:grid-cols-[1fr_1fr] lg:gap-x-14 lg:px-8 lg:pt-8">
       <div className="hidden lg:col-start-2 lg:row-span-4 lg:row-start-1 lg:block lg:pt-16">
         <LabelDecodeHero />
       </div>
       <div className="lg:col-start-1">
       <Wordmark />
-      <h1 className="mt-6 text-[2rem] font-extrabold leading-[1.05] sm:text-5xl">{t("home.headline")}</h1>
+      <h1 className="glow-text mt-6 text-[2.4rem] font-extrabold leading-[1.02] tracking-[-0.02em] sm:text-6xl">{t("home.headline")}</h1>
       <p className="mt-3 max-w-[60ch] text-lg text-ink-2">{t("home.subline")}</p>
 
       <section aria-labelledby="find-h" className="mt-6">
@@ -37,9 +37,12 @@ export default function Home() {
             <li key={r.href} className="rise" style={{ animationDelay: `${80 + i * 70}ms` }}>
               <Link
                 href={r.href}
-                className={`pressable flex min-h-20 items-center gap-4 rounded-2xl border-2 border-ink px-4 py-3 ${r.primary ? "bg-turmeric shadow-[0_14px_30px_-16px_rgb(20_18_15/0.7)]" : "bg-card"}`}
+                className={`pressable flex min-h-20 items-center gap-4 rounded-2xl border-2 px-4 py-3 ${r.primary ? "sheen border-turmeric bg-turmeric" : "border-hair bg-card hover:border-ink"}`}
               >
-                <span className={`grid size-12 shrink-0 place-items-center rounded-xl border-2 border-ink ${r.primary ? "bg-paper" : "bg-turmeric-wash"}`}>{r.icon}</span>
+                <span className={`relative grid size-12 shrink-0 place-items-center overflow-hidden rounded-xl border-2 ${r.primary ? "border-[#1a1008] bg-[#1a1008] !text-turmeric [&_*]:!text-turmeric" : "border-ink bg-turmeric-wash"}`}>
+                  {r.icon}
+                  {r.primary && <span className="laser" aria-hidden="true" />}
+                </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-2 text-lg font-extrabold">
                     {t(r.title)}
@@ -52,6 +55,10 @@ export default function Home() {
             </li>
           ))}
         </ul>
+      </section>
+
+      <section className="mt-8 lg:hidden" aria-label={t("home.heroPeople")}>
+        <LabelDecodeHero />
       </section>
 
       <section aria-labelledby="recent-h" className="mt-8">

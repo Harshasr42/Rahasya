@@ -114,7 +114,7 @@ export function RetailScreen() {
         </p>
       </header>
 
-      <main className="mx-auto w-full max-w-3xl px-4 pb-16 pt-4">
+      <main className="page-in mx-auto w-full max-w-3xl px-4 pb-16 pt-4">
         {/* Partner dashboard strip (this session only, no customer data) */}
         <section aria-label={t("retail.dashboard")} className="grid grid-cols-3 gap-2 sm:grid-cols-6">
           {(

@@ -116,7 +116,7 @@ export function FamilyScreen() {
     return (
       <>
         <Header sample={sample} step={2} note={t("family.banner")} />
-        <main className="mx-auto w-full max-w-md px-4 pt-6">
+        <main className="page-in mx-auto w-full max-w-md px-4 pt-6">
           <Link href="/scan" className="underline">
             {t("nav.scan")}
           </Link>
@@ -140,7 +140,7 @@ export function FamilyScreen() {
   return (
     <>
       <Header sample={sample} step={2} note={t("family.banner")} />
-      <main className="mx-auto w-full max-w-xl px-4 pb-28 pt-5">
+      <main className="page-in mx-auto w-full max-w-xl px-4 pb-28 pt-5">
         <div className="flex items-end justify-between gap-3">
           <h1 className="text-3xl font-extrabold leading-tight sm:text-4xl">{t("family.title")}</h1>
           <Button variant="secondary" onClick={() => setSheet(true)} className="shrink-0">

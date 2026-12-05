@@ -121,11 +121,9 @@ function Result({ r, pick, setPick, label, goal }: { r: Resp; pick: number; setP
   const unit = r.basis ?? "g";
   return (
     <>
-      <div className="mt-6 flex flex-wrap items-center gap-2">
-        <h2 className="text-lg font-extrabold">{t("choose.communityTitle")}</h2>
+      <div className="mt-6">
         <EvidenceStamp status="external_community" />
       </div>
-      <p className="mt-1 text-[14px] text-ink-2">{t("choose.communityNote")}</p>
       {coverageLine}
       <VersusCard key={`${best.product.id}-${goal}`} best={best} portionText={t("choose.per100", { unit })} scanLabel={label} />
       <p className="mt-2 text-[14px] text-ink-2">
@@ -134,7 +132,7 @@ function Result({ r, pick, setPick, label, goal }: { r: Resp; pick: number; setP
       {r.candidates.length > 1 && (
         <section className="mt-5">
           <h3 className="font-extrabold">{t("choose.moreOptions", { n: r.candidates.length - 1 })}</h3>
-          <ul className="mt-2 divide-y divide-hair overflow-hidden rounded-[22px] border-2 border-ink bg-card">
+          <ul className="stagger mt-2 divide-y divide-hair overflow-hidden rounded-[22px] border-2 border-ink bg-card">
             {r.candidates.map((c, i) =>
               i === pick ? null : (
                 <li key={c.product.id}>

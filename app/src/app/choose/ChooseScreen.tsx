@@ -123,7 +123,7 @@ export function ChooseScreen() {
     return (
       <>
         <Header sample={sample} step={3} />
-        <main className="mx-auto w-full max-w-md px-4 pt-6">
+        <main className="page-in mx-auto w-full max-w-md px-4 pt-6">
           <Link href="/scan" className="underline">
             {t("nav.scan")}
           </Link>
@@ -137,7 +137,7 @@ export function ChooseScreen() {
     return (
       <>
         <Header sample={sample} step={3} />
-        <main className="mx-auto w-full max-w-xl px-4 pb-28 pt-5">
+        <main className="page-in mx-auto w-full max-w-xl px-4 pb-28 pt-5">
           <h1 className="text-3xl font-extrabold sm:text-4xl">{t("choose.title")}</h1>
           <CommunityCompare scan={scan} sample={sample} />
         </main>
@@ -150,7 +150,7 @@ export function ChooseScreen() {
   return (
     <>
       <Header sample={sample} step={3} />
-      <main className="mx-auto w-full max-w-xl px-4 pb-28 pt-5">
+      <main className="page-in mx-auto w-full max-w-xl px-4 pb-28 pt-5">
         <h1 className="text-3xl font-extrabold sm:text-4xl">{t("choose.title")}</h1>
         {error && (
           <div className="mt-4">

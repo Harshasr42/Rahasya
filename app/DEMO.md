@@ -1,38 +1,51 @@
 # RAHASYA — Round 2 demo script (3 minutes) + fallbacks + Q&A
 
-## 5 minutes before you present
-1. Open the demo URL on the phone, signed in to nothing (no account needed).
-2. **Warm the cache** (from a laptop terminal; replace `<URL>`). Live lookups then answer from cache in about 1 s
-   instead of 5–11 s, and stay well under Open Food Facts' 15 lookups/min limit.
-   ```bash
-   for c in 8901063139374 8901063093287 8901725016296 8901058005233 8901234567890; do curl -s -o /dev/null -w "$c %{http_code}\n" <URL>/api/products/barcode/$c; sleep 6; done
-   for g in total_sugars protein; do curl -s -o /dev/null -w "compare $g %{http_code}\n" -X POST <URL>/api/products/compare -H "Content-Type: application/json" -d "{\"barcode\":\"8901063139374\",\"goal\":\"$g\"}"; sleep 8; done
-   ```
-3. Have a **Britannia Bourbon 60 g** packet in hand (barcode 8901063139374).
-4. Open a second tab on `<URL>/?` so the home screen is ready. Clear Recently checked only if you want a clean start.
+## Your demo packs (verified live against Open Food Facts, 2026-12-05 ~9 pm)
+| Pack | Barcode | What happens | Use it for |
+|---|---|---|---|
+| **Boost** | 8909106018327 | Full record, 9 g sachet, per 100 g values | Barcode → Quick View → **Compare: More protein** (Horlicks Lite 13.0 g / Classic 11.0 g vs 7.5 g) |
+| **Dairy Milk** | 7622202818332 | Nutrition present, **no name or pack size in the community record** (shown honestly) | **Compare: Less sugar** (58.9 g → Amul sugar-free 0.5 g; 24 of 34 India chocolate records qualified) |
+| **Frooti** | 8902579000738 | **Not on Open Food Facts** | "Not found → **Photograph nutrition label**" → confirm → Quick View (per 100 ml) |
+⚠️ Don't tap **Boost → Less sugar** on stage. Its only match is Glucon-D, listed with 0 g sugar in community data. Keep
+it for the question "why label community data?"
 
-## The script
+## 5 minutes before you present
+1. Open the demo URL on the phone. No account is needed.
+2. **Warm the cache** from a laptop (replace `<URL>`), so lookups answer in about 1 s:
+   ```bash
+   for c in 8909106018327 7622202818332 8902579000738 8901063139374; do curl -s -o /dev/null -w "$c %{http_code}
+" <URL>/api/products/barcode/$c; sleep 6; done
+   curl -s -o /dev/null -w "boost protein %{http_code}
+" -X POST <URL>/api/products/compare -H "Content-Type: application/json" -d '{"barcode":"8909106018327","goal":"protein"}'; sleep 8
+   curl -s -o /dev/null -w "dairymilk sugar %{http_code}
+" -X POST <URL>/api/products/compare -H "Content-Type: application/json" -d '{"barcode":"7622202818332","goal":"total_sugars"}'
+   ```
+3. Hand-check on the physical packs: **Boost** (35 g sugar, 7.5 g protein per 100 g) and **Dairy Milk** (58.9 g sugar,
+   18.7 g sat fat per 100 g). If a printed value differs, say "community data can be out of date, which is why we show
+   the source", or photograph that label instead.
+
+## The script (3 minutes)
 | Time | Say | Do |
 |---|---|---|
-| 0:00 | "Packaged-food labels are hard to read in a shop aisle, especially in English. RAHASYA turns one packet into a clear answer in seconds." | Home screen: point at **Scan barcode / Photograph / Search** and **Recently checked**. |
-| 0:20 | "Fastest path: the barcode." | **Scan barcode** → camera or type `8901063139374` → **Find**. Quick View opens. |
-| 0:40 | "Every number shows where it came from. This is community data from Open Food Facts, clearly labelled, never called verified." | Point at the source stamp and the retrieval date. |
-| 0:55 | "Portions come only from the label: no guessing a biscuit's weight." | Tap **Half packet**: the numbers update. Tap **Total sugars** → **How was this calculated?**: printed value × portion ÷ 100, the formula ID and the source. |
-| 1:20 | "Now the real question: is there a better choice?" | **Compare alternatives** → **Less sugar**. Read the coverage line: "Checked 20 of 35 records … listed for India." Show the top alternative **with its trade-offs** (more sodium, more fat). Tap **More protein** to show that the direction flips correctly. |
-| 1:50 | "Different family members need different things, so there's no single health score." | Back → **Family Lens**: Appa agrees by typing his name, then set different portions per person. "Nothing is recorded as eaten." |
-| 2:15 | "The jury asked: will people really scan every packet? They don't have to. The cashier already scans everything." | Home → **For stores: Retail Connect**. Tap 4 demo items plus one unknown barcode. Lookups run in the background; one shows **Nutrition missing**, one **Product information unavailable**, and the total says *partial* because that price is unknown. **Finish billing** → summary. |
-| 2:40 | "The customer decides." | **Hand to customer** → tick consent, enter the number, confirm it → **Open WhatsApp**: the message opens, pre-filled, for the customer to send. "RAHASYA never sends automatically." |
-| 2:55 | "And if something on the label is wrong, Rahasya Connect prepares a complaint for FSSAI's official portal. The user always submits it themselves." | Mention only. |
+| 0:00 | "In a shop aisle nobody reads a nutrition table, least of all in English. RAHASYA turns one packet into a clear answer." | Home: **Scan barcode / Photograph / Search**, **Recently checked**. |
+| 0:15 | "Fastest path: the barcode." | **Scan barcode** → camera on **Boost** (or type 8909106018327) → Quick View. |
+| 0:30 | "Every number says where it came from. This is community data, labelled, never called verified." | Point at the source stamp and date. Tap **Whole packet** (9 g sachet): the values update. Tap **Total sugars → How was this calculated?**: printed value × portion ÷ 100, the formula and the source. |
+| 0:55 | "Is there a better choice?" | **Compare alternatives → More protein**: Horlicks 13.0 g vs 7.5 g, with trade-offs, plus the coverage line "Checked 14 of 60 records … listed for India". |
+| 1:15 | "Different goal, different product." | Back → **Scan barcode** → **Dairy Milk** (7622202818332). "The community record has no product name, so we don't invent one." **Compare → Less sugar**: 58.9 g → 0.5 g. |
+| 1:40 | "Not every product is in any database." | **Scan barcode** → **Frooti** (8902579000738) → *not found* → **Photograph nutrition label** → photo → **Confirm the clear values** → Continue → Quick View per 100 ml. |
+| 2:05 | "Different family members need different things, so no single health score." | **Family Lens**: Appa types his own name to agree; different portions per person. "Nothing is recorded as eaten." |
+| 2:20 | "Jury asked: will people scan every packet? They don't have to. The cashier already does." | Home → **Retail Connect**: tap **Dairy Milk, Boost, Frooti** + a biscuit. Frooti → *Product information unavailable* and a partial total. **Finish billing** → summary → **Hand to customer** → consent + number → **Open WhatsApp**. "Customer sends it; we never auto-send." |
+| 2:55 | "And if a label looks wrong, Rahasya Connect prepares a complaint for FSSAI's official portal." | Mention only. |
 
 ## If something fails, switch to sample mode (rehearse this)
-Every step has an offline twin on the home screen under **Try with sample data**. Each is badged *Sample — not live*.
+On home, under **Try with sample data** (everything is badged *Sample — not live*):
 | Fails | Switch to |
 |---|---|
-| Wi-Fi / Open Food Facts down during the barcode lookup | **Sample: barcode lookup**, then type `8901063139374`. This replays the real recorded record. |
-| Compare is slow or down | From the sample barcode product, **Compare alternatives**. This replays the two real recorded searches; same pipeline, same answer. |
-| Photo/AI (Gemini) fails | **Sample: clear label** → Take photo → **Confirm the clear values** → Continue. |
-| Retail lookups fail | **Sample: Retail Connect bill (offline)**. |
-Say it out loud: "This is our recorded offline mode. Same code, recorded data." Never present a sample as live.
+| Barcode lookup / Wi-Fi | **Sample: barcode lookup**, then type 8909106018327 (Boost) or 7622202818332 (Dairy Milk): the real records, recorded |
+| Compare | From a sample product → **Compare**: replays the real recorded searches, same answer |
+| Frooti photo / Gemini | **Sample: clear label** → Take photo → Confirm the clear values → Continue |
+| Retail lookups | **Sample: Retail Connect bill (offline)** |
+Say it out loud: "recorded offline mode, same code". Never present a sample as live.
 
 ## Q&A answers (short)
 - **Why trust the numbers?** The AI only copies printed values. The user confirms them, and tested code does all the maths

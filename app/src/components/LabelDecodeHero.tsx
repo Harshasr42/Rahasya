@@ -31,7 +31,18 @@ export function LabelDecodeHero() {
     () => {
       const mm = gsap.matchMedia();
       mm.add("(prefers-reduced-motion: no-preference)", () => {
-        const tl = gsap.timeline({ delay: 0.35 });
+        // Plays when the hero is actually on screen (on phones it sits below the three find options).
+        const tl = gsap.timeline({ delay: 0.2, paused: true });
+        const io = new IntersectionObserver(
+          (es) => {
+            if (es.some((e) => e.isIntersecting)) {
+              tl.play();
+              io.disconnect();
+            }
+          },
+          { threshold: 0.35 },
+        );
+        if (root.current) io.observe(root.current);
         tl.set(".hero-done", { opacity: 0, y: 6 })
           .set(".hero-person", { opacity: 0, y: -28, scale: 0.92 })
           .fromTo(".hero-beam", { yPercent: -120 }, { yPercent: 1100, duration: 1.5, ease: "power2.inOut" })
@@ -40,7 +51,10 @@ export function LabelDecodeHero() {
           .to(".hero-sugar", { backgroundColor: "var(--color-turmeric)", duration: 0.35 }, "+=0.15")
           .to(".hero-person", { opacity: 1, y: 0, scale: 1, duration: 0.55, ease: "back.out(1.6)", stagger: 0.12 }, "+=0.05")
           .fromTo(".hero-line", { scaleX: 0 }, { scaleX: 1, duration: 0.5, ease: "power3.out", stagger: 0.12 }, "<");
-        return () => tl.kill();
+        return () => {
+          io.disconnect();
+          tl.kill();
+        };
       });
       return () => mm.revert();
     },

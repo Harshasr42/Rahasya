@@ -2,6 +2,8 @@
 // same deterministic pipeline as the live endpoint. Loaded only on demand; always badged "Sample — not live".
 import choc from "@/lib/__fixtures__/off-v2-compare-chocolate-biscuits-india.json";
 import bisc from "@/lib/__fixtures__/off-v2-compare-biscuits-india.json";
+import bev from "@/lib/__fixtures__/off-v2-compare-beverage-preparations-india.json";
+import choco from "@/lib/__fixtures__/off-v2-compare-chocolates-india.json";
 import { compareWithCommunity, type SearchPage } from "@/lib/off/candidates";
 import type { Goal } from "@/nutrition/alternatives";
 import type { NutrientRecord } from "@/types/nutrition";
@@ -10,6 +12,8 @@ import type { ProductInfo } from "@/contracts";
 const pages: Record<string, { body: { count: number; products: unknown[] }; capturedAt: string }> = {
   "en:chocolate-biscuits": choc,
   "en:biscuits": bisc,
+  "en:beverage-preparations": bev,
+  "en:chocolates": choco,
 };
 
 export async function sampleCompare(product: ProductInfo, nutrients: NutrientRecord[], goal: Goal) {

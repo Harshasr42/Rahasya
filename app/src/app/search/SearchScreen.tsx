@@ -58,7 +58,7 @@ export function SearchScreen() {
   return (
     <>
       <Header sample={sample} step={1} />
-      <main className="mx-auto w-full max-w-xl px-4 pb-16 pt-5">
+      <main className="page-in mx-auto w-full max-w-xl px-4 pb-16 pt-5">
         <h1 className="text-3xl font-extrabold sm:text-4xl">{t("search.title")}</h1>
         <p className="mt-1 text-ink-2">{t("search.scope")}</p>
         <label htmlFor="q" className="sr-only">

@@ -3,6 +3,8 @@
 import type { NutrientId, NutrientRecord } from "@/types/nutrition";
 import type { CatalogueProduct, ExtractResult } from "@/types/catalogue";
 import offProduct from "@/lib/__fixtures__/off-v3.6-product-found.json";
+import offBoost from "@/lib/__fixtures__/off-v3.6-product-boost.json";
+import offDairyMilk from "@/lib/__fixtures__/off-v3.6-product-dairymilk.json";
 import { mapProductV36 } from "@/lib/off/mapper";
 import type { BarcodeView } from "@/lib/productView";
 
@@ -169,9 +171,12 @@ export function isFixtureName(s: string | null | undefined): s is FixtureName {
  * offline. Always shown with "Sample — not live": it is a recorded response, not a live lookup.
  */
 export const SAMPLE_BARCODE = offProduct.body.product.code;
+const SAMPLE_PRODUCTS = [offProduct, offBoost, offDairyMilk] as { body: unknown; capturedAt: string }[];
+export const SAMPLE_BARCODES = ["8909106018327", "7622202818332", SAMPLE_BARCODE];
 export function sampleBarcodeView(code: string): BarcodeView {
-  if (code !== SAMPLE_BARCODE) return { k: "not_found" };
-  const m = mapProductV36(offProduct.body, offProduct.capturedAt);
+  const rec = SAMPLE_PRODUCTS.find((f) => (f.body as { product?: { code?: string } }).product?.code === code);
+  if (!rec) return { k: "not_found" };
+  const m = mapProductV36(rec.body, rec.capturedAt);
   if (m.kind === "unrecognised_schema" || !m.data) return { k: "not_found" };
   const d = m.data;
   return {

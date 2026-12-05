@@ -2,6 +2,8 @@
 // Loaded on demand only; results are labelled "sample data".
 import found from "@/lib/__fixtures__/off-v3.6-product-found.json";
 import noNutrition from "@/lib/__fixtures__/off-v3.6-product-no-nutrition.json";
+import boost from "@/lib/__fixtures__/off-v3.6-product-boost.json";
+import dairyMilk from "@/lib/__fixtures__/off-v3.6-product-dairymilk.json";
 import choc from "@/lib/__fixtures__/off-v2-compare-chocolate-biscuits-india.json";
 import bisc from "@/lib/__fixtures__/off-v2-compare-biscuits-india.json";
 import { mapProductV36, mapSearchProduct } from "@/lib/off/mapper";
@@ -9,7 +11,7 @@ import type { Lookup } from "@/retail/basket";
 import { ESSENTIALS } from "@/nutrition/essentials";
 
 export function sampleRetailLookup(code: string): Lookup {
-  for (const f of [found, noNutrition]) {
+  for (const f of [found, noNutrition, boost, dairyMilk] as { body: unknown; capturedAt: string }[]) {
     if ((f.body as { product?: { code?: string } }).product?.code !== code) continue;
     const m = mapProductV36(f.body, f.capturedAt);
     if (m.kind === "unrecognised_schema" || !m.data) return { k: "unidentified" };

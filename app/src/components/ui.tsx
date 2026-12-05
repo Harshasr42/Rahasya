@@ -228,7 +228,7 @@ export function Alert({ children }: { children: ReactNode }) {
  * Animates the number inside a formatted display string ("7.4 g", "147 mg") from its previous value.
  * The final text is always exactly `value` (formatNutrient's output); reduced motion sets it instantly.
  */
-export function AnimatedNumber({ value, className = "" }: { value: string; className?: string }) {
+export function AnimatedNumber({ value, className = "", fromZero = false }: { value: string; className?: string; fromZero?: boolean }) {
   const ref = useRef<HTMLSpanElement>(null);
   const prev = useRef<number | null>(null);
   useGSAP(
@@ -237,6 +237,7 @@ export function AnimatedNumber({ value, className = "" }: { value: string; class
       if (!el) return;
       const m = /^(\d+(?:\.(\d+))?)(\s.*)$/.exec(value);
       const reduce = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (fromZero && prev.current === null && m && !reduce) prev.current = 0; // count up on first render
       if (!m || prev.current === null || reduce) {
         el.textContent = value;
         prev.current = m ? Number(m[1]) : null;

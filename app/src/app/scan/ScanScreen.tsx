@@ -226,7 +226,7 @@ export function ScanScreen() {
   return (
     <>
       <Header sample={isSample} step={1} />
-      <main className="mx-auto w-full max-w-xl px-4 pb-32 pt-5">
+      <main className="page-in mx-auto w-full max-w-xl px-4 pb-32 pt-5">
         <h1 className="text-3xl font-extrabold sm:text-4xl">{t("scan.title")}</h1>
 
         {liveUnavailable && <Alert>{t("scan.extractFailed")} — {t("home.fixtures")}.</Alert>}
