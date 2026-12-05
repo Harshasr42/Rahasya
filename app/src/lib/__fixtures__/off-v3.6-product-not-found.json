@@ -1,0 +1,70 @@
+{
+  "capturedAt": "2026-12-05T13:16:50.848Z",
+  "request": {
+    "method": "GET",
+    "url": "https://world.openfoodfacts.net/api/v3.6/product/0000000000000?fields=code,product_name,brands,quantity,product_quantity,product_quantity_unit,serving_size,serving_quantity,nutrition_data_per,nutriments,categories_tags,countries_tags,last_modified_t,ingredients_text,allergens_tags,schema_version,nutrition,product_type",
+    "userAgent": "RAHASYA/0.1.0 (<redacted contact>)"
+  },
+  "status": 404,
+  "body": {
+    "code": "00000000",
+    "errors": [
+      {
+        "field": {
+          "id": "code",
+          "value": "0000000000000"
+        },
+        "impact": {
+          "id": "failure",
+          "lc_name": "Failure",
+          "name": "Failure"
+        },
+        "message": {
+          "id": "invalid_code",
+          "lc_name": "Invalid code",
+          "name": "Invalid code"
+        }
+      },
+      {
+        "field": {
+          "id": "code",
+          "value": "00000000"
+        },
+        "impact": {
+          "id": "failure",
+          "lc_name": "Failure",
+          "name": "Failure"
+        },
+        "message": {
+          "id": "product_not_found",
+          "lc_name": "",
+          "name": ""
+        }
+      }
+    ],
+    "result": {
+      "id": "product_not_found",
+      "lc_name": "Product not found",
+      "name": "Product not found"
+    },
+    "status": "failure",
+    "warnings": [
+      {
+        "field": {
+          "id": "code",
+          "value": "00000000"
+        },
+        "impact": {
+          "id": "none",
+          "lc_name": "None",
+          "name": "None"
+        },
+        "message": {
+          "id": "different_normalized_product_code",
+          "lc_name": "",
+          "name": ""
+        }
+      }
+    ]
+  }
+}

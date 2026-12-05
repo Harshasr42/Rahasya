@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "src/app/scan/ScanScreen.tsx"
+        ],
+        "createdAt": "2026-12-05T10:58:01.906Z",
+        "reason": "builder decided: L-shaped camera viewfinder corner brackets (two borders meeting at a rounded corner by design)"
+      },
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "src/components/ui.tsx"
+        ],
+        "createdAt": "2026-12-05T10:58:02.059Z",
+        "reason": "builder decided: bottom-sheet outline (sides + top), open only where flush with the screen bottom"
+      }
+    ]
+  }
+}

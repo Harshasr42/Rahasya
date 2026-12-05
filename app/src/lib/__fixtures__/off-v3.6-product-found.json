@@ -1,0 +1,194 @@
+{
+  "capturedAt": "2026-12-05T13:16:42.898Z",
+  "request": {
+    "method": "GET",
+    "url": "https://world.openfoodfacts.net/api/v3.6/product/8901063139374?fields=code,product_name,brands,quantity,product_quantity,product_quantity_unit,serving_size,serving_quantity,nutrition_data_per,nutriments,categories_tags,countries_tags,last_modified_t,ingredients_text,allergens_tags,schema_version,nutrition,product_type",
+    "userAgent": "RAHASYA/0.1.0 (<redacted contact>)"
+  },
+  "status": 200,
+  "body": {
+    "code": "8901063139374",
+    "errors": [],
+    "product": {
+      "allergens_tags": [
+        "en:soybeans"
+      ],
+      "brands": "Britannia",
+      "categories_tags": [
+        "en:snacks",
+        "en:sweet-snacks",
+        "en:biscuits-and-cakes",
+        "en:biscuits-and-crackers",
+        "en:biscuits",
+        "en:chocolate-biscuits"
+      ],
+      "code": "8901063139374",
+      "countries_tags": [
+        "en:india"
+      ],
+      "ingredients_text": "EDIBLE MAIZI CH, 122, 110, 13 & 102), COCOA SOLIDS (2.7%), MILK SOUDS, RAISING AGENTS (500) & 503(1) NATURE IDENTICAL & ARTIFICIAL (VANILU CHOCOLATE MILK & MILKY COCOA) FLAVOUING SUBSTANCES, EMULSIFIERS [471 & 322(1), M.K CHOCOLATE (0.1%) [EMULSIFIER (322(1) AD IODSED SALT.",
+      "last_modified_t": 1765704909,
+      "nutrition": {
+        "aggregated_set": {
+          "nutrients": {
+            "added-sugars": {
+              "source": "packaging",
+              "source_index": 0,
+              "source_per": "100g",
+              "unit": "g",
+              "value": 35.1
+            },
+            "carbohydrates": {
+              "source": "packaging",
+              "source_index": 0,
+              "source_per": "100g",
+              "unit": "g",
+              "value": 72.7
+            },
+            "energy": {
+              "source": "packaging",
+              "source_index": 0,
+              "source_per": "100g",
+              "unit": "kJ",
+              "value": 2064
+            },
+            "energy-kcal": {
+              "source": "packaging",
+              "source_index": 0,
+              "source_per": "100g",
+              "unit": "kcal",
+              "value": 493.5
+            },
+            "fat": {
+              "source": "packaging",
+              "source_index": 0,
+              "source_per": "100g",
+              "unit": "g",
+              "value": 20.3
+            },
+            "nova-group": {
+              "source": "packaging",
+              "source_index": 0,
+              "source_per": "100g",
+              "unit": "",
+              "value": 4
+            },
+            "proteins": {
+              "source": "packaging",
+              "source_index": 0,
+              "source_per": "100g",
+              "unit": "g",
+              "value": 5
+            },
+            "salt": {
+              "source": "packaging",
+              "source_index": 0,
+              "source_per": "100g",
+              "unit": "g",
+              "value": 0.2975
+            },
+            "saturated-fat": {
+              "source": "packaging",
+              "source_index": 0,
+              "source_per": "100g",
+              "unit": "g",
+              "value": 10.1
+            },
+            "sodium": {
+              "source": "packaging",
+              "source_index": 0,
+              "source_per": "100g",
+              "unit": "g",
+              "value": 0.119
+            },
+            "sugars": {
+              "source": "packaging",
+              "source_index": 0,
+              "source_per": "100g",
+              "unit": "g",
+              "value": 37
+            }
+          },
+          "per": "100g",
+          "preparation": "as_sold"
+        },
+        "input_sets": [
+          {
+            "last_updated_t": 1796476602,
+            "nutrients": {
+              "added-sugars": {
+                "unit": "g",
+                "value": 35.1,
+                "value_string": "35.1"
+              },
+              "carbohydrates": {
+                "unit": "g",
+                "value": 72.7,
+                "value_string": "72.7"
+              },
+              "energy-kcal": {
+                "unit": "kcal",
+                "value": 493.5,
+                "value_string": "493.5"
+              },
+              "fat": {
+                "unit": "g",
+                "value": 20.3,
+                "value_string": "20.3"
+              },
+              "nova-group": {
+                "unit": "",
+                "value": 4,
+                "value_string": "4"
+              },
+              "proteins": {
+                "unit": "g",
+                "value": 5,
+                "value_string": "5"
+              },
+              "salt": {
+                "unit": "g",
+                "value": 0.2975,
+                "value_string": "0.2975"
+              },
+              "saturated-fat": {
+                "unit": "g",
+                "value": 10.1,
+                "value_string": "10.1"
+              },
+              "sodium": {
+                "unit": "g",
+                "value": 0.119,
+                "value_string": "0.119"
+              },
+              "sugars": {
+                "unit": "g",
+                "value": 37,
+                "value_string": "37"
+              }
+            },
+            "per": "100g",
+            "per_quantity": 100,
+            "per_unit": "g",
+            "preparation": "as_sold",
+            "source": "packaging"
+          }
+        ]
+      },
+      "product_name": "BOURBON",
+      "product_quantity": 60,
+      "product_quantity_unit": "g",
+      "product_type": "food",
+      "quantity": "60g",
+      "schema_version": 1004,
+      "serving_size": "10"
+    },
+    "result": {
+      "id": "product_found",
+      "lc_name": "Product found",
+      "name": "Product found"
+    },
+    "status": "success",
+    "warnings": []
+  }
+}

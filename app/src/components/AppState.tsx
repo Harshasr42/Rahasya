@@ -1,0 +1,116 @@
+"use client";
+// Client state shared by the screens. An external store kept in sessionStorage (a per-tab convenience only):
+// in live mode the server is the source of truth; fixture state is sample data.
+// useSyncExternalStore reads it without a hydration mismatch (server snapshot = INITIAL) without setState-in-effect.
+import { createContext, useCallback, useContext, useMemo, useSyncExternalStore, type ReactNode } from "react";
+import type { ProductInfo } from "@/contracts";
+import type { FixtureName } from "@/fixtures";
+import type { NutrientId, NutrientRecord, Portion } from "@/types/nutrition";
+import type { LensTarget } from "@/nutrition/familyLens";
+import type { Goal } from "@/nutrition/alternatives";
+
+/** Sample modes: label fixtures, a captured OFF record ("barcode") and the sample catalogue ("catalogue"). */
+export type SampleName = FixtureName | "barcode" | "catalogue";
+export type Mode = { kind: "fixture"; name: SampleName } | { kind: "live" };
+
+export interface SampleProfile {
+  id: string;
+  displayName: string;
+  consent: "granted" | "withdrawn" | "pending";
+  targets: LensTarget[];
+}
+
+export interface CurrentProduct {
+  /** DB scan uuid (live photo/manual), "off:<code>", "cat:<id>", or a sample id. */
+  scanId: string;
+  product: ProductInfo;
+  nutrients: NutrientRecord[];
+  /** Essentials the source does not provide (shown as missing, never 0). */
+  missingEssentials?: NutrientId[];
+  countriesTags?: string[];
+}
+
+export interface AppData {
+  mode: Mode | null;
+  scan: CurrentProduct | null;
+  retakes: number;
+  portions: Record<string, Portion>;
+  category: string | null;
+  goal: Goal;
+  sampleProfiles: SampleProfile[];
+  sampleList: string[];
+  /** A barcode the user typed or scanned — kept across fallbacks so progress is never lost. */
+  barcodeDraft: string;
+  searchDraft: string;
+}
+
+const KEY = "rahasya.state.v1";
+export const INITIAL: AppData = {
+  mode: null,
+  scan: null,
+  retakes: 0,
+  portions: {},
+  category: null,
+  goal: "total_sugars",
+  sampleProfiles: [],
+  sampleList: [],
+  barcodeDraft: "",
+  searchDraft: "",
+};
+
+// ---- external store ----
+let state: AppData | null = null;
+const listeners = new Set<() => void>();
+function load(): AppData {
+  if (state) return state;
+  try {
+    const raw = sessionStorage.getItem(KEY);
+    state = raw ? { ...INITIAL, ...(JSON.parse(raw) as Partial<AppData>) } : INITIAL;
+  } catch {
+    state = INITIAL; // storage unavailable: start fresh
+  }
+  return state;
+}
+function write(next: AppData) {
+  state = next;
+  try {
+    sessionStorage.setItem(KEY, JSON.stringify(next));
+  } catch {
+    /* storage unavailable: state lives in memory only */
+  }
+  listeners.forEach((l) => l());
+}
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => listeners.delete(l);
+};
+const serverSnapshot = () => INITIAL;
+const noop = () => () => {};
+
+interface Ctx {
+  data: AppData;
+  update: (patch: Partial<AppData> | ((d: AppData) => Partial<AppData>)) => void;
+  reset: (mode: Mode | null) => void;
+  ready: boolean;
+}
+
+const AppCtx = createContext<Ctx | null>(null);
+
+export function AppStateProvider({ children }: { children: ReactNode }) {
+  const data = useSyncExternalStore(subscribe, load, serverSnapshot);
+  // false during SSR and hydration, true once the client store is readable.
+  const ready = useSyncExternalStore(noop, () => true, () => false);
+  const update = useCallback<Ctx["update"]>((patch) => {
+    const d = load();
+    write({ ...d, ...(typeof patch === "function" ? patch(d) : patch) });
+  }, []);
+  const reset = useCallback<Ctx["reset"]>((mode) => write({ ...INITIAL, mode, barcodeDraft: load().barcodeDraft, searchDraft: load().searchDraft }), []);
+  const value = useMemo(() => ({ data, update, reset, ready }), [data, update, reset, ready]);
+  return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;
+}
+
+export function useApp(): Ctx {
+  const c = useContext(AppCtx);
+  if (!c) throw new Error("useApp outside provider");
+  return c;
+}

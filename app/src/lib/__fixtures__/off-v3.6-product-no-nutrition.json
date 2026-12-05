@@ -1,0 +1,26 @@
+{
+  "capturedAt": "2026-12-05T13:39:48.842Z",
+  "request": {
+    "method": "GET",
+    "url": "https://world.openfoodfacts.net/api/v3.6/product/8901234567890?fields=code,product_name,schema_version,nutrition,product_type",
+    "userAgent": "RAHASYA/0.1.0 (<redacted contact>)"
+  },
+  "status": 200,
+  "body": {
+    "code": "8901234567890",
+    "errors": [],
+    "product": {
+      "code": "8901234567890",
+      "nutrition": {},
+      "product_type": "food",
+      "schema_version": 1004
+    },
+    "result": {
+      "id": "product_found",
+      "lc_name": "Product found",
+      "name": "Product found"
+    },
+    "status": "success",
+    "warnings": []
+  }
+}

@@ -1,0 +1,111 @@
+// POST /api/extract — doc 05 §5–§6, doc 12 T-11.
+// Order: auth → rate limits → idempotent replay → Turnstile (single-use) → upload checks → atomic quota → Claude → Zod → states → store (no image).
+import { extractLabel, extractModel, extractProvider } from "@/lib/extractor";
+import { PROMPT_VERSION } from "@/lib/extractPrompt";
+import { checkUpload, MAX_BYTES } from "@/lib/upload";
+import { verifyTurnstile } from "@/lib/turnstile";
+import { clientIp, fail, hit, hitIp, isError, json, requireCaller } from "@/lib/server";
+import { mapExtraction } from "@/nutrition/extraction";
+import { NUT_COLS, recordToRow, rowToRecord, SCAN_COLS, type ScanNutrientRow, type ScanRow } from "@/lib/scanRows";
+import { loadScan } from "@/lib/loaders";
+
+// POST handlers are never cached; responses also send Cache-Control: no-store (doc 05 §5).
+export const maxDuration = 30;
+
+export async function POST(req: Request): Promise<Response> {
+  if (!extractProvider()) return fail(503, "not_configured", "Label reading is not configured.");
+  const caller = await requireCaller(req);
+  if (isError(caller)) return fail(caller.status, caller.code, caller.message);
+
+  if (Number(req.headers.get("content-length") ?? "0") > MAX_BYTES + 64 * 1024) return fail(413, "too_large", "The image is larger than 5 MB.");
+
+  try {
+    if (!(await hitIp(clientIp(req), "extract", 60, 20))) return fail(429, "rate_limited", "Too many requests. Please wait a minute.");
+    if (!(await hit(caller, "extract", 60, 10))) return fail(429, "rate_limited", "Too many requests. Please wait a minute.");
+  } catch {
+    return fail(503, "rate_limit_unavailable", "Please try again shortly.");
+  }
+
+  let form: FormData;
+  try {
+    form = await req.formData();
+  } catch {
+    return fail(400, "bad_request", "Expected multipart form data.");
+  }
+  const idempotencyKey = String(form.get("idempotencyKey") ?? "");
+  if (!/^[A-Za-z0-9-]{8,80}$/.test(idempotencyKey)) return fail(400, "bad_request", "Missing idempotency key.");
+
+  // A retry with the same key returns the stored result and does not use quota again (doc 05 §5).
+  const prior = await caller.db
+    .from("extract_idempotency")
+    .select("scan_id,created_at")
+    .eq("key", idempotencyKey)
+    .gte("created_at", new Date(Date.now() - 10 * 60_000).toISOString())
+    .maybeSingle();
+  if (prior.data) {
+    const replay = await loadScan(caller, prior.data.scan_id as string);
+    if (replay) return json({ status: "ok", scanId: replay.scan.id, product: replay.product, nutrients: replay.nutrients });
+  }
+
+  const ts = await verifyTurnstile(String(form.get("turnstileToken") ?? "") || null, clientIp(req));
+  if (!ts.ok) return fail(403, "turnstile_failed", "Couldn't verify — retry.");
+
+  const file = form.get("image");
+  if (!(file instanceof Blob)) return fail(400, "bad_request", "No image.");
+  if (file.size > MAX_BYTES) return fail(413, "too_large", "The image is larger than 5 MB.");
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const check = checkUpload(bytes);
+  if (!check.ok) return fail(check.status, check.code, "This file can't be used. Please take a photo of the label.");
+
+  const quota = await caller.db.rpc("use_ai_quota", { h: caller.householdId });
+  if (quota.error) return fail(503, "quota_unavailable", "Please try again shortly.");
+  if (quota.data !== true) return fail(429, "quota_exhausted", "Today's scan limit is reached.");
+
+  const started = Date.now();
+  const result = await extractLabel(bytes, check.type);
+  // Structured log only: never image bytes, OCR text, names or tokens (doc 05 §10).
+  console.info(JSON.stringify({ route: "extract", household: caller.householdId.slice(0, 8), ok: result.ok, ms: Date.now() - started }));
+  if (!result.ok) {
+    if (result.reason === "timeout") return fail(504, "timeout", "We couldn't read the label right now.");
+    return fail(502, "provider", "We couldn't read the label right now.");
+  }
+
+  const scan = await caller.db
+    .from("scans")
+    .insert({
+      household_id: caller.householdId,
+      product_name: result.output.product.name,
+      brand: result.output.product.brand,
+      variant: result.output.product.variant,
+      net_qty: result.output.product.net_qty,
+      net_unit: result.output.product.net_unit,
+      serving_qty: result.output.product.serving_qty,
+      serving_unit: result.output.product.serving_unit,
+      pieces_per_serving: result.output.product.pieces_per_serving,
+      fssai_licence: result.output.product.fssai_licence,
+      model_id: result.model,
+      prompt_version: PROMPT_VERSION,
+      quality_version: String(form.get("qualityVersion") ?? "").slice(0, 20) || null,
+    })
+    .select(SCAN_COLS)
+    .single();
+  if (scan.error || !scan.data) return fail(500, "db_error", "Could not save the scan.");
+  const scanRow = scan.data as unknown as ScanRow;
+
+  const mapped = mapExtraction(result.output, scanRow.id, scanRow.created_at);
+  if (mapped.status === "retake") {
+    await caller.db.from("scans").delete().eq("id", scanRow.id);
+    return json(mapped); // no values
+  }
+  const ins = await caller.db.from("scan_nutrients").insert(mapped.nutrients.map((n) => recordToRow(n, scanRow.id))).select(NUT_COLS);
+  if (ins.error) return fail(500, "db_error", "Could not save the scan.");
+  await caller.db.from("extract_idempotency").upsert({ household_id: caller.householdId, key: idempotencyKey, scan_id: scanRow.id });
+
+  return json({
+    status: "ok",
+    scanId: scanRow.id,
+    product: mapped.product,
+    nutrients: (ins.data as unknown as ScanNutrientRow[]).map((n) => rowToRecord(n, scanRow)),
+    model: extractModel(),
+  });
+}

@@ -1,0 +1,78 @@
+// Static safety checks on the SQL files (the behavioural dry run is supabase/checks/pglite-dryrun.mjs).
+import { describe, expect, it } from "vitest";
+import fs from "node:fs";
+import path from "node:path";
+
+const dir = path.resolve(__dirname, "../supabase");
+const read = (p: string) => fs.readFileSync(path.join(dir, p), "utf8");
+const strip = (sql: string) => sql.replace(/--[^\n]*/g, ""); // ignore comments
+const m2 = strip(read("migrations/0002_p1_log_share_off.sql"));
+const m3 = strip(read("migrations/0003_discovery.sql"));
+const rb = strip(read("rollback/0002_0003_rollback.sql"));
+const p1 = strip(read("checks/P1_precheck.sql"));
+const p2 = strip(read("checks/P2_postcheck.sql"));
+
+describe("migrations 0002 / 0003", () => {
+  for (const [name, sql] of [["0002", m2], ["0003", m3]] as const) {
+    it(`${name} is one transaction`, () => {
+      expect(sql.trim().startsWith("begin;")).toBe(true);
+      expect(sql.trim().endsWith("commit;")).toBe(true);
+      expect(sql.match(/\bcommit;/g)).toHaveLength(1);
+    });
+    it(`${name} locks before inspecting constraints and aborts on the unexpected`, () => {
+      const lock = sql.indexOf("lock table %s in access exclusive mode");
+      expect(lock).toBeGreaterThan(-1);
+      expect(lock).toBeLessThan(sql.indexOf("from pg_constraint c"));
+      expect(sql).toMatch(/pg_get_constraintdef/);
+      expect(sql).toMatch(/raise exception 'RAHASYA migration aborted: multi-column CHECK/);
+      expect(sql).toMatch(/raise exception 'RAHASYA migration aborted: unexpected CHECK/);
+      expect(sql).toMatch(/raise exception 'RAHASYA migration aborted: CHECK % on %\.% has an unknown value set/);
+    });
+    it(`${name} asserts existing row counts before commit`, () => {
+      expect(sql).toMatch(/create temp table rahasya_counts on commit drop/);
+      expect(sql).toMatch(/row counts changed/);
+    });
+    it(`${name} never deletes or rewrites existing data`, () => {
+      expect(sql).not.toMatch(/\bdelete\s+from\b|\btruncate\b|\bdrop\s+table\b|\bdrop\s+column\b|\bupdate\s+public\./i);
+    });
+    it(`${name} policies are re-runnable`, () => {
+      for (const p of sql.matchAll(/create policy (\w+) on ([\w.]+)/g)) expect(sql).toContain(`drop policy if exists ${p[1]} on ${p[2]}`);
+      expect(sql).not.toMatch(/create table (?!if not exists)/);
+    });
+  }
+  it("own_log enforces household AND owner profile in USING and WITH CHECK", () => {
+    const pol = m2.slice(m2.indexOf("create policy own_log"), m2.indexOf(";", m2.indexOf("create policy own_log")));
+    const [using, check] = pol.split("with check");
+    for (const part of [using, check]) {
+      expect(part).toMatch(/household_id = public\.my_household\(\)/);
+      expect(part).toMatch(/profile_id in \(select id from public\.profiles where household_id = public\.my_household\(\) and is_owner\)/);
+    }
+  });
+  it("privileges: cache service-role only; saved/log authenticated + service_role; anon/PUBLIC revoked", () => {
+    expect(m3).toMatch(/revoke all on table public\.external_product_cache from public, anon, authenticated;/);
+    expect(m3).toMatch(/grant select, insert, update, delete on table public\.external_product_cache to service_role;/);
+    expect(m3).toMatch(/revoke all on table public\.saved_products from public, anon;/);
+    expect(m3).toMatch(/grant select, insert, update, delete on table public\.saved_products to authenticated, service_role;/);
+    expect(m2).toMatch(/revoke all on table public\.log_entries from public, anon;/);
+    expect(m2).toMatch(/grant select, insert, update, delete on table public\.log_entries to authenticated, service_role;/);
+    expect(m3).not.toMatch(/create policy \w+ on public\.external_product_cache/);
+  });
+});
+
+describe("rollback and checks", () => {
+  it("rollback is outside migrations/, atomic, guarded, and never deletes rows of 0001 tables", () => {
+    expect(fs.existsSync(path.join(dir, "migrations/0002_0003_rollback.sql"))).toBe(false);
+    expect(rb.trim().startsWith("begin;")).toBe(true);
+    expect(rb.trim().endsWith("commit;")).toBe(true);
+    expect(rb).not.toMatch(/\bdelete\s+from\b|\btruncate\b/i);
+    for (const t of rb.matchAll(/drop table if exists public\.(\w+)/g)) expect(["external_product_cache", "saved_products", "log_entries"]).toContain(t[1]);
+    expect(rb).toMatch(/row counts changed/);
+  });
+  it("P1 and P2 are read-only (SELECT only)", () => {
+    for (const raw of [p1, p2]) {
+      const sql = raw.replace(/'(?:[^']|'')*'/g, "''"); // keywords inside string literals (e.g. 'DELETE') don't count
+      expect(sql).not.toMatch(/\b(insert|update|delete|alter|drop|create|grant|revoke|truncate)\b/i);
+      expect(sql).toMatch(/\bselect\b/i);
+    }
+  });
+});
