@@ -920,6 +920,20 @@
     "deleted": "All family data deleted from this device",
     "sync": "Sync status: saved on this device only."
   },
+  "basis": {
+    "title": "What this is based on",
+    "searched": "Searched {fetched} of {total} Open Food Facts records in “{category}”, listed for India.",
+    "valid": "{eligible} had complete, usable values and qualified as comparable.",
+    "found": "Your product: found in Open Food Facts.",
+    "similar": "Your product: a similar Open Food Facts record exists, but its variant or pack may differ.",
+    "noMatch": "Your product: the Open Food Facts record for this barcode is a different product.",
+    "notFound": "Your product: not found in the community database.",
+    "values_photo": "Your product’s values come from your photo.",
+    "values_manual": "Your product’s values come from what you typed.",
+    "values_open_food_facts": "Your product’s values come from Open Food Facts.",
+    "values_catalogue": "Your product’s values come from the RAHASYA catalogue.",
+    "notChecked": "Community data is not checked against your packet. Check the label before buying."
+  },
   "why": {
     "title": "Why this?",
     "source": "Source: Open Food Facts community records listed for India, retrieved {date} ({fresh}).",

@@ -15,6 +15,7 @@ import { findAlternatives, GOALS, type AlternativesResult, type Candidate, type 
 import { defaultPortion, portionToQuantity } from "@/nutrition/portion";
 import type { CatalogueProduct } from "@/types/catalogue";
 import type { QtyUnit } from "@/types/nutrition";
+import { knownLabel } from "@/lib/productName";
 
 type ListItem = { id: string; productId: string; label: string };
 
@@ -198,7 +199,7 @@ export function ChooseScreen() {
           </p>
         )}
 
-        {best && <VersusCard key={`${best.product.id}-${data.goal}`} best={best} portionText={portionText} scanLabel={[scan.product.brand, scan.product.name].filter(Boolean).join(" ") || t("choose.original")} onSave={() => save(best)} />}
+        {best && <VersusCard key={`${best.product.id}-${data.goal}`} best={best} portionText={portionText} scanLabel={knownLabel(scan.product) || t("choose.original")} onSave={() => save(best)} />}
 
         <section className="mt-8">
           <h2 className="flex items-center gap-2 text-xl font-semibold">

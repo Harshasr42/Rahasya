@@ -5,6 +5,7 @@ import type { NutrientId, NutrientRecord, Portion } from "@/types/nutrition";
 import { familyLens, type LensRow } from "@/nutrition/familyLens";
 import { ESSENTIALS } from "@/nutrition/essentials";
 import type { RecentKind } from "./recents";
+import { matchProduct, type MatchInfo } from "./match";
 
 export interface Current {
   scanId: string;
@@ -17,6 +18,7 @@ export interface Current {
   /** The source's own allergen and trace tags (e.g. "en:milk"); empty when the source lists none. */
   allergenTags?: string[];
   tracesTags?: string[];
+  match?: MatchInfo;
 }
 
 // ---------- barcode lookup results (client side of /api/products/barcode/:code) ----------
@@ -60,6 +62,8 @@ export function barcodeView(status: number, body: unknown): BarcodeView {
         ingredients: typeof b.ingredients === "string" ? b.ingredients : null,
         allergenTags: strings(b.allergenTags),
         tracesTags: strings(b.tracesTags),
+        // Found by its own barcode: the record is the one the barcode names (no separate OCR identity here).
+        match: { ...matchProduct({ barcode: product.barcode }, { id: `off:${product.barcode}`, barcode: product.barcode, name: product.name }, true), ocr: null },
       },
     };
   }

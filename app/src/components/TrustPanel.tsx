@@ -5,6 +5,7 @@ import { t } from "@/lib/i18n";
 import type { NutrientRecord } from "@/types/nutrition";
 import { IconExternal } from "./icons";
 import { EvidenceStamp, Expander } from "./ui";
+import { labelOf } from "@/lib/productName";
 
 const FOSCOS = "https://foscos.fssai.gov.in/";
 const RECALLS = "https://foscos.fssai.gov.in/food-recall";
@@ -27,7 +28,7 @@ export function TrustPanel({ product, nutrients, sample, capturedAt }: { product
     <Expander label={t("family.whyTrust")} className="mt-6" tone="panel">
       <dl className="space-y-3">
         <Item n={1} title={t("family.trustIdentity")}>
-          {[product.brand, product.name, product.variant].filter(Boolean).join(" · ") || t("reason.not_extracted")}
+          {[labelOf(product), product.variant].filter(Boolean).join(" · ")}
           {product.netQty && ` · ${product.netQty} ${product.netUnit ?? ""}`}
           {capturedAt && ` · ${capturedAt.slice(0, 10)}`}
           {sample && ` · ${t("app.sampleBadge")}`}

@@ -23,6 +23,7 @@ import type { NutrientRecord } from "@/types/nutrition";
 import { isEssential } from "@/nutrition/essentials";
 import { canOpenResult, pendingRows } from "@/lib/productView";
 import { checkBarcode, cleanCode } from "@/products/barcode";
+import { matchProduct } from "@/lib/match";
 
 type Phase =
   | { k: "idle" }
@@ -101,7 +102,16 @@ export function ScanScreen() {
   );
 
   const setScan = (p: ScanPayload) =>
-    update({ scan: { scanId: p.scanId, product: { ...p.product, barcode: p.product.barcode ?? linkedBarcode }, nutrients: p.nutrients }, portions: {} });
+    update({
+      scan: {
+        scanId: p.scanId,
+        product: { ...p.product, barcode: p.product.barcode ?? linkedBarcode },
+        nutrients: p.nutrients,
+        // Arrived here from a barcode the community database did not know: say so (the values stay the packet's own).
+        ...(linkedBarcode && checkBarcode(linkedBarcode).kind === "gtin" ? { match: matchProduct({ barcode: linkedBarcode, ...p.product }, null, true) } : {}),
+      },
+      portions: {},
+    });
 
   /** Run a server action; on failure keep the user's work and say what happened in plain words. */
   async function guarded(fn: () => Promise<void>) {

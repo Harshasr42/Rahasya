@@ -8,6 +8,7 @@ import type { FixtureName } from "@/fixtures";
 import type { NutrientId, NutrientRecord, Portion } from "@/types/nutrition";
 import type { LensTarget } from "@/nutrition/familyLens";
 import type { Goal } from "@/nutrition/alternatives";
+import type { MatchInfo } from "@/lib/match";
 
 /** Sample modes: label fixtures, a captured OFF record ("barcode") and the sample catalogue ("catalogue"). */
 export type SampleName = FixtureName | "barcode" | "catalogue";
@@ -32,6 +33,8 @@ export interface CurrentProduct {
   /** The source's own allergen and trace tags (e.g. "en:milk"); empty when the source lists none. */
   allergenTags?: string[];
   tracesTags?: string[];
+  /** How the packet relates to the community-database record (separate from the OCR / record values themselves). */
+  match?: MatchInfo;
 }
 
 export interface AppData {
