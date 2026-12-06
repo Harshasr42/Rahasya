@@ -45,7 +45,7 @@ came from.
   WhatsApp with explicit customer consent.
 - **Rahasya Connect.** Helps a shopper prepare a concern for FSSAI: an editable draft built from the user's own facts,
   then a link to the official portal. RAHASYA never claims a complaint was submitted.
-- **WhatsApp voice assistant (Kannada).** Webhook with signature verification, rate limiting, and speech-to-text /
+- **WhatsApp voice assistant.** Webhook with signature verification, rate limiting, and speech-to-text /
   text-to-speech through Sarvam.
 
 ## Design principles
@@ -91,7 +91,7 @@ app/
 │  ├─ lib/            Product-name resolver, match engine, i18n, extraction, share tokens
 │  ├─ app/            Routes and screens; app/api/* are thin handlers over the engines
 │  ├─ components/     UI components, including the data-basis panel
-│  └─ messages/       English and Kannada strings
+│  └─ messages/       UI strings
 ├─ supabase/          Migrations (0001–0004), checks and rollbacks
 ├─ tests/e2e/         Playwright suites (360, 412 and 1366 px)
 ├─ catalogue/         Curated, double-transcribed product records
@@ -125,7 +125,7 @@ Set in `app/.env.local` (never commit secrets). On Vercel, add the same names as
 | `ANTHROPIC_API_KEY`, `EXTRACT_MODEL` | Fallback extraction provider |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Bot protection |
 | `OFF_BASE_URL`, `OFF_CONTACT_EMAIL` | Open Food Facts host and contact (used in the user-agent) |
-| `SARVAM_API_KEY` | Kannada speech-to-text and text-to-speech |
+| `SARVAM_API_KEY` | Speech-to-text and text-to-speech |
 | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_GRAPH_VERSION` | WhatsApp Cloud API |
 
 ## Scripts
@@ -199,5 +199,4 @@ Details and open items: [`app/ISSUES.md`](app/ISSUES.md) and [`app/docs/FINAL-RE
 ## Acknowledgements
 
 Open Food Facts contributors; Unsplash photographers (credited in-app); Google Fonts (SIL Open Font License);
-Next.js, React, Tailwind CSS, Zod, decimal.js, Supabase, Vitest, fast-check and Playwright. Developed with Claude
-Code (Anthropic) as an AI coding assistant.
+Next.js, React, Tailwind CSS, Zod, decimal.js, Supabase, Vitest, fast-check and Playwright.
