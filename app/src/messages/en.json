@@ -6,7 +6,10 @@
     "loading": "Loading…",
     "errorGeneric": "Something went wrong. Please try again.",
     "offline": "You seem to be offline. Check your connection and try again.",
-    "nameSub": "Label, decoded"
+    "nameSub": "Label, decoded",
+    "retry": "Try again",
+    "cancel": "Cancel",
+    "back": "Back"
   },
   "nav": {
     "scan": "Scan food",
@@ -29,7 +32,7 @@
     "heroPeople": "Total sugars for each person, possible portion",
     "findTitle": "Find a product",
     "scanBarcode": "Scan barcode",
-    "scanBarcodeNote": "Look up a product you’ve never checked before.",
+    "scanBarcodeNote": "Fastest way to look up a packet.",
     "quick": "Quick",
     "photoLabel": "Photograph nutrition label",
     "photoLabelNote": "Use when the product can’t be matched or its data needs checking.",
@@ -47,7 +50,11 @@
     "sampleRetail": "Sample: Retail Connect bill (offline)",
     "headline2": "Know instantly.",
     "headline3": "Choose better.",
-    "journeyLink": "Since Round 1: what we built, how it works, and our plan"
+    "journeyLink": "Since Round 1: what we built, how it works, and our plan",
+    "ask": "What are you checking?",
+    "askNote": "Scan the barcode on the packet. You’ll see its declared nutrition for your portion, and where every number comes from.",
+    "photoShort": "Photograph the label",
+    "searchShort": "Search by name"
   },
   "scan": {
     "title": "Scan & Confirm",
@@ -92,7 +99,13 @@
     "panelTitle": "Nutrition information",
     "productNotOnPhoto": "Product name not in the photo",
     "moreValues": "More values ({n})",
-    "needsReviewNote": "{n} value(s) need review. They won’t be used in any calculation until you fix or confirm them; the rest can be used now."
+    "needsReviewNote": "{n} value(s) need review. They won’t be used in any calculation until you fix or confirm them; the rest can be used now.",
+    "actionFailed": "That didn’t save. Your values are still here — check your connection and try again.",
+    "forBarcode": "For barcode {code}. Your values stay linked to it.",
+    "photoUnavailable": "Reading label photos isn’t available here right now.",
+    "photoUnavailableNote": "You can type the values from the packet instead. They stay on this device and are marked as added by you.",
+    "gettingReady": "Getting ready…",
+    "localOnly": "Saved on this device only, as added by you. Nothing is shared."
   },
   "state": {
     "awaiting_confirmation": "Awaiting confirmation",
@@ -198,7 +211,9 @@
     "continue": "See a better-fit alternative",
     "serving": "serving",
     "chartTitle": "Family Lens",
-    "chartNote": "Possible portion for each person, in absolute amounts. Same packet, different plates."
+    "chartNote": "Possible portion for each person, in absolute amounts. Same packet, different plates.",
+    "emptyTitle": "Pick a product first",
+    "emptyBody": "Family Lens shows what one portion of a product means for each person in your family. Scan or search a product, then open it here."
   },
   "profiles": {
     "title": "Family members",
@@ -379,9 +394,16 @@
     "matchPack": "These values match my packet",
     "matchedPack": "Marked as checked against your packet (this session).",
     "checkAnother": "Check another product",
-    "nameUnknown": "Product name not in this record",
+    "nameUnknown": "Name not in record",
     "noValuesTitle": "Nutrition values",
-    "inPortion": "in {portion} — tap the row below to see how"
+    "inPortion": "in {portion} — tap the row below to see how",
+    "addedByYou": "Name added by you",
+    "addName": "Add a name",
+    "editName": "Change your name for it",
+    "saveName": "Save",
+    "namePlaceholder": "e.g. Dairy Milk 50 g",
+    "nameNote": "Kept on this device only and always marked “added by you”. It never changes the source record.",
+    "nameSaved": "Name saved on this device"
   },
   "barcode": {
     "title": "Scan barcode",
@@ -390,7 +412,7 @@
     "starting": "Starting camera…",
     "stopCamera": "Stop camera",
     "noDetector": "This browser can’t read barcodes with the camera. Type the number printed under the barcode instead.",
-    "cameraDenied": "Camera not available. Type the barcode number, search, or photograph the label.",
+    "cameraDenied": "Camera permission was not given. Type the barcode number, search, or photograph the label. You can allow the camera in your browser settings.",
     "sampleHint": "Sample mode: type 8909106018327 (Boost) or 7622202818332 (Dairy Milk) to replay recorded Open Food Facts records.",
     "typeLabel": "Or type the barcode number",
     "find": "Find",
@@ -398,7 +420,14 @@
     "lookingFor": "Looking up {code}…",
     "invalid": "That doesn’t look like a complete barcode. Check the digits under the bars.",
     "otherWays": "Other ways to find it",
-    "sourceNote": "We check RAHASYA’s catalogue first, then Open Food Facts (community data, not checked against your packet)."
+    "sourceNote": "We check RAHASYA’s checked catalogue and Open Food Facts (community data, not checked against your packet). Nothing is filled in by guesswork.",
+    "lead": "Point the camera at the bars, or type the number printed under them.",
+    "pointAt": "Hold the barcode inside the frame",
+    "insecure": "The camera only works on a secure (https) page. Type the number under the barcode instead.",
+    "typeHint": "8, 12, 13 or 14 digits. Shop codes are fine too.",
+    "badCheckDigit": "One of these digits looks wrong (the last digit doesn’t match). Check the number under the bars.",
+    "empty": "Type the number printed under the barcode.",
+    "lookingStages": "Checking RAHASYA’s catalogue and Open Food Facts…"
   },
   "search": {
     "title": "Search product",
@@ -481,6 +510,102 @@
       "service_unavailable": "database down",
       "offline": "offline",
       "unavailable": "try again"
+    }
+  },
+  "tabs": {
+    "label": "Main sections",
+    "scan": "Scan",
+    "compare": "Compare",
+    "family": "Family",
+    "saved": "Saved",
+    "more": "More"
+  },
+  "recovery": {
+    "title": "We couldn’t find an exact match yet. Let’s identify your product another way.",
+    "body": "No product database we can reach has barcode {code}. Pick whichever is easiest — you don’t need to do all of them.",
+    "storeCode": "{code} is a shop’s own code, so only that shop knows it. Photograph the label or search by name instead.",
+    "photoLabel": "Photograph the nutrition label",
+    "photoLabelNote": "We read the values from your packet; you check each one.",
+    "search": "Search by name or brand",
+    "searchNote": "Find it in RAHASYA’s checked catalogue.",
+    "retype": "Check the barcode digits",
+    "retypeNote": "A single wrong digit finds nothing.",
+    "manual": "Type the values from the packet",
+    "manualNote": "For when a photo isn’t possible."
+  },
+  "sanity": {
+    "title": "Looks inconsistent — check the packet",
+    "kept": "The values are shown as recorded, but this record is never ranked as an alternative.",
+    "sugars_exceed_carbohydrate": "Sugars ({sugars} g) are more than the total carbohydrate ({carbs} g).",
+    "saturated_exceeds_fat": "Saturated fat ({sat} g) is more than the total fat ({fat} g).",
+    "trans_exceeds_fat": "Trans fat ({trans} g) is more than the total fat ({fat} g).",
+    "added_exceeds_total_sugars": "Added sugars ({added} g) are more than the total sugars ({sugars} g).",
+    "impossible_amount": "At least one value is more than 100 g can physically hold.",
+    "energy_mismatch": "The energy ({declared} kcal) is far from what the protein, carbohydrate and fat suggest (about {estimate} kcal).",
+    "zero_sugar_but_sugar_ingredient": "Sugars are listed as {sugars} g, but the first ingredient is “{first}” and carbohydrate is {carbs} g."
+  },
+  "compareHub": {
+    "title": "Compare",
+    "lead": "See packets in the same category with less of what you want less of — with the trade-offs shown.",
+    "alternativesFor": "Alternatives to {name}",
+    "alternativesNote": "Same category, same per-100 g basis, ranked by the numbers.",
+    "emptyTitle": "Pick a product first",
+    "emptyBody": "Scan or search a product, then come back here to see alternatives in the same category.",
+    "notComparable": "This product can’t be compared yet",
+    "notComparableBody": "Alternatives need a barcode record or a confirmed label with values per 100 g. Try scanning its barcode.",
+    "rules": "We only compare the same category on the same basis (per 100 g with per 100 g). There is never an overall winner — every trade-off is shown."
+  },
+  "savedHub": {
+    "title": "Saved",
+    "lead": "Products you starred and the ones you checked recently.",
+    "starred": "Starred",
+    "history": "Recently checked",
+    "emptyTitle": "Nothing starred yet",
+    "emptyBody": "Open a product and tap “Save” to keep it here.",
+    "device": "Kept on this device only.",
+    "privacyLink": "What stays on your device"
+  },
+  "moreHub": {
+    "title": "More",
+    "retail": "Bill summary for shops",
+    "retailNote": "RAHASYA Retail Connect — simulated, not linked to a real till.",
+    "concern": "Report a concern",
+    "concernNote": "Open a product you photographed, then choose “Report a concern”.",
+    "about": "About and sources",
+    "aboutNote": "Where the numbers come from, and what we never claim.",
+    "journey": "Since Round 1",
+    "journeyNote": "What we built and how it works."
+  },
+  "about": {
+    "title": "About and sources",
+    "lead": "RAHASYA reads what a packet declares and does the arithmetic for your portion. It never guesses a value.",
+    "sources": {
+      "title": "Where the data comes from",
+      "items": [
+        "Your own packet: values read from your label photo, which you confirm one by one.",
+        "RAHASYA’s checked catalogue: records typed in twice by two people and reconciled.",
+        "Open Food Facts (ODbL): community-contributed records, not checked against your packet. Always labelled.",
+        "Nothing else is used for a product’s values. A missing value stays missing — it is never shown as 0."
+      ]
+    },
+    "never": {
+      "title": "What RAHASYA never says",
+      "items": [
+        "Words that judge a food, such as “healthy” or “healthier”.",
+        "That a food is free of an allergen, or that it fits a Jain diet. We only report what the label declares.",
+        "That a value has been checked by FSSAI.",
+        "That one product is the overall winner. Each difference is shown on its own.",
+        "Any number the engine didn’t calculate. AI never does arithmetic."
+      ]
+    },
+    "privacy": {
+      "title": "What stays on your device",
+      "items": [
+        "Recently checked and saved products.",
+        "Names you add for products that have none (“added by you”).",
+        "Values you type by hand when you are not signed in.",
+        "Label photos are sent only to read the values, and are not kept."
+      ]
     }
   }
 }

@@ -100,21 +100,21 @@ export function RetailScreen() {
   }
 
   return (
-    <div className="min-h-full bg-paper">
-      <header className="sticky top-0 z-30 border-b-2 border-ink bg-paper/95 backdrop-blur-sm">
+    <div className="min-h-full bg-bg">
+      <header className="sticky top-0 z-30 border-b border-line bg-bg/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-2.5">
           <Link href="/" className="pressable -m-1 rounded-xl p-1" aria-label={t("app.name")}>
             <Wordmark />
           </Link>
-          <span className="rounded-full border-2 border-ink bg-turmeric px-3 py-1 text-[13px] font-extrabold">{t("retail.badge")}</span>
+          <span className="rounded-full border border-line bg-primary px-3 py-1 text-[13px] font-extrabold">{t("retail.badge")}</span>
         </div>
-        <p role="note" className="border-t-2 border-ink bg-ink px-4 py-1.5 text-center text-[13px] font-bold text-paper">
+        <p role="note" className="border-t border-line bg-ink px-4 py-1.5 text-center text-[13px] font-bold text-bg">
           {t("retail.disclosure")}
           {sample && ` · ${t("app.sampleBadge")}`}
         </p>
       </header>
 
-      <main className="page-in mx-auto w-full max-w-3xl px-4 pb-16 pt-4">
+      <main className="page-in mx-auto w-full max-w-3xl px-4 pb-[calc(var(--nav-h)+2rem)] pt-4">
         {/* Partner dashboard strip (this session only, no customer data) */}
         <section aria-label={t("retail.dashboard")} className="grid grid-cols-3 gap-2 sm:grid-cols-6">
           {(
@@ -127,7 +127,7 @@ export function RetailScreen() {
               ["consents", stats.consents],
             ] as const
           ).map(([k, v]) => (
-            <div key={k} className="rounded-xl border-2 border-ink bg-card px-2 py-2 text-center">
+            <div key={k} className="rounded-xl border border-line bg-surface px-2 py-2 text-center">
               <div className="num text-2xl font-extrabold">{v}</div>
               <div className="text-[11px] font-bold uppercase leading-tight tracking-[0.04em] text-ink-3">{t(`retail.stat.${k}`)}</div>
             </div>
@@ -157,26 +157,26 @@ export function RetailScreen() {
                 value={code}
                 onChange={(e) => setCode(e.target.value.replace(/[^\d\s-]/g, ""))}
                 placeholder={t("retail.scanLabel")}
-                className="min-h-12 min-w-0 flex-1 rounded-xl border-2 border-ink bg-card px-3 text-lg font-bold tracking-wider"
+                className="min-h-12 min-w-0 flex-1 rounded-xl border border-line bg-surface px-3 text-lg font-bold tracking-wider"
               />
               <Button type="submit">
                 <IconBarcode size={20} /> {t("retail.add")}
               </Button>
             </form>
             {err && (
-              <p role="alert" className="mt-1 font-bold text-chilli">
+              <p role="alert" className="mt-1 font-bold text-danger">
                 {err}
               </p>
             )}
             <div className="mt-2 flex flex-wrap gap-1.5" aria-label={t("retail.quickAdd")}>
               {ITEM_MASTER.map((m) => (
-                <button key={m.barcode} type="button" onClick={() => add(m.barcode)} className="pressable min-h-10 rounded-full border-[1.5px] border-ink bg-card px-3 text-[13px] font-bold">
+                <button key={m.barcode} type="button" onClick={() => add(m.barcode)} className="pressable min-h-10 rounded-full border border-line-strong bg-surface px-3 text-[13px] font-bold">
                   + {m.name}
                 </button>
               ))}
             </div>
 
-            <ul className="mt-4 divide-y divide-hair overflow-hidden rounded-[22px] border-2 border-ink bg-card">
+            <ul className="mt-4 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
               {lines.length === 0 && <li className="px-4 py-6 text-center text-ink-3">{t("retail.empty")}</li>}
               {lines.map((l) => {
                 const p = unitPrice(l);
@@ -193,7 +193,7 @@ export function RetailScreen() {
                           {t("retail.manualPrice")} ₹
                           <input
                             inputMode="decimal"
-                            className="w-20 rounded-lg border-[1.5px] border-ink bg-paper px-2 py-1"
+                            className="w-20 rounded-lg border border-line-strong bg-bg px-2 py-1"
                             onBlur={(e) => {
                               const v = Number(e.target.value);
                               if (Number.isFinite(v) && v > 0) setLines((ls) => setManualPrice(ls, l.id, Math.round(v * 100)));
@@ -206,11 +206,11 @@ export function RetailScreen() {
                       <div className="num text-lg font-extrabold">{p ? rupees(p.paise * l.qty) : t("retail.priceUnavailable")}</div>
                       {p?.origin === "manual" && <div className="text-[11px] text-ink-3">{t("retail.enteredManually")}</div>}
                       <div className="flex items-center gap-1">
-                        <button type="button" aria-label={t("product.less")} disabled={l.qty <= 1} onClick={() => setLines((ls) => setQty(ls, l.id, l.qty - 1))} className="pressable grid size-9 place-items-center rounded-lg border-[1.5px] border-ink disabled:opacity-40">
+                        <button type="button" aria-label={t("product.less")} disabled={l.qty <= 1} onClick={() => setLines((ls) => setQty(ls, l.id, l.qty - 1))} className="pressable grid size-9 place-items-center rounded-lg border border-line-strong disabled:opacity-40">
                           <IconMinus size={14} />
                         </button>
                         <span className="num w-6 text-center font-bold">{l.qty}</span>
-                        <button type="button" aria-label={t("product.more")} disabled={l.qty >= 99} onClick={() => setLines((ls) => setQty(ls, l.id, l.qty + 1))} className="pressable grid size-9 place-items-center rounded-lg border-[1.5px] border-ink disabled:opacity-40">
+                        <button type="button" aria-label={t("product.more")} disabled={l.qty >= 99} onClick={() => setLines((ls) => setQty(ls, l.id, l.qty + 1))} className="pressable grid size-9 place-items-center rounded-lg border border-line-strong disabled:opacity-40">
                           <IconPlus size={14} />
                         </button>
                         <button type="button" aria-label={t("retail.remove")} onClick={() => setLines((ls) => removeLine(ls, l.id))} className="pressable grid size-9 place-items-center rounded-lg text-ink-3">
@@ -222,10 +222,10 @@ export function RetailScreen() {
                 );
               })}
             </ul>
-            <div className="mt-3 flex items-center justify-between rounded-2xl border-2 border-ink bg-ink px-4 py-3 text-paper">
+            <div className="mt-3 flex items-center justify-between rounded-2xl border border-line bg-ink px-4 py-3 text-bg">
               <span className="font-bold">
                 {t("retail.total")}
-                {total.partial && <span className="ml-1 text-[12px] font-normal text-paper/80">({t("retail.partial", { n: total.unpriced })})</span>}
+                {total.partial && <span className="ml-1 text-[12px] font-normal text-bg/80">({t("retail.partial", { n: total.unpriced })})</span>}
               </span>
               <span className="num text-2xl font-extrabold">{rupees(total.paise)}</span>
             </div>
@@ -245,7 +245,7 @@ export function RetailScreen() {
             <p className="mt-1 text-[14px] text-ink-2">{t("retail.summaryNote")}</p>
             <ul className="mt-3 space-y-2">
               {summary.products.map((p, i) => (
-                <li key={p.barcode} className="rise rounded-[20px] border-2 border-ink bg-card p-3" style={{ animationDelay: `${i * 70}ms` }}>
+                <li key={p.barcode} className="rise rounded-[20px] border border-line bg-surface p-3" style={{ animationDelay: `${i * 70}ms` }}>
                   <div className="flex flex-col items-start gap-1 sm:flex-row sm:justify-between sm:gap-2">
                     <div className="font-extrabold">
                       {p.name}
@@ -257,7 +257,7 @@ export function RetailScreen() {
                     <>
                       <div className="mt-2 grid grid-cols-5 gap-1 text-center">
                         {p.rows.map((r) => (
-                          <div key={r.nutrientId} className="rounded-lg bg-paper-2 px-1 py-1.5">
+                          <div key={r.nutrientId} className="rounded-lg bg-muted px-1 py-1.5">
                             <div className="text-[10px] font-bold uppercase tracking-[0.04em] text-ink-3">{NUTRIENT_SHORT[r.nutrientId]}</div>
                             <div className="num text-[15px] font-extrabold">{r.per100 ?? "—"}</div>
                           </div>
@@ -306,15 +306,15 @@ export function RetailScreen() {
 function StatusChip({ lookup }: { lookup: Lookup }) {
   const map: Record<Lookup["k"], { cls: string; key: string }> = {
     pending: { cls: "border-ink-3 text-ink-2 animate-pulse", key: "retail.status.pending" },
-    nutrition: { cls: "border-leaf bg-leaf-wash text-leaf", key: "retail.status.nutrition" },
-    no_nutrition: { cls: "border-chilli bg-chilli-wash text-chilli", key: "retail.status.no_nutrition" },
-    unidentified: { cls: "border-chilli bg-chilli-wash text-chilli", key: "retail.status.unidentified" },
-    failed: { cls: "border-ink bg-turmeric-wash text-ink", key: "retail.status.failed" },
+    nutrition: { cls: "border-primary bg-primary-wash text-primary", key: "retail.status.nutrition" },
+    no_nutrition: { cls: "border-danger bg-danger-wash text-danger", key: "retail.status.no_nutrition" },
+    unidentified: { cls: "border-danger bg-danger-wash text-danger", key: "retail.status.unidentified" },
+    failed: { cls: "border-primary bg-accent-wash text-ink", key: "retail.status.failed" },
   };
   const m = map[lookup.k];
   const src = lookup.k === "nutrition" ? (lookup.source === "open_food_facts" ? t("retail.src.off") : lookup.source === "sample" ? t("retail.src.sample") : t("retail.src.catalogue")) : null;
   return (
-    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full border-[1.5px] px-2 py-0.5 text-[11px] font-bold ${m.cls}`}>
+    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-bold ${m.cls}`}>
       {lookup.k === "nutrition" && <IconCheck size={11} />}
       {t(m.key)}
       {src && ` · ${src}`}
@@ -333,7 +333,7 @@ function Consent({ lines, onOpened, onCancel, opened, onNewBill }: { lines: Line
   const message = buildMessage(lines, { includePrices: prices, storeName: STORE.name, appUrl });
   if (opened)
     return (
-      <div className="rise mt-6 rounded-[22px] border-2 border-ink bg-leaf-wash p-4">
+      <div className="rise mt-6 rounded-2xl border border-line bg-primary-wash p-4">
         <p className="font-extrabold">{t("retail.openedTitle")}</p>
         <p className="mt-1 text-[14px]">{t("retail.openedNote")}</p>
         <Button className="mt-3" variant="secondary" onClick={onNewBill}>
@@ -342,8 +342,8 @@ function Consent({ lines, onOpened, onCancel, opened, onNewBill }: { lines: Line
       </div>
     );
   return (
-    <section className="rise mt-6 rounded-[24px] border-2 border-ink bg-card p-4" aria-labelledby="consent-h">
-      <p className="text-[12px] font-extrabold uppercase tracking-[0.08em] text-turmeric-deep">{t("retail.customerReads")}</p>
+    <section className="rise mt-6 rounded-[24px] border border-line bg-surface p-4" aria-labelledby="consent-h">
+      <p className="text-[12px] font-extrabold uppercase tracking-[0.08em] text-accent-ink">{t("retail.customerReads")}</p>
       <h2 id="consent-h" className="text-2xl font-extrabold">
         {t("retail.consentTitle")}
       </h2>
@@ -366,16 +366,16 @@ function Consent({ lines, onOpened, onCancel, opened, onNewBill }: { lines: Line
         value={phone}
         onChange={(e) => (setPhone(e.target.value), setConfirmed(false))}
         placeholder="98765 43210"
-        className="mt-1 min-h-12 w-full rounded-xl border-2 border-ink bg-paper px-3 text-lg font-bold"
+        className="mt-1 min-h-12 w-full rounded-xl border border-line bg-bg px-3 text-lg font-bold"
       />
-      {phone && !e164 && <p className="mt-1 text-[13px] font-bold text-chilli">{t("retail.phoneInvalid")}</p>}
+      {phone && !e164 && <p className="mt-1 text-[13px] font-bold text-danger">{t("retail.phoneInvalid")}</p>}
       {e164 && (
         <label className="mt-2 flex min-h-11 items-start gap-3 font-bold">
           <input type="checkbox" className="mt-1 size-5 accent-[var(--color-ink)]" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
           {t("retail.confirmNumber", { number: maskPhone(e164) })}
         </label>
       )}
-      <details className="mt-3 rounded-xl border-[1.5px] border-hair bg-paper p-3">
+      <details className="mt-3 rounded-xl border border-line bg-bg p-3">
         <summary className="cursor-pointer font-bold">{t("retail.preview")}</summary>
         <pre className="mt-2 max-h-72 overflow-auto whitespace-pre-wrap font-[inherit] text-[13px]">{message}</pre>
       </details>
@@ -390,7 +390,7 @@ function Consent({ lines, onOpened, onCancel, opened, onNewBill }: { lines: Line
             if (!(agree && e164 && confirmed)) return e.preventDefault();
             onOpened();
           }}
-          className={`pressable flex min-h-14 items-center justify-center gap-2 rounded-xl border-2 px-4 text-lg font-extrabold ${agree && e164 && confirmed ? "border-ink bg-leaf text-paper" : "cursor-not-allowed border-hair bg-paper-2 text-ink-3"}`}
+          className={`pressable flex min-h-14 items-center justify-center gap-2 rounded-xl border px-4 text-lg font-extrabold ${agree && e164 && confirmed ? "border-primary bg-primary text-bg" : "cursor-not-allowed border-line bg-muted text-ink-3"}`}
         >
           {t("retail.openWhatsApp")} <IconExternal size={16} />
         </a>

@@ -33,7 +33,7 @@ export function ProfilesSheet({ store, profiles, onChanged, onClose }: { store: 
     }
   }
 
-  const field = "mt-1 block min-h-11 w-full rounded-xl border-2 border-ink bg-card px-2";
+  const field = "mt-1 block min-h-11 w-full rounded-xl border border-line bg-surface px-2";
   return (
     <Sheet title={t("profiles.title")} onClose={onClose}>
       <p className="text-sm text-ink-2">{t("profiles.deviceNotice")}</p>
@@ -45,17 +45,17 @@ export function ProfilesSheet({ store, profiles, onChanged, onClose }: { store: 
 
       <ul className="mt-3 space-y-2">
         {profiles.map((p) => (
-          <li key={p.id} className="rounded-xl border-2 border-hair bg-card p-3">
+          <li key={p.id} className="rounded-xl border border-line bg-surface p-3">
             <div className="flex items-center justify-between gap-2">
               <div>
                 <div className="font-semibold">{p.displayName}</div>
                 {p.isIllustrative && <div className="text-xs text-ink-3">{t("profiles.illustrative")}</div>}
               </div>
-              <span className="rounded-full border border-ink px-2 py-0.5 text-xs font-semibold">{t(`profiles.${p.consent === "granted" ? "consented" : p.consent}`)}</span>
+              <span className="rounded-full border border-line-strong px-2 py-0.5 text-xs font-semibold">{t(`profiles.${p.consent === "granted" ? "consented" : p.consent}`)}</span>
             </div>
 
             {attesting?.id === p.id ? (
-              <div className="mt-2 space-y-2 rounded-xl border-2 border-ink bg-turmeric-wash p-2">
+              <div className="mt-2 space-y-2 rounded-xl border border-line bg-accent-wash p-2">
                 <p className="text-sm">{t("profiles.handOver", { name: p.displayName })}</p>
                 <p className="font-semibold">{t("profiles.consentPrompt", { name: p.displayName, scopes: t("profiles.consentScopeFamilyLens") })}</p>
                 <label className="block text-sm">
@@ -95,13 +95,13 @@ export function ProfilesSheet({ store, profiles, onChanged, onClose }: { store: 
                 <Button variant="ghost" onClick={() => setTargetFor(targetFor === p.id ? null : p.id)}>
                   {t("profiles.target")}
                 </Button>
-                <Button variant="ghost" className="text-chilli" onClick={() => setRemoving(p.id)}>
+                <Button variant="ghost" className="text-danger" onClick={() => setRemoving(p.id)}>
                   {t("profiles.remove")}
                 </Button>
               </div>
             )}
             {removing === p.id && (
-              <div role="alertdialog" aria-label={t("profiles.removeConfirm", { name: p.displayName })} className="mt-2 rounded-xl border-2 border-chilli bg-chilli-wash p-2">
+              <div role="alertdialog" aria-label={t("profiles.removeConfirm", { name: p.displayName })} className="mt-2 rounded-xl border border-danger bg-danger-wash p-2">
                 <p className="text-sm font-bold">{t("profiles.removeConfirm", { name: p.displayName })}</p>
                 <div className="mt-2 flex gap-2">
                   <Button

@@ -1,0 +1,32 @@
+# Scenario matrix (Phase A — short version; each phase adds rows)
+
+E2E = `tests/e2e/*.spec.ts` (Playwright, production build, 360 / 412 / 1366 px). Unit = vitest.
+
+| ID | Screen | Scenario | Test | Status |
+|---|---|---|---|---|
+| SC-01 | Scan | Sample barcode → Quick View → change portion | E2E journeys | Pass |
+| SC-02 | Scan | Live barcode → Quick View, community label, no fixture names | E2E journeys | Pass |
+| SC-03 | Scan | No name in record → add name → "added by you", survives reload | E2E + unit `userNames.test.ts` | Pass |
+| SC-04 | Scan | Glucon-D → "Looks inconsistent — check the packet" | E2E + unit `sanity.test.ts` | Pass |
+| SC-05 | Scan | Unknown barcode → recovery; photo link keeps barcode | E2E | Pass |
+| SC-06 | Scan | Recovery → type values by hand | E2E | Pass |
+| SC-07 | Scan | Wrong check digit → plain message, no request | E2E + unit `barcode.test.ts` | Pass |
+| SC-08 | Scan | Shop code (20–29) accepted → recovery explains | E2E + unit | Pass |
+| SC-09 | Scan | 429 / 503 / offline → plain message → Try again works | E2E (×3) | Pass |
+| SC-10 | Scan | Slow lookup → Cancel; typed code kept | E2E | Pass |
+| SC-11 | Scan | Duplicate submit → one request | E2E | Pass |
+| SC-12 | Scan | No camera API → plain message; typing works | E2E | Pass |
+| SC-13 | Scan | Camera permission denied → plain message | E2E | Pass |
+| DS-01..14 | Discovery | Found / other source / alternates / none / source down / timeout / not configured / bad digit / store code | unit `productDiscovery.test.ts` | Pass |
+| CP-01 | Compare | Alternatives with trade-offs, no winner wording | E2E | Pass |
+| CP-02 | Compare | No product → empty state → Scan | E2E | Pass |
+| FM-01 | Family | Empty state; with product → Family Lens | E2E | Pass |
+| SV-01 | Saved | Save → listed → remove | E2E | Pass |
+| NAV-01 | All | Each tab opens, aria-current | E2E | Pass |
+| NAV-02 | More | Only working destinations | E2E | Pass |
+| KB-01 | Scan | Keyboard only to Scan barcode | E2E | Pass |
+| LN-01 | Scan | Very long name, no overflow | E2E | Pass |
+| VQ-* | All | Screenshots + axe (serious/critical = 0) + no overflow, 13 screens × 3 widths | E2E `visual.spec.ts` | Pass |
+| R-1..10 | Scan | 10× live scan with ≤3 s delay; injected 429/503/offline then retry; recovery | E2E `repeat.spec.ts` | Pass (30/30) |
+| — | Photo | Live label photo → AI | — | **Blocked**: no label photos / Turnstile host |
+| — | Retail, Rahasya Connect | Full matrices | — | Phase D |

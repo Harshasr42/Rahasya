@@ -11,9 +11,9 @@ const RECALLS = "https://foscos.fssai.gov.in/food-recall";
 
 function Item({ n, title, children }: { n: number; title?: string; children: React.ReactNode }) {
   return (
-    <div className="border-t border-hair pt-3 first:border-0 first:pt-0">
+    <div className="border-t border-line pt-3 first:border-0 first:pt-0">
       <dt className="flex items-center gap-2 font-bold">
-        <span className="grid size-6 place-items-center rounded-full bg-ink text-[12px] text-paper">{n}</span>
+        <span className="grid size-6 place-items-center rounded-full bg-ink text-[12px] text-bg">{n}</span>
         {title}
       </dt>
       <dd className="mt-1.5 pl-8 text-[15px]">{children}</dd>
@@ -46,12 +46,12 @@ export function TrustPanel({ product, nutrients, sample, capturedAt }: { product
         <Item n={4}>
           <p>{t("family.trustFssaiRules")}</p>
           <p className="mt-1">
-            <a className="inline-flex items-center gap-1 underline decoration-turmeric decoration-2" href={FOSCOS} target="_blank" rel="noopener noreferrer">
+            <a className="inline-flex items-center gap-1 underline decoration-primary decoration-2" href={FOSCOS} target="_blank" rel="noopener noreferrer">
               {t("family.trustLicence")} <IconExternal size={14} />
             </a>
           </p>
           <p className="mt-1">
-            <a className="inline-flex items-center gap-1 underline decoration-turmeric decoration-2" href={RECALLS} target="_blank" rel="noopener noreferrer">
+            <a className="inline-flex items-center gap-1 underline decoration-primary decoration-2" href={RECALLS} target="_blank" rel="noopener noreferrer">
               {t("family.trustRecall")} <IconExternal size={14} />
             </a>
           </p>

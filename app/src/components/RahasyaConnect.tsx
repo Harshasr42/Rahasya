@@ -55,13 +55,13 @@ export function RahasyaConnect({
       {t("rahasya.cancel")}
     </Button>
   );
-  const field = "mt-1 block min-h-11 w-full rounded-xl border-2 border-ink bg-card px-2";
+  const field = "mt-1 block min-h-11 w-full rounded-xl border border-line bg-surface px-2";
 
   return (
     <Sheet title={t("rahasya.reportConcern")} onClose={onClose}>
       <ol className="mb-4 grid grid-cols-7 gap-1" aria-label={t("rahasya.progress", { n: RAHASYA_STEPS.indexOf(step) + 1, total: RAHASYA_STEPS.length })}>
         {RAHASYA_STEPS.map((s, i) => (
-          <li key={s} className={`h-1.5 rounded-full transition-colors duration-300 ${i < RAHASYA_STEPS.indexOf(step) ? "bg-ink" : i === RAHASYA_STEPS.indexOf(step) ? "bg-turmeric" : "bg-hair"}`} />
+          <li key={s} className={`h-1.5 rounded-full transition-colors duration-300 ${i < RAHASYA_STEPS.indexOf(step) ? "bg-ink" : i === RAHASYA_STEPS.indexOf(step) ? "bg-primary" : "bg-line"}`} />
         ))}
       </ol>
       <p className="-mt-2 mb-3 text-[13px] font-bold text-ink-3">{t("rahasya.progress", { n: RAHASYA_STEPS.indexOf(step) + 1, total: RAHASYA_STEPS.length })}</p>
@@ -158,7 +158,7 @@ export function RahasyaConnect({
               {t("rahasya.describe")}
               <textarea className={`${field} min-h-24 py-2`} maxLength={600} value={user.description ?? ""} onChange={(e) => setUser((u) => ({ ...u, description: e.target.value }))} />
             </label>
-            <pre className="label-rule whitespace-pre-wrap rounded-b-xl border-2 border-t-[6px] border-ink bg-card p-3 font-[family-name:var(--font-sans)] text-[15px] leading-relaxed">{summary}</pre>
+            <pre className="label-rule whitespace-pre-wrap rounded-b-xl border border-t-[6px] border-line-strong bg-surface p-3 font-[family-name:var(--font-sans)] text-[15px] leading-relaxed">{summary}</pre>
             <div className="flex flex-wrap gap-2">
               <Button
                 variant="secondary"
@@ -192,7 +192,7 @@ export function RahasyaConnect({
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => setStep("portal_opened")}
-              className="pressable flex min-h-14 items-center justify-center gap-2 rounded-2xl border-2 border-ink bg-turmeric px-4 py-2 text-lg font-extrabold text-ink"
+              className="pressable flex min-h-14 items-center justify-center gap-2 rounded-2xl border border-line bg-primary px-4 py-2 text-lg font-extrabold text-ink"
             >
               {t("rahasya.openPortal")} ↗
             </a>

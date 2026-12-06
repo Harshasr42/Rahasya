@@ -4,6 +4,7 @@ import type { CatalogueProduct } from "@/types/catalogue";
 import { EVIDENCE_RANK, type NutrientId, type NutrientRecord, type QtyUnit } from "@/types/nutrition";
 import { calculate, isCalculable, type CalcOk } from "./engine";
 import { formatNutrient, type DisplayUnit } from "./format";
+import { isSuspicious } from "./sanity";
 
 export const DEFAULT_COMPARE: NutrientId[] = ["total_sugars", "sodium", "saturated_fat"];
 export const FRESHNESS_DAYS = 180;
@@ -80,6 +81,8 @@ export type RejectReason =
   | "E3_goal_not_declared"
   | "E4_no_comparable_portion"
   | "E5_ingredients"
+  /** SANITY_V1 flagged the record (e.g. 0 g sugars with sugar as the first ingredient): shown, never ranked. */
+  | "data_suspicious"
   | "E6_allergen"
   | "E8_evidence"
   | "E10_not_better"
@@ -188,6 +191,10 @@ export function findAlternatives(q: AlternativeQuery): AlternativesResult {
     }
     if (!p.ingredients?.trim()) {
       reject("E5_ingredients");
+      continue;
+    }
+    if (isSuspicious(p.nutrients, p.ingredients)) {
+      reject("data_suspicious");
       continue;
     }
     const noAllergenInfo = !p.allergensDeclared?.trim();

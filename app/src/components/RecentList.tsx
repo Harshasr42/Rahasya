@@ -6,22 +6,21 @@ import { forgetRecent, keyOf, useRecents } from "@/lib/recents";
 import { freshnessOf } from "@/nutrition/freshness";
 import { IconChevron, IconClock, IconClose, IconStar } from "./icons";
 
-export function RecentList() {
-  const recents = useRecents();
+export function RecentList({ only, limit, empty }: { only?: "saved"; limit?: number; empty?: React.ReactNode } = {}) {
+  const all = useRecents();
+  const recents = (only === "saved" ? all.filter((r) => r.saved) : all).slice(0, limit ?? all.length);
   if (recents.length === 0)
-    return (
-      <p className="mt-2 rounded-[22px] border-2 border-dashed border-hair bg-card px-4 py-4 text-ink-2">{t("home.recentEmpty")}</p>
-    );
+    return empty ?? <p className="mt-2 rounded-2xl border border-dashed border-line-strong px-4 py-4 text-ink-2">{t("home.recentEmpty")}</p>;
   const saved = recents.filter((r) => r.saved);
   const others = recents.filter((r) => !r.saved);
   return (
-    <ul className="mt-2 divide-y divide-hair overflow-hidden rounded-[22px] border-2 border-ink bg-card">
+    <ul className="mt-2 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface shadow-[var(--shadow-soft)]">
       {[...saved, ...others].map((r) => {
         const f = freshnessOf(r.checkedAt);
         return (
           <li key={keyOf(r)} className="flex items-stretch">
-            <Link href={`/product?open=${encodeURIComponent(keyOf(r))}`} className="pressable flex min-h-16 min-w-0 flex-1 items-center gap-3 px-4 py-2 hover:bg-paper-2">
-              {r.saved ? <IconStar size={20} filled className="shrink-0 text-turmeric-deep" /> : <IconClock size={20} className="shrink-0 text-ink-3" />}
+            <Link href={`/product?open=${encodeURIComponent(keyOf(r))}`} className="pressable flex min-h-16 min-w-0 flex-1 items-center gap-3 px-4 py-2 hover:bg-muted">
+              {r.saved ? <IconStar size={20} filled className="shrink-0 text-accent-ink" /> : <IconClock size={20} className="shrink-0 text-ink-3" />}
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-bold">{r.label}</span>
                 <span className="block text-[13px] text-ink-3">

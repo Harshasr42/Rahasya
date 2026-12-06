@@ -58,7 +58,7 @@ export function CommunityCompare({ scan, sample }: { scan: CurrentProduct; sampl
     };
   }, [goal, code, sample, scan.product, scan.nutrients]);
 
-  if (!goal) return <p className="mt-6 rounded-[22px] border-2 border-dashed border-ink bg-card p-5 font-bold">{t("choose.noGoals")}</p>;
+  if (!goal) return <p className="mt-6 rounded-2xl border border-dashed border-line-strong bg-surface p-5 font-bold">{t("choose.noGoals")}</p>;
   const label = displayName(scan.product.brand, scan.product.name) || t("product.nameUnknown");
 
   return (
@@ -73,7 +73,7 @@ export function CommunityCompare({ scan, sample }: { scan: CurrentProduct; sampl
               role="radio"
               aria-checked={g === goal}
               onClick={() => update({ goal: g })}
-              className={`pressable min-h-11 rounded-full border-2 border-ink px-4 text-[15px] font-bold transition-colors duration-200 ${g === goal ? "bg-ink text-paper" : "bg-card"}`}
+              className={`pressable min-h-11 rounded-full border border-line px-4 text-[15px] font-bold transition-colors duration-200 ${g === goal ? "bg-ink text-bg" : "bg-surface"}`}
             >
               {t(`choose.goal_${g}`)}
             </button>
@@ -111,7 +111,7 @@ function Result({ r, pick, setPick, label, goal }: { r: Resp; pick: number; setP
   if (r.status !== "ok" || r.candidates.length === 0)
     return (
       <>
-        <p role="status" className="rise mt-6 rounded-[22px] border-2 border-dashed border-ink bg-card p-5 text-lg font-bold">
+        <p role="status" className="rise mt-6 rounded-2xl border border-dashed border-line-strong bg-surface p-5 text-lg font-bold">
           {t(r.reason === "no_category" ? "choose.noneNoCategory" : "choose.none")}
         </p>
         {coverageLine}
@@ -132,7 +132,7 @@ function Result({ r, pick, setPick, label, goal }: { r: Resp; pick: number; setP
       {r.candidates.length > 1 && (
         <section className="mt-5">
           <h3 className="font-extrabold">{t("choose.moreOptions", { n: r.candidates.length - 1 })}</h3>
-          <ul className="stagger mt-2 divide-y divide-hair overflow-hidden rounded-[22px] border-2 border-ink bg-card">
+          <ul className="stagger mt-2 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
             {r.candidates.map((c, i) =>
               i === pick ? null : (
                 <li key={c.product.id}>

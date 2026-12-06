@@ -47,6 +47,8 @@ export interface Coverage {
   /** Records with usable per-100 g/ml data, a pack size and the exact category + India tags, checked locally. */
   evaluated: number;
   eligible: number;
+  /** Records left out because SANITY_V1 found them internally inconsistent (counted, never ranked). */
+  suspicious: number;
   retrievedAt: string;
 }
 
@@ -105,6 +107,7 @@ export async function compareWithCommunity(
       fetched: page.products.length,
       evaluated: mapped.length,
       eligible: result.status === "ok" ? result.candidates.length : 0,
+      suspicious: result.rejected.filter((r) => r.reason === "data_suspicious").length,
       retrievedAt: page.retrievedAt,
     });
     last = { result, tag };

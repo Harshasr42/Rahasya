@@ -23,15 +23,15 @@ export function FamilyLensChart({ members }: { members: LensMemberResult[] }) {
   const max = Math.max(...rows.map(({ row }) => (row?.unrounded ? Number(row.unrounded) : 0)), 0);
 
   return (
-    <section aria-labelledby="lens-title" className="rise mt-5 overflow-hidden rounded-xl border-2 border-ink bg-card">
-      <div className="label-rule-thin border-t-0 bg-ink px-4 py-3 text-paper">
+    <section aria-labelledby="lens-title" className="rise mt-5 overflow-hidden rounded-xl border border-line bg-surface">
+      <div className="label-rule-thin border-t-0 bg-ink px-4 py-3 text-bg">
         <h2 id="lens-title" className="text-lg font-extrabold">
           {t("family.chartTitle")}
         </h2>
-        <p className="text-sm text-paper/80">{t("family.chartNote")}</p>
+        <p className="text-sm text-bg/80">{t("family.chartNote")}</p>
       </div>
 
-      <div role="tablist" aria-label={t("family.chartTitle")} className="flex gap-1.5 overflow-x-auto border-b-2 border-ink bg-paper-2 p-2">
+      <div role="tablist" aria-label={t("family.chartTitle")} className="flex gap-1.5 overflow-x-auto border-b border-line bg-muted p-2">
         {available.map((id) => {
           const on = id === nutrient;
           return (
@@ -41,7 +41,7 @@ export function FamilyLensChart({ members }: { members: LensMemberResult[] }) {
               aria-selected={on}
               type="button"
               onClick={() => setPicked(id)}
-              className={`pressable min-h-11 shrink-0 rounded-full border-2 px-3.5 text-[15px] font-bold ${on ? "border-ink bg-turmeric text-ink" : "border-transparent text-ink-2 hover:border-hair"}`}
+              className={`pressable min-h-11 shrink-0 rounded-full border px-3.5 text-[15px] font-bold ${on ? "border-primary bg-primary text-ink" : "border-transparent text-ink-2 hover:border-line"}`}
             >
               {t(`nutrient.${id}`)}
             </button>
@@ -49,7 +49,7 @@ export function FamilyLensChart({ members }: { members: LensMemberResult[] }) {
         })}
       </div>
 
-      <ul className="divide-y divide-hair px-4 py-1" role="tabpanel">
+      <ul className="divide-y divide-line px-4 py-1" role="tabpanel">
         {rows.map(({ m, row }) => {
           const v = row?.unrounded ? Number(row.unrounded) : null;
           const ratio = v !== null && max > 0 ? v / max : 0;
@@ -57,7 +57,7 @@ export function FamilyLensChart({ members }: { members: LensMemberResult[] }) {
             <li key={m.profileId} className="py-3">
               <div className="flex items-baseline justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-2.5">
-                  <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full border-2 border-ink bg-turmeric-wash font-[family-name:var(--font-display)] font-extrabold">
+                  <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full border border-line bg-accent-wash font-[family-name:var(--font-display)] font-extrabold">
                     {m.displayName.slice(0, 1).toUpperCase()}
                   </span>
                   <div className="min-w-0">
@@ -73,9 +73,9 @@ export function FamilyLensChart({ members }: { members: LensMemberResult[] }) {
                   <span className="text-[15px] text-ink-2">{row ? row.display : t("reason.not_extracted")}</span>
                 )}
               </div>
-              <div className="mt-2 h-3.5 overflow-hidden rounded-full bg-paper-2" aria-hidden="true">
+              <div className="mt-2 h-3.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
                 <div
-                  className="h-full origin-left rounded-full bg-slate transition-transform duration-700 ease-[var(--ease-out)]"
+                  className="h-full origin-left rounded-full bg-info transition-transform duration-700 ease-[var(--ease-out)]"
                   style={{ transform: `scaleX(${Math.max(ratio, v ? 0.015 : 0)})` }}
                 />
               </div>

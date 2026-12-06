@@ -10,8 +10,8 @@ import { ConcernLink } from "@/components/ConcernLink";
 import { LensRowView } from "@/components/LensRowView";
 import { RahasyaConnect } from "@/components/RahasyaConnect";
 import { TrustPanel } from "@/components/TrustPanel";
-import { Alert, AnimatedNumber, Button, EvidenceStamp, Expander, Header, Toast } from "@/components/ui";
-import { IconBarcode, IconCamera, IconChevron, IconExternal, IconMinus, IconPlus, IconSearch, IconStar, IconUsers } from "@/components/icons";
+import { Alert, AnimatedNumber, Button, EvidenceStamp, Expander, Header, Page, StatusPill, Toast } from "@/components/ui";
+import { IconBarcode, IconCamera, IconChevron, IconExternal, IconMinus, IconPencil, IconPlus, IconSearch, IconStar, IconUsers } from "@/components/icons";
 import { api, liveConfigured } from "@/lib/browser";
 import { t } from "@/lib/i18n";
 import { portionLabel } from "@/lib/labels";
@@ -23,6 +23,8 @@ import { freshnessOf } from "@/nutrition/freshness";
 import { confirmRecord } from "@/nutrition/provenance";
 import { defaultChip, portionChips, stepPortion, type PortionChip } from "@/nutrition/portion";
 import type { Portion } from "@/types/nutrition";
+import { checkSanity, type SanityFinding } from "@/nutrition/sanity";
+import { setUserName, useUserName } from "@/products/userNames";
 
 const QUICK = "quick";
 
@@ -95,7 +97,12 @@ export function ProductScreen() {
 
   // Remember what was opened (identifiers only) so it can be reopened in one tap.
   const ref = scan ? recentRef(scan, sampleName) : null;
-  const label = scan ? displayName(scan.product.brand, scan.product.name) || t(scan.product.dataSource === "open_food_facts" ? "product.nameUnknown" : "scan.productNotOnPhoto") : "";
+  const recordName = scan ? displayName(scan.product.brand, scan.product.name) : "";
+  const userName = useUserName(scan?.product.barcode);
+  /** The record's own name always wins; a user-added name is only used (and labelled) when the record has none. */
+  const named = recordName || userName || "";
+  const label = named || (scan ? t(scan.product.dataSource === "open_food_facts" ? "product.nameUnknown" : "scan.productNotOnPhoto") : "");
+  const sanity = useMemo(() => (scan ? checkSanity(scan.nutrients, scan.ingredients) : null), [scan]);
   useEffect(() => {
     if (!scan || !ref || open) return;
     recordRecent({ ...ref, label: [label, scan.product.variant].filter(Boolean).join(" · "), checkedAt: scan.product.retrievedAt ?? scan.nutrients[0]?.capturedAt ?? null, sample });
@@ -111,7 +118,7 @@ export function ProductScreen() {
   if (load.k === "loading")
     return (
       <Shell sample={sample}>
-        <p role="status" className="mt-6 text-lg font-bold">{t("product.reopening")}</p>
+        <p role="status" className="text-lg font-bold">{t("product.reopening")}</p>
         <div className="mt-4 space-y-2" aria-hidden="true">
           {[0, 1, 2].map((i) => (
             <div key={i} className="skeleton h-14 rounded-xl" />
@@ -122,7 +129,7 @@ export function ProductScreen() {
   if (load.k === "error" || load.k === "gone")
     return (
       <Shell sample={sample}>
-        <div className="mt-6">
+        <div>
           <Alert>{t(load.k === "gone" ? "product.gone" : load.message)}</Alert>
         </div>
         <div className="mt-4 grid gap-2">
@@ -136,7 +143,7 @@ export function ProductScreen() {
   if (!scan)
     return (
       <Shell sample={sample}>
-        <h1 className="mt-6 text-2xl font-extrabold">{t("product.emptyTitle")}</h1>
+        <h1 className="text-2xl font-extrabold">{t("product.emptyTitle")}</h1>
         <p className="mt-1 text-ink-2">{t("product.emptyBody")}</p>
         <div className="mt-4 grid gap-2">
           <FindLinks />
@@ -159,8 +166,10 @@ export function ProductScreen() {
   return (
     <Shell sample={sample}>
       {/* Product + where the numbers come from */}
-      <section className="mt-5 rounded-[22px] border-2 border-ink bg-card p-4">
-        <h1 className="text-[1.75rem] font-extrabold leading-tight">{label}</h1>
+      <section className="rounded-2xl border border-line bg-surface p-4 shadow-[var(--shadow-soft)]">
+        <h1 className="break-words text-[1.75rem] font-extrabold leading-tight">{label}</h1>
+        {!recordName && userName && <StatusPill tone="accent" icon={<IconPencil size={13} />}>{t("product.addedByYou")}</StatusPill>}
+        {!recordName && scan.product.barcode && <NameEditor barcode={scan.product.barcode} current={userName} onSaved={(ok) => setToast(t(ok ? "product.nameSaved" : "product.saveFailed"))} />}
         <p className="mt-0.5 text-ink-2">
           {[showVariant && scan.product.variant, pack].filter(Boolean).join(" · ") || t("product.variantUnknown")}
         </p>
@@ -185,11 +194,25 @@ export function ProductScreen() {
         )}
       </section>
 
-      {missing.length > 0 && (
+      {sanity?.state === "suspicious" && (
         <div className="mt-3">
           <Alert>
+            <p className="font-bold">{t("sanity.title")}</p>
+            <ul className="mt-1 list-disc pl-5 text-[15px]">
+              {sanity.findings.map((f) => (
+                <li key={f.code}>{sanityLine(f)}</li>
+              ))}
+            </ul>
+            <p className="mt-1 text-[14px] text-ink-2">{t("sanity.kept")}</p>
+          </Alert>
+        </div>
+      )}
+
+      {missing.length > 0 && (
+        <div className="mt-3">
+          <Alert tone="info">
             <p>{t("product.missing", { list: missing.map((m) => t(`nutrient.${m}`)).join(", ") })}</p>
-            <Link href="/scan" className="mt-2 inline-flex min-h-11 items-center gap-2 font-bold underline decoration-turmeric decoration-2">
+            <Link href={scan.product.barcode ? `/scan?barcode=${encodeURIComponent(scan.product.barcode)}` : "/scan"} className="mt-1 inline-flex min-h-11 items-center gap-2 font-bold text-primary">
               <IconCamera size={18} /> {t("product.photographToFill")}
             </Link>
           </Alert>
@@ -199,7 +222,7 @@ export function ProductScreen() {
       {/* Portion: only choices the label supports */}
       {chips.length > 0 && (
       <section className="mt-5" aria-labelledby="portion-h">
-        <h2 id="portion-h" className="text-[13px] font-bold uppercase tracking-[0.06em] text-ink-3">{t("product.portion")}</h2>
+        <h2 id="portion-h" className="text-[15px] font-bold text-ink-2">{t("product.portion")}</h2>
         <div className="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-labelledby="portion-h">
           {chips.map((c) => (
             <button
@@ -208,7 +231,7 @@ export function ProductScreen() {
               role="radio"
               aria-checked={chipFor(c)}
               onClick={() => setPortion(c.portion)}
-              className={`pressable min-h-11 rounded-full border-2 px-4 text-[15px] font-bold ${chipFor(c) ? "border-ink bg-ink text-paper" : "border-ink bg-card text-ink"}`}
+              className={`pressable min-h-11 rounded-full border px-4 text-[15px] font-bold ${chipFor(c) ? "border-primary bg-primary" : "border-line-strong bg-surface text-ink hover:bg-muted"}`}
             >
               {t(`product.chip.${c.id}`)}
               {c.amount && c.id !== "custom" && <span className="font-normal"> · {c.amount.value} {c.amount.unit}</span>}
@@ -225,7 +248,7 @@ export function ProductScreen() {
               <span className="sr-only">{t("product.customAmount")}</span>
               <input
                 inputMode="decimal"
-                className="min-h-12 w-24 rounded-xl border-2 border-ink bg-card px-3 text-center text-lg font-bold"
+                className="min-h-12 w-24 rounded-xl border border-line-strong bg-surface px-3 text-center text-lg font-bold"
                 value={portion.value}
                 onChange={(e) => /^\d{0,5}(\.\d{0,2})?$/.test(e.target.value) && setPortion({ ...portion, value: e.target.value || "0" })}
               />
@@ -245,11 +268,11 @@ export function ProductScreen() {
         const hero = essentials.find((r) => r.kind === "calculated" && r.nutrientId === "total_sugars") ?? essentials.find((r) => r.kind === "calculated");
         if (!hero || chips.length === 0) return null;
         return (
-          <section className="rise mt-5 overflow-hidden rounded-[26px] border-2 border-turmeric/60 bg-card p-5 text-center shadow-[0_0_60px_-20px_rgb(245_165_36/0.55)]" aria-live="polite">
-            <p className="text-[13px] font-bold uppercase tracking-[0.12em] text-ink-3">
+          <section className="rise mt-5 rounded-2xl bg-primary-wash p-5 text-center" aria-live="polite">
+            <p className="text-[15px] font-bold text-primary-ink">
               {t(`nutrient.${hero.nutrientId}`)} · {t("family.calculated")}
             </p>
-            <p className="pop-in num glow-text mt-1 text-[3.6rem] font-extrabold leading-none text-turmeric-deep" key={`${hero.nutrientId}-${hero.display}`}>
+            <p className="pop-in num mt-1 text-[3.25rem] font-extrabold leading-none text-ink" key={`${hero.nutrientId}-${hero.display}`}>
               <AnimatedNumber value={hero.display} fromZero />
             </p>
             <p className="mt-2 text-[15px] text-ink-2">{t("product.inPortion", { portion: portionLabel(portion) })}</p>
@@ -258,7 +281,7 @@ export function ProductScreen() {
       })()}
 
       {/* Essential amounts, in words, each traceable */}
-      <section className="mt-5 rounded-[22px] border-2 border-ink bg-card px-4 py-2" aria-labelledby="amounts-h">
+      <section className="mt-5 rounded-2xl border border-line bg-surface px-4 py-2 shadow-[var(--shadow-soft)]" aria-labelledby="amounts-h">
         <h2 id="amounts-h" className="pt-2 text-lg font-extrabold">{chips.length > 0 ? t("product.amountsTitle", { portion: portionLabel(portion) }) : t("product.noValuesTitle")}</h2>
         <ul className="stagger">
           {essentials.map((r) => (
@@ -271,12 +294,12 @@ export function ProductScreen() {
       {/* Actions */}
       <section className="mt-5 grid gap-2 sm:grid-cols-2">
         {actions.compare && (
-          <Link href="/choose" className="pressable flex min-h-14 items-center justify-center gap-2 rounded-xl border-2 border-ink bg-turmeric px-4 text-lg font-extrabold">
+          <Link href="/choose" className="pressable flex min-h-14 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-lg font-extrabold shadow-[var(--shadow-soft)] hover:bg-primary-ink">
             {t("product.compare")} <IconChevron size={18} />
           </Link>
         )}
         {actions.family && (
-          <Link href="/family" className="pressable flex min-h-14 items-center justify-center gap-2 rounded-xl border-2 border-ink bg-card px-4 font-bold">
+          <Link href="/family" className="pressable flex min-h-14 items-center justify-center gap-2 rounded-xl border border-line-strong bg-surface px-4 font-bold hover:bg-muted">
             <IconUsers size={20} /> {t("product.family")}
           </Link>
         )}
@@ -302,7 +325,7 @@ export function ProductScreen() {
           ))}
         </ul>
         {external.length > 0 && (
-          <div className="mt-3 border-t border-hair pt-3">
+          <div className="mt-3 border-t border-line pt-3">
             <p className="text-[15px]">{t("product.matchPackHelp")}</p>
             <Button
               variant="secondary"
@@ -321,7 +344,7 @@ export function ProductScreen() {
       {actions.concern && <ConcernLink onOpenPanel={() => setConcern(true)} />}
 
       <div className="mt-6 flex flex-wrap gap-x-4">
-        <Link href="/" className="inline-flex min-h-11 items-center font-bold underline decoration-turmeric decoration-2">{t("product.checkAnother")}</Link>
+        <Link href="/" className="inline-flex min-h-11 items-center font-bold text-primary">{t("product.checkAnother")}</Link>
       </div>
       {concern && <RahasyaConnect scan={scan} onClose={() => setConcern(false)} onPreference={() => router.push("/choose")} />}
       <Toast message={toast} onDone={() => setToast(null)} />
@@ -332,14 +355,56 @@ export function ProductScreen() {
 function Shell({ sample, children }: { sample: boolean; children: React.ReactNode }) {
   return (
     <>
-      <Header sample={sample} step={2} />
-      <main className="page-in mx-auto w-full max-w-xl px-4 pb-16 pt-2">{children}</main>
+      <Header sample={sample} back={{ href: "/", label: t("tabs.scan") }} />
+      <Page>{children}</Page>
     </>
   );
 }
 
+/** One plain sentence per sanity finding, using only the printed values. */
+function sanityLine(f: SanityFinding): string {
+  return t(`sanity.${f.code}`, f.detail);
+}
+
+/** "Name not in record" → the user can add their own name for this barcode (on this device, labelled). */
+function NameEditor({ barcode, current, onSaved }: { barcode: string; current: string | null; onSaved: (ok: boolean) => void }) {
+  const [open, setOpen] = useState(false);
+  const [value, setValue] = useState(current ?? "");
+  if (!open)
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="pressable mt-1 inline-flex min-h-11 items-center gap-1.5 font-bold text-primary">
+        <IconPencil size={16} /> {t(current ? "product.editName" : "product.addName")}
+      </button>
+    );
+  return (
+    <form
+      className="mt-2 flex flex-wrap gap-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSaved(setUserName(barcode, value));
+        setOpen(false);
+      }}
+    >
+      <label className="sr-only" htmlFor="user-name">
+        {t("product.addName")}
+      </label>
+      <input
+        id="user-name"
+        autoFocus
+        maxLength={80}
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        className="min-h-12 min-w-0 flex-1 rounded-xl border border-line-strong bg-surface px-3 text-lg"
+        placeholder={t("product.namePlaceholder")}
+      />
+      <Button type="submit">{t("product.saveName")}</Button>
+      <p className="w-full text-[14px] text-ink-3">{t("product.nameNote")}</p>
+    </form>
+  );
+}
+
 function FindLinks() {
-  const cls = "pressable flex min-h-12 items-center gap-2 rounded-xl border-2 border-ink bg-card px-4 font-bold";
+  const cls = "pressable flex min-h-12 items-center gap-2 rounded-xl border border-line bg-surface px-4 font-bold";
   return (
     <>
       <Link href="/barcode" className={cls}>

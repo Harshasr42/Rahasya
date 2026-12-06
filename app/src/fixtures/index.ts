@@ -182,6 +182,6 @@ export function sampleBarcodeView(code: string): BarcodeView {
   return {
     k: "product",
     incomplete: m.kind === "incomplete",
-    current: { scanId: `sample-off-${code}`, product: d.product, nutrients: d.nutrients, missingEssentials: d.missingEssentials, countriesTags: d.countriesTags },
+    current: { scanId: `sample-off-${code}`, product: d.product, nutrients: d.nutrients, missingEssentials: d.missingEssentials, countriesTags: d.countriesTags, ingredients: d.ingredients },
   };
 }

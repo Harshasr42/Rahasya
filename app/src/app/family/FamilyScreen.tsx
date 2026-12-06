@@ -13,7 +13,7 @@ import { RahasyaConnect } from "@/components/RahasyaConnect";
 import { TrustPanel } from "@/components/TrustPanel";
 import { FamilyLensChart } from "@/components/FamilyLensChart";
 import { IconChevron, IconMinus, IconPlus, IconUsers } from "@/components/icons";
-import { Alert, Button, Header } from "@/components/ui";
+import { Alert, Button, EmptyState, Header } from "@/components/ui";
 import { api } from "@/lib/browser";
 import { t } from "@/lib/i18n";
 import { portionLabel } from "@/lib/labels";
@@ -116,10 +116,20 @@ export function FamilyScreen() {
     return (
       <>
         <Header sample={sample} step={2} note={t("family.banner")} />
-        <main className="page-in mx-auto w-full max-w-md px-4 pt-6">
-          <Link href="/scan" className="underline">
-            {t("nav.scan")}
-          </Link>
+        <main className="page-in mx-auto w-full max-w-xl px-4 pb-[calc(var(--nav-h)+2rem)] pt-6">
+          <h1 className="text-[1.75rem] font-extrabold leading-tight">{t("family.title")}</h1>
+          <div className="mt-4">
+            <EmptyState
+              icon={<IconUsers size={28} />}
+              title={t("family.emptyTitle")}
+              body={t("family.emptyBody")}
+              action={
+                <Link href="/barcode" className="pressable inline-flex min-h-12 items-center justify-center rounded-xl bg-primary px-5 font-bold hover:bg-primary-ink">
+                  {t("home.scanBarcode")}
+                </Link>
+              }
+            />
+          </div>
         </main>
       </>
     );
@@ -140,7 +150,7 @@ export function FamilyScreen() {
   return (
     <>
       <Header sample={sample} step={2} note={t("family.banner")} />
-      <main className="page-in mx-auto w-full max-w-xl px-4 pb-28 pt-5">
+      <main className="page-in mx-auto w-full max-w-xl px-4 pb-[calc(var(--nav-h)+7rem)] pt-5">
         <div className="flex items-end justify-between gap-3">
           <h1 className="text-3xl font-extrabold leading-tight sm:text-4xl">{t("family.title")}</h1>
           <Button variant="secondary" onClick={() => setSheet(true)} className="shrink-0">
@@ -156,8 +166,8 @@ export function FamilyScreen() {
         )}
 
         {!loading && members.length === 0 && (
-          <button type="button" onClick={() => setSheet(true)} className="pressable rise mt-5 flex w-full items-center gap-4 rounded-[22px] border-2 border-dashed border-ink bg-card p-5 text-left">
-            <span className="grid size-14 shrink-0 place-items-center rounded-full border-2 border-ink bg-turmeric-wash">
+          <button type="button" onClick={() => setSheet(true)} className="pressable rise mt-5 flex w-full items-center gap-4 rounded-2xl border border-dashed border-line-strong bg-surface p-5 text-left">
+            <span className="grid size-14 shrink-0 place-items-center rounded-full border border-line bg-accent-wash">
               <IconUsers size={26} />
             </span>
             <span>
@@ -166,7 +176,7 @@ export function FamilyScreen() {
             </span>
           </button>
         )}
-        {loading && members.length === 0 && <div className="skeleton mt-5 h-40 rounded-[22px]" aria-label={t("app.loading")} />}
+        {loading && members.length === 0 && <div className="skeleton mt-5 h-40 rounded-2xl" aria-label={t("app.loading")} />}
 
         {members.length > 0 && <FamilyLensChart members={members} />}
 
@@ -174,10 +184,10 @@ export function FamilyScreen() {
           {members.map((m, idx) => {
             const portion = m.portion;
             return (
-              <li key={m.profileId} className="rise overflow-hidden rounded-[22px] border-2 border-ink bg-card" style={{ animationDelay: `${idx * 60}ms` }}>
-                <div className="flex items-center justify-between gap-3 border-b-2 border-ink bg-paper-2 px-4 py-3">
+              <li key={m.profileId} className="rise overflow-hidden rounded-2xl border border-line bg-surface" style={{ animationDelay: `${idx * 60}ms` }}>
+                <div className="flex items-center justify-between gap-3 border-b border-line bg-muted px-4 py-3">
                   <div className="flex min-w-0 items-center gap-3">
-                    <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full border-2 border-ink bg-turmeric font-[family-name:var(--font-display)] text-lg font-extrabold">
+                    <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full border border-line bg-primary font-[family-name:var(--font-display)] text-lg font-extrabold">
                       {m.displayName.slice(0, 1).toUpperCase()}
                     </span>
                     <div className="min-w-0">
@@ -188,7 +198,7 @@ export function FamilyScreen() {
                 </div>
                 <div className="flex flex-wrap items-center gap-2 px-4 pt-3">
                   <span className="text-[13px] font-bold uppercase tracking-[0.06em] text-ink-3">{t("family.portion")}</span>
-                  <div className="flex items-center rounded-full border-2 border-ink bg-paper">
+                  <div className="flex items-center rounded-full border border-line bg-bg">
                     <button type="button" aria-label="−" onClick={() => setPortion(m.profileId, stepPortion(portion, -1))} className="pressable grid size-11 place-items-center rounded-full">
                       <IconMinus size={20} />
                     </button>
@@ -202,7 +212,7 @@ export function FamilyScreen() {
                   {kinds.length > 1 && (
                     <select
                       aria-label={t("family.portion")}
-                      className="min-h-11 rounded-full border-2 border-ink bg-card px-3 font-bold"
+                      className="min-h-11 rounded-full border border-line bg-surface px-3 font-bold"
                       value={portion.kind === "quantity" ? `quantity:${portion.unit}` : portion.kind}
                       onChange={(e) => {
                         const [k, u] = e.target.value.split(":");
@@ -231,7 +241,7 @@ export function FamilyScreen() {
 
         <ConcernLink onOpenPanel={() => setConcern(true)} />
       </main>
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-ink bg-paper/95 px-4 py-3 backdrop-blur-sm">
+      <div className="fixed inset-x-0 bottom-[var(--nav-h)] z-30 border-t border-line bg-bg/95 px-4 py-3 backdrop-blur-md">
         <div className="mx-auto max-w-xl">
           <Button className="w-full text-lg" onClick={() => router.push("/choose")}>
             {t("family.continue")}

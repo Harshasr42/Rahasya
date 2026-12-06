@@ -1,19 +1,39 @@
 "use client";
-// RAHASYA primitives — "the label, decoded". 44-px targets, text chips, aria-expanded, role=alert, reduced motion.
+// RAHASYA primitives — light, calm, legible. 44-px targets, words + icon for every status, aria-expanded, role=alert,
+// focus trapped in dialogs, reduced motion honoured (CSS + gsap.matchMedia). Every string comes from messages/en.json.
 import Link from "next/link";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { t } from "@/lib/i18n";
 import type { EvidenceStatus, ExtractionState } from "@/types/nutrition";
-import { IconAlert, IconCheck, IconChevron, IconClose, IconPencil, IconQuestion } from "./icons";
+import {
+  IconAlert,
+  IconBarcode,
+  IconBookmark,
+  IconCheck,
+  IconChevron,
+  IconClose,
+  IconCompare,
+  IconInfo,
+  IconMore,
+  IconPencil,
+  IconQuestion,
+  IconRefresh,
+  IconUsers,
+} from "./icons";
 
 gsap.registerPlugin(useGSAP);
 
+const reduceMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// ---------------------------------------------------------------- brand + header
+
 export function SampleBadge() {
   return (
-    <span role="status" className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-ink bg-turmeric px-3 py-1 text-sm font-bold text-ink">
-      <span className="size-2 rounded-full bg-ink" aria-hidden="true" />
+    <span role="status" className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-accent-wash px-3 py-1 text-[13px] font-bold text-accent-ink">
+      <span className="size-1.5 rounded-full bg-accent" aria-hidden="true" />
       {t("app.sampleBadge")}
     </span>
   );
@@ -22,50 +42,39 @@ export function SampleBadge() {
 export function Wordmark() {
   return (
     <span className="inline-flex items-center gap-2.5">
-      <span aria-hidden="true" className="grid size-10 place-items-center rounded-[12px] bg-turmeric font-[family-name:var(--font-display)] text-xl font-extrabold leading-none shadow-[0_0_24px_-4px_rgb(245_165_36/0.7)]">
+      <span aria-hidden="true" className="grid size-9 place-items-center rounded-[10px] bg-primary font-[family-name:var(--font-display)] text-lg font-extrabold leading-none">
         R
       </span>
       <span className="flex flex-col leading-none">
-        <span className="font-[family-name:var(--font-display)] text-lg font-extrabold tracking-[0.08em]">{t("app.name")}</span>
-        <span className="mt-0.5 text-[11px] font-bold uppercase tracking-[0.18em] text-ink-3">{t("app.nameSub")}</span>
+        <span className="font-[family-name:var(--font-display)] text-[17px] font-extrabold tracking-[0.06em]">{t("app.name")}</span>
+        <span className="mt-0.5 text-[12px] font-bold text-ink-3">{t("app.nameSub")}</span>
       </span>
     </span>
   );
 }
 
-const STEPS = ["nav.find", "nav.understand", "nav.compare"] as const;
-
-export function Header({ sample, step, note }: { sample: boolean; step?: 1 | 2 | 3; note?: string }) {
+/**
+ * Sticky top bar: wordmark, an optional back link and the sample badge. `step` is accepted for older call sites and
+ * ignored: the bottom navigation now says where you are.
+ */
+export function Header({ sample, note, back }: { sample: boolean; step?: 1 | 2 | 3; note?: string; back?: { href: string; label: string } }) {
   return (
-    <header className="sticky top-0 z-30 border-b-2 border-ink bg-paper/95 backdrop-blur-sm">
-      <div className="mx-auto flex max-w-xl items-center justify-between gap-3 px-4 py-2.5">
-        <Link href="/" className="pressable -m-1 rounded-xl p-1" aria-label={t("app.name")}>
-          <Wordmark />
-        </Link>
+    <header className="sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur-md">
+      <div className="mx-auto flex max-w-xl items-center justify-between gap-3 px-4 py-2.5 lg:max-w-3xl">
+        {back ? (
+          <Link href={back.href} className="pressable -ml-2 inline-flex min-h-11 items-center gap-1 rounded-xl px-2 font-bold text-ink-2">
+            <IconChevron size={18} className="rotate-180" />
+            {back.label}
+          </Link>
+        ) : (
+          <Link href="/" className="pressable -m-1 rounded-xl p-1" aria-label={t("app.name")}>
+            <Wordmark />
+          </Link>
+        )}
         {sample && <SampleBadge />}
       </div>
-      {step && (
-        <nav aria-label="Steps" className="mx-auto max-w-xl px-4 pb-2.5">
-          <ol className="flex gap-1.5">
-            {STEPS.map((k, i) => {
-              const n = i + 1;
-              const state = n < step ? "done" : n === step ? "now" : "todo";
-              return (
-                <li key={k} aria-current={state === "now" ? "step" : undefined} className={`min-w-0 ${state === "now" ? "flex-[2.4] sm:flex-1" : "flex-1"}`}>
-                  <span
-                    className={`block h-1.5 rounded-full transition-colors duration-300 ${state === "done" ? "bg-ink" : state === "now" ? "bg-turmeric" : "bg-hair"}`}
-                  />
-                  <span className={`mt-1 block truncate text-[13px] ${state === "now" ? "font-bold text-ink" : "text-ink-3"}`}>
-                    {n}.<span className={state === "now" ? "" : "hidden sm:inline"}> {t(k)}</span>
-                  </span>
-                </li>
-              );
-            })}
-          </ol>
-        </nav>
-      )}
       {note && (
-        <p role="note" className="border-t-2 border-ink bg-turmeric px-4 py-2 text-center text-[14px] font-bold leading-snug text-ink">
+        <p role="note" className="border-t border-line bg-info-wash px-4 py-2 text-center text-[14px] font-bold leading-snug text-info">
           {note}
         </p>
       )}
@@ -73,14 +82,93 @@ export function Header({ sample, step, note }: { sample: boolean; step?: 1 | 2 |
   );
 }
 
+// ---------------------------------------------------------------- bottom navigation (5 core features)
+
+const TABS = [
+  { href: "/", key: "tabs.scan", icon: IconBarcode, match: ["/", "/barcode", "/scan", "/search", "/product"] },
+  { href: "/compare", key: "tabs.compare", icon: IconCompare, match: ["/compare", "/choose"] },
+  { href: "/family", key: "tabs.family", icon: IconUsers, match: ["/family"] },
+  { href: "/saved", key: "tabs.saved", icon: IconBookmark, match: ["/saved"] },
+  { href: "/more", key: "tabs.more", icon: IconMore, match: ["/more", "/retail", "/journey", "/about"] },
+] as const;
+
+export function activeTab(pathname: string): string | null {
+  return TABS.find((tab) => tab.match.some((m) => (m === "/" ? pathname === "/" : pathname === m || pathname.startsWith(`${m}/`))))?.href ?? null;
+}
+
+export function BottomNav() {
+  const pathname = usePathname() ?? "/";
+  const active = activeTab(pathname);
+  return (
+    <nav aria-label={t("tabs.label")} className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 pb-[var(--inset-b)] backdrop-blur-md">
+      <ul className="mx-auto grid max-w-xl grid-cols-5 lg:max-w-3xl">
+        {TABS.map(({ href, key, icon: Icon }) => {
+          const on = active === href;
+          return (
+            <li key={href}>
+              <Link
+                href={href}
+                aria-current={on ? "page" : undefined}
+                className={`pressable flex min-h-[4.25rem] flex-col items-center justify-center gap-1 text-[12px] font-bold ${on ? "text-primary" : "text-ink-3 hover:text-ink"}`}
+              >
+                <span className={`grid h-7 w-12 place-items-center rounded-full transition-colors duration-200 ${on ? "bg-primary-wash" : ""}`}>
+                  <Icon size={21} />
+                </span>
+                {t(key)}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
+
+// ---------------------------------------------------------------- page layout helpers
+
+/** Standard screen body: 16-px gutter, room for the bottom navigation, a calm entrance. */
+export function Page({ children, className = "", wide = false }: { children: ReactNode; className?: string; wide?: boolean }) {
+  return <main className={`page-in mx-auto w-full ${wide ? "max-w-xl lg:max-w-5xl" : "max-w-xl lg:max-w-3xl"} px-4 pb-[calc(var(--nav-h)+2rem)] pt-5 ${className}`}>{children}</main>;
+}
+
+export function Card({ children, className = "", as: As = "div" }: { children: ReactNode; className?: string; as?: "div" | "section" | "article" | "li" }) {
+  return <As className={`rounded-2xl border border-line bg-surface p-4 shadow-[var(--shadow-soft)] ${className}`}>{children}</As>;
+}
+
+/** A row that leads somewhere: icon, title, one line of help, chevron. */
+export function NavRow({ href, icon, title, note, onClick }: { href?: string; icon?: ReactNode; title: string; note?: string; onClick?: () => void }) {
+  const inner = (
+    <>
+      {icon && <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary-wash text-primary">{icon}</span>}
+      <span className="min-w-0 flex-1">
+        <span className="block font-bold">{title}</span>
+        {note && <span className="block text-[14px] text-ink-3">{note}</span>}
+      </span>
+      <IconChevron size={18} className="shrink-0 text-ink-3" />
+    </>
+  );
+  const cls = "pressable flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left hover:bg-muted/60";
+  return href ? (
+    <Link href={href} className={cls}>
+      {inner}
+    </Link>
+  ) : (
+    <button type="button" onClick={onClick} className={cls}>
+      {inner}
+    </button>
+  );
+}
+
+// ---------------------------------------------------------------- status
+
 const CHIP: Record<ExtractionState, { cls: string; icon: ReactNode }> = {
-  awaiting_confirmation: { cls: "border-ink bg-turmeric-wash text-ink", icon: <IconQuestion size={14} /> },
-  needs_review: { cls: "border-chilli bg-chilli-wash text-chilli", icon: <IconAlert size={14} /> },
-  corrected_by_user: { cls: "border-ink bg-card text-ink", icon: <IconPencil size={14} /> },
-  user_confirmed: { cls: "border-leaf bg-leaf-wash text-leaf", icon: <IconCheck size={14} /> },
-  not_readable: { cls: "border-ink-3 bg-paper-2 text-ink-2", icon: <IconClose size={14} /> },
-  not_declared: { cls: "border-ink-3 bg-paper-2 text-ink-2", icon: <IconMinusDash /> },
-  external_record: { cls: "border-slate bg-card text-slate", icon: <IconQuestion size={14} /> },
+  awaiting_confirmation: { cls: "bg-accent-wash text-accent-ink", icon: <IconQuestion size={14} /> },
+  needs_review: { cls: "bg-danger-wash text-danger", icon: <IconAlert size={14} /> },
+  corrected_by_user: { cls: "bg-muted text-ink", icon: <IconPencil size={14} /> },
+  user_confirmed: { cls: "bg-primary-wash text-primary-ink", icon: <IconCheck size={14} /> },
+  not_readable: { cls: "bg-muted text-ink-2", icon: <IconClose size={14} /> },
+  not_declared: { cls: "bg-muted text-ink-2", icon: <IconMinusDash /> },
+  external_record: { cls: "bg-info-wash text-info", icon: <IconInfo size={14} /> },
 };
 function IconMinusDash() {
   return <span aria-hidden="true" className="inline-block h-0.5 w-3 rounded bg-current" />;
@@ -90,33 +178,46 @@ function IconMinusDash() {
 export function StateChip({ state }: { state: ExtractionState }) {
   const c = CHIP[state];
   return (
-    <span className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border-[1.5px] px-2 py-0.5 text-xs font-bold ${c.cls}`}>
+    <span className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-bold ${c.cls}`}>
       {c.icon}
       {t(`state.${state}`)}
     </span>
   );
 }
 
-/** "printed" vs "calculated" — declared and derived values look different. */
-export function Tag({ children, filled = false }: { children: ReactNode; filled?: boolean }) {
+export type PillTone = "neutral" | "info" | "primary" | "accent" | "danger";
+const PILL: Record<PillTone, string> = {
+  neutral: "bg-muted text-ink-2",
+  info: "bg-info-wash text-info",
+  primary: "bg-primary-wash text-primary-ink",
+  accent: "bg-accent-wash text-accent-ink",
+  danger: "bg-danger-wash text-danger",
+};
+/** A small status label. Always words (and usually an icon), never colour alone. */
+export function StatusPill({ tone = "neutral", icon, children, wrap = false }: { tone?: PillTone; icon?: ReactNode; children: ReactNode; wrap?: boolean }) {
   return (
-    <span
-      className={`inline-block rounded-[4px] border-[1.5px] border-ink px-1.5 py-px text-[11px] font-bold uppercase tracking-[0.08em] ${filled ? "bg-ink text-paper" : "text-ink"}`}
-    >
+    <span className={`inline-flex max-w-full items-center gap-1 px-2.5 py-0.5 text-[13px] font-bold ${wrap ? "rounded-lg text-left leading-snug" : "whitespace-nowrap rounded-full"} ${PILL[tone]}`}>
+      {icon}
       {children}
     </span>
   );
 }
 
-/** Evidence status as a rubber stamp. Exact doc 03 §2 wording. */
+/** "printed" vs "calculated" — declared and derived values look different. */
+export function Tag({ children, filled = false }: { children: ReactNode; filled?: boolean }) {
+  return <span className={`inline-block rounded-md px-1.5 py-px text-[12px] font-bold ${filled ? "bg-ink text-bg" : "bg-muted text-ink-2"}`}>{children}</span>;
+}
+
+/** Evidence status, in its exact doc 03 §2 wording. */
 export function EvidenceStamp({ status, label }: { status?: EvidenceStatus; label?: string }) {
-  const text = label ?? t(`evidence.${status}`);
   return (
-    <span className="inline-block -rotate-1 rounded-[6px] border-2 border-double border-ink-2 px-2 py-0.5 text-[12px] font-bold uppercase leading-snug tracking-[0.04em] text-ink-2">
-      {text}
-    </span>
+    <StatusPill tone="neutral" wrap>
+      {label ?? t(`evidence.${status}`)}
+    </StatusPill>
   );
 }
+
+// ---------------------------------------------------------------- disclosure
 
 export function Expander({ label, children, className = "", tone = "link" }: { label: string; children: ReactNode; className?: string; tone?: "link" | "panel" }) {
   const [open, setOpen] = useState(false);
@@ -128,44 +229,74 @@ export function Expander({ label, children, className = "", tone = "link" }: { l
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen((o) => !o)}
-        className={`pressable flex min-h-11 w-full items-center gap-2 text-left ${tone === "panel" ? "rounded-xl border-2 border-ink bg-card px-3 py-2 font-bold" : "py-2 text-[15px] font-bold text-ink underline decoration-turmeric decoration-2 underline-offset-4"}`}
+        className={`pressable flex min-h-11 w-full items-center gap-2 text-left ${tone === "panel" ? "rounded-xl border border-line bg-surface px-3 py-2 font-bold" : "py-2 text-[15px] font-bold text-primary"}`}
       >
         <IconChevron size={18} className={`shrink-0 transition-transform duration-200 ${open ? "rotate-90" : ""}`} />
         {label}
       </button>
       <div id={id} className={`grid transition-[grid-template-rows] duration-300 ease-[var(--ease-out)] ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`} inert={!open}>
-        <div className="overflow-hidden">
-          {open && <div className="mt-1 rounded-xl border-2 border-ink bg-card p-3 text-[15px]">{children}</div>}
-        </div>
+        <div className="overflow-hidden">{open && <div className="mt-1 rounded-xl border border-line bg-surface p-3 text-[15px]">{children}</div>}</div>
       </div>
     </div>
   );
 }
 
-export function Button({
-  children,
-  variant = "primary",
-  className = "",
-  ...rest
-}: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "ghost" | "ink" }) {
-  const v =
-    variant === "primary"
-      ? "border-2 border-ink bg-turmeric text-ink shadow-[0_8px_18px_-10px_rgb(20_18_15/0.55)] active:shadow-[0_3px_8px_-6px_rgb(20_18_15/0.5)] disabled:border-hair disabled:bg-paper-2 disabled:text-ink-3 disabled:shadow-none"
-      : variant === "ink"
-        ? "border-2 border-ink bg-ink text-paper disabled:bg-hair disabled:border-hair"
-        : variant === "secondary"
-          ? "border-2 border-ink bg-card text-ink disabled:border-hair disabled:text-ink-3"
-          : "text-ink underline decoration-turmeric decoration-2 underline-offset-4";
+// ---------------------------------------------------------------- actions + inputs
+
+export type ButtonVariant = "primary" | "secondary" | "ghost" | "ink" | "danger";
+const BTN: Record<ButtonVariant, string> = {
+  primary: "bg-primary shadow-[var(--shadow-soft)] hover:bg-primary-ink disabled:bg-muted disabled:text-ink-3 disabled:shadow-none",
+  ink: "bg-ink text-bg hover:bg-ink-2 disabled:bg-line disabled:text-ink-3",
+  secondary: "border border-line-strong bg-surface text-ink hover:bg-muted disabled:text-ink-3",
+  ghost: "text-primary hover:bg-primary-wash",
+  danger: "border border-danger/30 bg-danger-wash text-danger hover:bg-danger hover:text-white",
+};
+export function Button({ children, variant = "primary", className = "", ...rest }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant }) {
   return (
-    <button
-      type="button"
-      {...rest}
-      className={`pressable inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 py-2 text-base font-bold disabled:cursor-not-allowed ${v} ${className}`}
-    >
+    <button type="button" {...rest} className={`pressable inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 py-2 text-base font-bold disabled:cursor-not-allowed ${BTN[variant]} ${className}`}>
       {children}
     </button>
   );
 }
+
+export function TextField({
+  label,
+  error,
+  hint,
+  id: idProp,
+  className = "",
+  ...rest
+}: React.InputHTMLAttributes<HTMLInputElement> & { label: string; error?: string | null; hint?: string }) {
+  const auto = useId();
+  const id = idProp ?? auto;
+  const describe = [error ? `${id}-err` : null, hint ? `${id}-hint` : null].filter(Boolean).join(" ") || undefined;
+  return (
+    <div className={className}>
+      <label htmlFor={id} className="text-[14px] font-bold text-ink-2">
+        {label}
+      </label>
+      <input
+        id={id}
+        aria-invalid={!!error}
+        aria-describedby={describe}
+        {...rest}
+        className={`mt-1 min-h-12 w-full rounded-xl border bg-surface px-3 text-lg ${error ? "border-danger" : "border-line-strong"} focus:border-primary`}
+      />
+      {hint && !error && (
+        <p id={`${id}-hint`} className="mt-1 text-[14px] text-ink-3">
+          {hint}
+        </p>
+      )}
+      {error && (
+        <p id={`${id}-err`} role="alert" className="mt-1 text-[15px] font-bold text-danger">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- feedback
 
 export function Toast({ message, onDone }: { message: string | null; onDone: () => void }) {
   useEffect(() => {
@@ -177,9 +308,9 @@ export function Toast({ message, onDone }: { message: string | null; onDone: () 
   return (
     <div
       role="status"
-      className="fixed inset-x-4 bottom-6 z-50 mx-auto flex max-w-sm items-center gap-3 rounded-2xl border-2 border-ink bg-ink px-4 py-3 text-paper shadow-[0_12px_30px_-10px_rgb(20_18_15/0.6)] transition-[opacity,transform] duration-400 [@starting-style]:translate-y-6 [@starting-style]:opacity-0"
+      className="fixed inset-x-4 bottom-[calc(var(--nav-h)+0.75rem)] z-50 mx-auto flex max-w-sm items-center gap-3 rounded-2xl bg-ink px-4 py-3 text-bg shadow-[var(--shadow-lift)] transition-[opacity,transform] duration-300 [@starting-style]:translate-y-4 [@starting-style]:opacity-0"
     >
-      <span className="grid size-7 place-items-center rounded-full bg-turmeric text-ink">
+      <span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary">
         <IconCheck size={16} />
       </span>
       <span className="font-bold">{message}</span>
@@ -187,27 +318,142 @@ export function Toast({ message, onDone }: { message: string | null; onDone: () 
   );
 }
 
-export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function Alert({ children, tone = "danger" }: { children: ReactNode; tone?: "danger" | "info" }) {
+  const info = tone === "info";
+  return (
+    <div role={info ? "note" : "alert"} className={`flex gap-3 rounded-2xl p-3 text-base text-ink ${info ? "bg-info-wash" : "bg-danger-wash"}`}>
+      {info ? <IconInfo size={22} className="mt-0.5 shrink-0 text-info" /> : <IconAlert size={22} className="mt-0.5 shrink-0 text-danger" />}
+      <div className="min-w-0">{children}</div>
+    </div>
+  );
+}
+
+/** A failure explained in plain words with one next step (never a raw error). */
+export function ErrorState({ title, body, onRetry, children }: { title: string; body?: string; onRetry?: () => void; children?: ReactNode }) {
+  return (
+    <div role="alert" className="rounded-2xl border border-danger/20 bg-danger-wash p-4">
+      <p className="flex items-start gap-2 font-bold text-ink">
+        <IconAlert size={20} className="mt-0.5 shrink-0 text-danger" />
+        {title}
+      </p>
+      {body && <p className="mt-1 pl-7 text-[15px] text-ink-2">{body}</p>}
+      {(onRetry || children) && (
+        <div className="mt-3 flex flex-wrap gap-2 pl-7">
+          {onRetry && (
+            <Button variant="secondary" onClick={onRetry}>
+              <IconRefresh size={18} /> {t("app.retry")}
+            </Button>
+          )}
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function EmptyState({ icon, title, body, action }: { icon?: ReactNode; title: string; body?: string; action?: ReactNode }) {
+  return (
+    <div className="flex flex-col items-center rounded-2xl border border-dashed border-line-strong px-5 py-8 text-center">
+      {icon && <span className="grid size-14 place-items-center rounded-2xl bg-primary-wash text-primary">{icon}</span>}
+      <p className="mt-3 text-lg font-extrabold">{title}</p>
+      {body && <p className="mt-1 max-w-[40ch] text-[15px] text-ink-3">{body}</p>}
+      {action && <div className="mt-4">{action}</div>}
+    </div>
+  );
+}
+
+/** A placeholder sized to the content it stands for. */
+export function Skeleton({ className = "" }: { className?: string }) {
+  return <span aria-hidden="true" className={`skeleton block ${className}`} />;
+}
+
+// ---------------------------------------------------------------- overlays
+
+function useFocusTrap(ref: React.RefObject<HTMLElement | null>, onClose: () => void) {
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const el = ref.current;
+    const before = document.activeElement as HTMLElement | null;
+    const focusables = () =>
+      [...(el?.querySelectorAll<HTMLElement>('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])') ?? [])].filter((x) => !x.hasAttribute("disabled"));
+    focusables()[0]?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      if (e.key !== "Tab") return;
+      const f = focusables();
+      if (!f.length) return;
+      const first = f[0];
+      const last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      before?.focus?.();
+    };
+  }, [ref, onClose]);
+}
+
+/** Bottom sheet with a spring and drag-to-dismiss (pull the handle or header down past ~1/4, or flick). */
+export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const panel = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ y0: number; t0: number; dy: number } | null>(null);
+  const [closing, setClosing] = useState(false);
+  const close = useCallback(() => {
+    if (reduceMotion()) return onClose();
+    setClosing(true);
+    window.setTimeout(onClose, 260);
   }, [onClose]);
+  useFocusTrap(panel, close);
+
+  const onDown = (e: React.PointerEvent) => {
+    if ((e.target as HTMLElement).closest("button")) return;
+    drag.current = { y0: e.clientY, t0: performance.now(), dy: 0 };
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    if (panel.current) panel.current.style.transition = "none";
+  };
+  const onMove = (e: React.PointerEvent) => {
+    const d = drag.current;
+    if (!d || !panel.current) return;
+    d.dy = Math.max(0, e.clientY - d.y0);
+    panel.current.style.transform = `translateY(${d.dy}px)`;
+  };
+  const onUp = () => {
+    const d = drag.current;
+    drag.current = null;
+    const el = panel.current;
+    if (!d || !el) return;
+    el.style.transition = "";
+    const velocity = d.dy / Math.max(1, performance.now() - d.t0);
+    if (d.dy > el.offsetHeight / 4 || velocity > 0.6) close();
+    else el.style.transform = "";
+  };
+
   return (
     <div
-      className="fixed inset-0 z-40 flex items-end justify-center bg-ink/45 transition-opacity duration-300 [@starting-style]:opacity-0"
+      className={`fixed inset-0 z-50 flex items-end justify-center bg-ink/40 transition-opacity duration-300 [@starting-style]:opacity-0 ${closing ? "opacity-0" : ""}`}
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      onClick={(e) => e.target === e.currentTarget && close()}
     >
-      <div className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-t-[28px] border-x-2 border-t-2 border-ink bg-paper px-4 pb-6 pt-2 shadow-[0_-20px_40px_-20px_rgb(20_18_15/0.5)] transition-transform duration-500 ease-[var(--ease-drawer)] [@starting-style]:translate-y-full">
-        <div className="mx-auto mb-2 h-1.5 w-12 rounded-full bg-hair" aria-hidden="true" />
-        <div className="label-rule mb-3 flex items-center justify-between pt-2">
-          <h2 className="text-xl font-extrabold">{title}</h2>
-          <button type="button" onClick={onClose} className="pressable grid size-11 place-items-center rounded-full border-2 border-ink bg-card" aria-label={t("profiles.close")}>
-            <IconClose size={18} />
-          </button>
+      <div
+        ref={panel}
+        className={`max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-t-3xl bg-bg px-4 pb-[calc(1.5rem+var(--inset-b))] pt-2 shadow-[var(--shadow-lift)] transition-transform duration-500 ease-[var(--ease-drawer)] [@starting-style]:translate-y-full ${closing ? "translate-y-full" : ""}`}
+      >
+        <div className="cursor-grab touch-none pb-1 pt-1 active:cursor-grabbing" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
+          <div className="mx-auto mb-2 h-1.5 w-11 rounded-full bg-line-strong" aria-hidden="true" />
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <h2 className="text-xl font-extrabold">{title}</h2>
+            <button type="button" onClick={close} className="pressable grid size-11 place-items-center rounded-full bg-muted" aria-label={t("profiles.close")}>
+              <IconClose size={18} />
+            </button>
+          </div>
         </div>
         {children}
       </div>
@@ -215,14 +461,52 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   );
 }
 
-export function Alert({ children }: { children: ReactNode }) {
+/** Accessible confirmation (used before anything is deleted). Focus is trapped; Escape cancels. */
+export function ConfirmDialog({
+  title,
+  body,
+  confirmLabel,
+  onConfirm,
+  onCancel,
+  destructive = false,
+}: {
+  title: string;
+  body?: string;
+  confirmLabel: string;
+  onConfirm: () => void;
+  onCancel: () => void;
+  destructive?: boolean;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  useFocusTrap(box, onCancel);
   return (
-    <div role="alert" className="flex gap-3 rounded-2xl border-2 border-chilli bg-chilli-wash p-3 text-base text-ink">
-      <IconAlert size={22} className="mt-0.5 shrink-0 text-chilli" />
-      <div>{children}</div>
+    <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4 transition-opacity duration-200 [@starting-style]:opacity-0" onClick={(e) => e.target === e.currentTarget && onCancel()}>
+      <div
+        ref={box}
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className="w-full max-w-sm rounded-2xl bg-surface p-5 shadow-[var(--shadow-lift)] transition-transform duration-200 [@starting-style]:scale-95"
+      >
+        <h2 id={titleId} className="text-xl font-extrabold">
+          {title}
+        </h2>
+        {body && <p className="mt-2 text-ink-2">{body}</p>}
+        <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button variant="secondary" onClick={onCancel}>
+            {t("app.cancel")}
+          </Button>
+          <Button variant={destructive ? "danger" : "primary"} onClick={onConfirm}>
+            {confirmLabel}
+          </Button>
+        </div>
+      </div>
     </div>
   );
 }
+
+// ---------------------------------------------------------------- numbers
 
 /**
  * Animates the number inside a formatted display string ("7.4 g", "147 mg") from its previous value.
@@ -236,7 +520,7 @@ export function AnimatedNumber({ value, className = "", fromZero = false }: { va
       const el = ref.current;
       if (!el) return;
       const m = /^(\d+(?:\.(\d+))?)(\s.*)$/.exec(value);
-      const reduce = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const reduce = reduceMotion();
       if (fromZero && prev.current === null && m && !reduce) prev.current = 0; // count up on first render
       if (!m || prev.current === null || reduce) {
         el.textContent = value;

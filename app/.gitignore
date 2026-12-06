@@ -45,3 +45,7 @@ next-env.d.ts
 
 # browser-automation snapshots
 .playwright-cli/
+
+# playwright
+/test-results/
+/playwright-report/

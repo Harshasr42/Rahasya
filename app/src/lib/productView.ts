@@ -12,13 +12,16 @@ export interface Current {
   nutrients: NutrientRecord[];
   missingEssentials?: NutrientId[];
   countriesTags?: string[];
+  /** Ingredient text as the source gives it (used by the sanity check; never rewritten). */
+  ingredients?: string | null;
 }
 
 // ---------- barcode lookup results (client side of /api/products/barcode/:code) ----------
 export type BarcodeView =
   | { k: "product"; current: Current; incomplete: boolean }
   | { k: "variants"; products: CatalogueProduct[] }
-  | { k: "not_found" }
+  /** Every source answered and none has this exact product → the recovery flow (never a dead end). */
+  | { k: "not_found"; storeInternal?: boolean }
   | { k: "error"; message: string; retry: boolean };
 
 /** Message keys per failure; 429 (rate limited) and 503 (OFF down) never share wording. */
@@ -50,10 +53,11 @@ export function barcodeView(status: number, body: unknown): BarcodeView {
         nutrients: b.nutrients as NutrientRecord[],
         missingEssentials: (b.missingEssentials as NutrientId[]) ?? [],
         countriesTags: (b.countriesTags as string[]) ?? [],
+        ingredients: typeof b.ingredients === "string" ? b.ingredients : null,
       },
     };
   }
-  if (status === 404) return { k: "not_found" };
+  if (status === 404) return { k: "not_found", storeInternal: (b.discovery as { storeInternal?: boolean } | undefined)?.storeInternal === true };
   const code = ((b.error as { code?: string } | undefined)?.code ?? "") as string;
   return { k: "error", ...(LOOKUP_ERROR[code] ?? { message: "lookup.unavailable", retry: true }) };
 }
@@ -77,6 +81,7 @@ export function catalogueToCurrent(p: CatalogueProduct): Current {
       category: p.category,
     },
     nutrients: p.nutrients,
+    ingredients: p.ingredients,
     missingEssentials: ESSENTIALS.filter((id) => !p.nutrients.some((n) => n.nutrientId === id && n.declaredValue !== null)),
   };
 }

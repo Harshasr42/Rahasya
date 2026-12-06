@@ -59,7 +59,7 @@ const PLAN = [
   },
   {
     when: "Next 2 weeks",
-    tone: "border-turmeric/60",
+    tone: "border-primary/60",
     items: [
       "Real-phone pilot with shoppers",
       "Curated catalogue: double-transcribed packs",
@@ -69,7 +69,7 @@ const PLAN = [
   },
   {
     when: "Later",
-    tone: "border-hair",
+    tone: "border-line",
     items: [
       "Pilot with a store POS",
       "WhatsApp summaries via secure links (hashed, expiring tokens)",
@@ -81,17 +81,17 @@ const PLAN = [
 
 export default function Journey() {
   return (
-    <main className="page-in mx-auto w-full max-w-4xl px-4 pb-16 pt-4">
+    <main className="page-in mx-auto w-full max-w-4xl px-4 pb-[calc(var(--nav-h)+2rem)] pt-4">
       <div className="flex items-center justify-between">
         <Link href="/" aria-label="Home" className="pressable rounded-xl p-1">
           <Wordmark />
         </Link>
-        <Link href="/" className="pressable rounded-full border border-hair px-4 py-2 text-[14px] font-bold">
+        <Link href="/" className="pressable rounded-full border border-line px-4 py-2 text-[14px] font-bold">
           Open the app
         </Link>
       </div>
 
-      <p className="mt-10 text-[13px] font-bold uppercase tracking-[0.2em] text-turmeric-deep">Since Round 1</p>
+      <p className="mt-10 text-[13px] font-bold uppercase tracking-[0.2em] text-accent-ink">Since Round 1</p>
       <h1 className="mt-2 font-[family-name:var(--font-display)] text-5xl font-extrabold leading-[0.98] tracking-[-0.035em] sm:text-7xl">
         You asked. <span className="text-gradient">We built it.</span>
       </h1>
@@ -107,10 +107,10 @@ export default function Journey() {
         <p className="mt-6 text-[13px] font-bold uppercase tracking-[0.16em] text-ink-3">Our answer: remove the effort</p>
         <div className="stagger mt-3 grid gap-3 sm:grid-cols-3">
           {RESPONSES.map((r) => (
-            <Link key={r.title} href={r.href} className="glass pressable group flex flex-col rounded-[22px] p-5">
+            <Link key={r.title} href={r.href} className="glass pressable group flex flex-col rounded-2xl p-5">
               <span className="font-[family-name:var(--font-display)] text-xl font-extrabold">{r.title}</span>
               <span className="mt-2 flex-1 text-[15px] text-ink-2">{r.body}</span>
-              <span className="mt-4 inline-flex items-center gap-1 font-bold text-turmeric-deep">
+              <span className="mt-4 inline-flex items-center gap-1 font-bold text-accent-ink">
                 {r.cta} <IconChevron size={16} className="transition-transform group-hover:translate-x-1" />
               </span>
             </Link>
@@ -124,8 +124,8 @@ export default function Journey() {
         <h2 className="mt-1 font-[family-name:var(--font-display)] text-3xl font-extrabold tracking-[-0.02em] sm:text-4xl">AI reads. You confirm. Code calculates.</h2>
         <div className="stagger mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
           {UNDER_THE_HOOD.map(([n, label, note]) => (
-            <div key={label} className="rounded-[20px] border border-hair bg-card p-4">
-              <div className="num font-[family-name:var(--font-display)] text-4xl font-extrabold text-turmeric-deep">{n}</div>
+            <div key={label} className="rounded-[20px] border border-line bg-surface p-4">
+              <div className="num font-[family-name:var(--font-display)] text-4xl font-extrabold text-accent-ink">{n}</div>
               <div className="mt-1 font-bold">{label}</div>
               <div className="mt-1 text-[13px] text-ink-3">{note}</div>
             </div>
@@ -134,8 +134,8 @@ export default function Journey() {
         <ol className="mt-5 flex flex-wrap items-center gap-2 text-[13px] font-bold">
           {FLOW.map((f, i) => (
             <li key={f} className="flex items-center gap-2">
-              <span className="rounded-full border border-turmeric/50 bg-turmeric-wash px-3 py-1.5">{f}</span>
-              {i < FLOW.length - 1 && <span className="text-turmeric-deep">→</span>}
+              <span className="rounded-full border border-primary/50 bg-accent-wash px-3 py-1.5">{f}</span>
+              {i < FLOW.length - 1 && <span className="text-accent-ink">→</span>}
             </li>
           ))}
         </ol>
@@ -148,8 +148,8 @@ export default function Journey() {
           <h2 className="mt-1 font-[family-name:var(--font-display)] text-3xl font-extrabold tracking-[-0.02em]">Four roles, one product</h2>
           <ul className="stagger mt-4 space-y-2">
             {TEAM.map(([role, what]) => (
-              <li key={role} className="flex items-start gap-3 rounded-2xl border border-hair bg-card p-3">
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-turmeric font-[family-name:var(--font-display)] font-extrabold">{role[0]}</span>
+              <li key={role} className="flex items-start gap-3 rounded-2xl border border-line bg-surface p-3">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary font-[family-name:var(--font-display)] font-extrabold">{role[0]}</span>
                 <span>
                   <span className="block font-bold">{role}</span>
                   <span className="text-[14px] text-ink-2">{what}</span>
@@ -163,12 +163,12 @@ export default function Journey() {
           <h2 className="mt-1 font-[family-name:var(--font-display)] text-3xl font-extrabold tracking-[-0.02em]">From prototype to shelf</h2>
           <div className="stagger mt-4 grid gap-3 sm:grid-cols-3">
             {PLAN.map((p) => (
-              <div key={p.when} className={`rounded-[20px] border-2 bg-card p-4 ${p.tone}`}>
+              <div key={p.when} className={`rounded-[20px] border bg-surface p-4 ${p.tone}`}>
                 <p className="font-[family-name:var(--font-display)] text-lg font-extrabold">{p.when}</p>
                 <ul className="mt-2 space-y-1.5 text-[14px] text-ink-2">
                   {p.items.map((i) => (
                     <li key={i} className="flex gap-1.5">
-                      <span className="text-turmeric-deep">•</span>
+                      <span className="text-accent-ink">•</span>
                       {i}
                     </li>
                   ))}
@@ -179,7 +179,7 @@ export default function Journey() {
         </div>
       </section>
 
-      <Link href="/barcode" className="sheen pressable mt-12 flex min-h-16 items-center justify-center gap-2 rounded-2xl bg-turmeric text-lg font-extrabold">
+      <Link href="/barcode" className="sheen pressable mt-12 flex min-h-16 items-center justify-center gap-2 rounded-2xl bg-primary text-lg font-extrabold">
         Try it live: scan a packet <IconChevron size={20} />
       </Link>
     </main>

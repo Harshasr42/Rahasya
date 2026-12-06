@@ -28,6 +28,7 @@ export interface CurrentProduct {
   /** Essentials the source does not provide (shown as missing, never 0). */
   missingEssentials?: NutrientId[];
   countriesTags?: string[];
+  ingredients?: string | null;
 }
 
 export interface AppData {

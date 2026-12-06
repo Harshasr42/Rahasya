@@ -9,7 +9,7 @@ import { ManualEntry, type ManualPayload } from "@/components/ManualEntry";
 import { NutrientRow, type Correction } from "@/components/NutrientRow";
 import { RahasyaConnect } from "@/components/RahasyaConnect";
 import { Turnstile, type TurnstileHandle } from "@/components/Turnstile";
-import { Alert, Button, Expander, Header } from "@/components/ui";
+import { Alert, Button, ErrorState, Expander, Header, Page } from "@/components/ui";
 import { IconCamera, IconCheck, IconChevron, IconPencil, IconUpload } from "@/components/icons";
 import { api, ApiError, hasSession, liveConfigured, signInAnonymously } from "@/lib/browser";
 import { prepareImage } from "@/lib/camera";
@@ -22,6 +22,7 @@ import type { ExtractResult } from "@/types/catalogue";
 import type { NutrientRecord } from "@/types/nutrition";
 import { isEssential } from "@/nutrition/essentials";
 import { canOpenResult, pendingRows } from "@/lib/productView";
+import { checkBarcode, cleanCode } from "@/products/barcode";
 
 type Phase =
   | { k: "idle" }
@@ -54,8 +55,13 @@ export function ScanScreen() {
   const fixtureParam = params.get("fixture");
   const fixture = isFixtureName(fixtureParam) ? fixtureParam : null;
   const isSample = data.mode?.kind === "fixture";
+  /** Arrived from a barcode no database knows: the label read is tied to that barcode. */
+  const fromBarcode = cleanCode(params.get("barcode") ?? "");
+  const linkedBarcode = checkBarcode(fromBarcode).kind === "gtin" || checkBarcode(fromBarcode).kind === "store_internal" ? fromBarcode : null;
 
-  const [rawPhase, setPhase] = useState<Phase>({ k: "idle" });
+  const [rawPhase, setPhase] = useState<Phase>(params.get("manual") === "1" ? { k: "manual" } : { k: "idle" });
+  /** A failed save/confirm/correct is explained in words, never thrown as an unhandled rejection. */
+  const [actionError, setActionError] = useState<string | null>(null);
   // The review rows follow the current scan (derived, not synced by an effect).
   // Only a package photo / manual entry is reviewed here. An external (OFF) or catalogue product held in state is not
   // shown as review rows: photographing its label starts a fresh capture that replaces it.
@@ -94,7 +100,18 @@ export function ScanScreen() {
     [signedIn],
   );
 
-  const setScan = (p: ScanPayload) => update({ scan: { scanId: p.scanId, product: p.product, nutrients: p.nutrients }, portions: {} });
+  const setScan = (p: ScanPayload) =>
+    update({ scan: { scanId: p.scanId, product: { ...p.product, barcode: p.product.barcode ?? linkedBarcode }, nutrients: p.nutrients }, portions: {} });
+
+  /** Run a server action; on failure keep the user's work and say what happened in plain words. */
+  async function guarded(fn: () => Promise<void>) {
+    setActionError(null);
+    try {
+      await fn();
+    } catch (e) {
+      setActionError(e instanceof ApiError && e.status === 429 ? t("lookup.rateLimited") : typeof navigator !== "undefined" && navigator.onLine === false ? t("app.offline") : t("scan.actionFailed"));
+    }
+  }
 
   function applyResult(r: ExtractResult) {
     if (r.status === "retake") {
@@ -152,6 +169,7 @@ export function ScanScreen() {
   }
 
   const nutrients = review?.nutrients ?? [];
+  const isLocal = !!review?.scanId.startsWith("local:");
   const columnConflict = validateRecords(nutrients.filter((n) => n.extractionState !== "corrected_by_user" && n.extractionState !== "user_confirmed")).columnConflict;
   const pending = pendingRows(nutrients);
   const anyNeedsReview = pending.needsReview.length > 0;
@@ -164,38 +182,44 @@ export function ScanScreen() {
   const replaceNutrients = (next: NutrientRecord[]) => update((d) => (d.scan ? { scan: { ...d.scan, nutrients: next } } : {}));
 
   async function correct(r: NutrientRecord, c: Correction) {
-    if (isSample) {
+    if (isSample || isLocal) {
       replaceNutrients(validateAfterUserChange(nutrients.map((n) => (n === r ? applyCorrection(n, c) : n))));
       return;
     }
-    const res = await api<{ nutrient: NutrientRecord }>(`/api/scans/${review!.scanId}/nutrients/${r.id}`, { method: "PATCH", body: JSON.stringify(c) });
-    replaceNutrients(nutrients.map((n) => (n.id === r.id ? res.nutrient : n)));
+    await guarded(async () => {
+      const res = await api<{ nutrient: NutrientRecord }>(`/api/scans/${review!.scanId}/nutrients/${r.id}`, { method: "PATCH", body: JSON.stringify(c) });
+      replaceNutrients(nutrients.map((n) => (n.id === r.id ? res.nutrient : n)));
+    });
   }
 
   async function confirm(ids: NutrientRecord[]) {
-    if (isSample) {
+    if (isSample || isLocal) {
       replaceNutrients(nutrients.map((n) => (ids.includes(n) ? confirmRecord(n) : n)));
       return;
     }
-    const res = await api<ScanPayload>(`/api/scans/${review!.scanId}/confirm`, {
-      method: "POST",
-      body: JSON.stringify({ nutrientIds: ids.map((n) => n.id) }),
+    await guarded(async () => {
+      const res = await api<ScanPayload>(`/api/scans/${review!.scanId}/confirm`, { method: "POST", body: JSON.stringify({ nutrientIds: ids.map((n) => n.id) }) });
+      replaceNutrients(res.nutrients);
     });
-    replaceNutrients(res.nutrients);
   }
 
   async function chooseColumn(keep: "per_serving" | "per_100g") {
-    if (isSample) {
+    if (isSample || isLocal) {
       replaceNutrients(pickColumn(nutrients, keep));
       return;
     }
-    const res = await api<ScanPayload>(`/api/scans/${review!.scanId}/column`, { method: "POST", body: JSON.stringify({ keep }) });
-    replaceNutrients(res.nutrients);
+    await guarded(async () => {
+      const res = await api<ScanPayload>(`/api/scans/${review!.scanId}/column`, { method: "POST", body: JSON.stringify({ keep }) });
+      replaceNutrients(res.nutrients);
+    });
   }
 
   async function saveManual(m: ManualPayload) {
-    if (isSample) {
+    // Sample mode, or live without a server session (e.g. sign-in unavailable on this host): the entry is kept on this
+    // device only, labelled as typed by the user. Nothing is published anywhere.
+    if (isSample || !signedIn) {
       const now = new Date().toISOString();
+      const id = isSample ? "manual-sample" : `local:${crypto.randomUUID()}`;
       const recs: NutrientRecord[] = m.nutrients.map((n) => ({
         ...n,
         servingQty: m.product.servingQty,
@@ -209,15 +233,18 @@ export function ScanScreen() {
         extractionState: "user_confirmed",
         evidenceStatus: "user_confirmed_against_package",
         unavailableReason: null,
-        productId: "manual-sample",
-        variantId: "manual-sample",
+        productId: id,
+        variantId: id,
         capturedAt: now,
       }));
-      setScan({ status: "ok", scanId: "manual-sample", product: m.product, nutrients: validateRecords(recs).records });
-    } else {
-      setScan(await api<ScanPayload>("/api/scans", { method: "POST", body: JSON.stringify(m) }));
+      setScan({ status: "ok", scanId: id, product: { ...m.product, dataSource: "manual" }, nutrients: validateRecords(recs).records });
+      setPhase({ k: "rows" });
+      return;
     }
-    setPhase({ k: "rows" });
+    await guarded(async () => {
+      setScan(await api<ScanPayload>("/api/scans", { method: "POST", body: JSON.stringify(m) }));
+      setPhase({ k: "rows" });
+    });
   }
 
   const liveUnavailable = !fixture && !liveConfigured();
@@ -225,16 +252,29 @@ export function ScanScreen() {
 
   return (
     <>
-      <Header sample={isSample} step={1} />
-      <main className="page-in mx-auto w-full max-w-xl px-4 pb-32 pt-5">
-        <h1 className="text-3xl font-extrabold sm:text-4xl">{t("scan.title")}</h1>
+      <Header sample={isSample} back={{ href: "/", label: t("tabs.scan") }} />
+      <Page className={phase.k === "rows" ? "pb-[calc(var(--nav-h)+6rem)]" : ""}>
+        <h1 className="text-[1.75rem] font-extrabold leading-tight">{t("scan.title")}</h1>
+        {linkedBarcode && <p className="mt-1 break-words text-[15px] text-ink-2">{t("scan.forBarcode", { code: linkedBarcode })}</p>}
 
-        {liveUnavailable && <Alert>{t("scan.extractFailed")} — {t("home.fixtures")}.</Alert>}
+        {(liveUnavailable || turnstileError) && phase.k !== "manual" && phase.k !== "rows" && (
+          <div className="mt-3">
+            <ErrorState title={t("scan.photoUnavailable")} body={t("scan.photoUnavailableNote")}>
+              <Button variant="secondary" onClick={() => setPhase({ k: "manual" })}>
+                <IconPencil size={18} /> {t("scan.enterManually")}
+              </Button>
+            </ErrorState>
+          </div>
+        )}
+        {actionError && (
+          <div className="mt-3">
+            <Alert>{actionError}</Alert>
+          </div>
+        )}
 
         {!fixture && liveConfigured() && (
           <div className={signedIn && phase.k !== "idle" && phase.k !== "retake" && phase.k !== "failed" ? "hidden" : "mt-3"}>
             <Turnstile ref={turnstile} onToken={onToken} onError={() => setTurnstileError(true)} />
-            {turnstileError && <Alert>{t("app.errorGeneric")}</Alert>}
           </div>
         )}
 
@@ -251,43 +291,41 @@ export function ScanScreen() {
                 <p>{phase.message}</p>
               </Alert>
             )}
-            {!fixture && <input ref={fileInput} type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => onFile(e.target.files?.[0])} />}
+            {!fixture && <input ref={fileInput} type="file" accept="image/*" capture="environment" className="sr-only" aria-label={t("scan.camera")} tabIndex={-1} onChange={(e) => onFile(e.target.files?.[0])} />}
             <button
               type="button"
               disabled={!fixture && (!signedIn || !token)}
               onClick={() => (fixture ? loadFixture() : fileInput.current?.click())}
-              className="pressable group relative grid aspect-[4/3] w-full place-items-center overflow-hidden rounded-[28px] border-2 border-ink bg-ink text-paper disabled:cursor-not-allowed disabled:opacity-60"
+              className="pressable group relative grid aspect-[4/3] w-full place-items-center overflow-hidden rounded-2xl border border-line bg-ink text-bg disabled:cursor-not-allowed disabled:opacity-60"
             >
               <Viewfinder />
               <span className="relative z-10 flex flex-col items-center gap-3 px-6 text-center">
-                <span className="grid size-20 place-items-center rounded-full bg-turmeric text-ink shadow-[0_12px_30px_-12px_rgb(227_160_8/0.9)] transition-transform duration-200 group-hover:scale-105">
+                <span className="grid size-20 place-items-center rounded-full bg-primary shadow-[var(--shadow-lift)] transition-transform duration-200 group-hover:scale-105">
                   <IconCamera size={36} />
                 </span>
                 <span className="text-xl font-extrabold">{phase.k === "retake" ? t("scan.retake") : phase.k === "failed" ? t("scan.retry") : t("scan.camera")}</span>
-                <span className="text-[15px] text-paper/75">{t("scan.overlay")}</span>
+                <span className="text-[15px] text-bg/80">{!fixture && (!signedIn || !token) && !turnstileError && !liveUnavailable ? t("scan.gettingReady") : t("scan.overlay")}</span>
               </span>
             </button>
-            {repeated && (
-              <div className="grid gap-2 sm:grid-cols-2">
-                {!fixture && (
-                  <Button variant="secondary" onClick={() => fileInput.current?.click()} disabled={!token}>
-                    <IconUpload size={18} />
-                    {t("scan.upload")}
-                  </Button>
-                )}
-                <Button variant="secondary" onClick={() => setPhase({ k: "manual" })}>
-                  <IconPencil size={18} />
-                  {t("scan.enterManually")}
+            <div className="grid gap-2 sm:grid-cols-2">
+              {repeated && !fixture && (
+                <Button variant="secondary" onClick={() => fileInput.current?.click()} disabled={!token}>
+                  <IconUpload size={18} />
+                  {t("scan.upload")}
                 </Button>
-              </div>
-            )}
+              )}
+              <Button variant="secondary" onClick={() => setPhase({ k: "manual" })}>
+                <IconPencil size={18} />
+                {t("scan.enterManually")}
+              </Button>
+            </div>
             <p className="text-[15px] text-ink-2">{t("scan.photoNotice")}</p>
           </section>
         )}
 
         {(phase.k === "checking" || phase.k === "extracting") && (
           <section className="mt-4 space-y-4" aria-live="polite">
-            <div className="relative grid aspect-[4/3] w-full place-items-center overflow-hidden rounded-[28px] border-2 border-ink bg-ink text-paper">
+            <div className="relative grid aspect-[4/3] w-full place-items-center overflow-hidden rounded-2xl bg-ink text-bg">
               <Viewfinder />
               <div className="beam" />
               <p className="relative z-10 text-xl font-extrabold">{t("scan.reading")}</p>
@@ -324,9 +362,9 @@ export function ScanScreen() {
                 </Alert>
               </div>
             )}
-            <div className="rise overflow-hidden rounded-xl border-2 border-ink bg-card">
-              <div className="label-rule-thin border-t-0 border-b-[6px] border-ink px-4 pb-2 pt-3">
-                <h2 className="text-2xl font-extrabold uppercase tracking-[0.02em]">{t("scan.panelTitle")}</h2>
+            <div className="rise overflow-hidden rounded-xl border border-line bg-surface">
+              <div className="border-b border-line px-4 pb-2 pt-3">
+                <h2 className="text-xl font-extrabold">{t("scan.panelTitle")}</h2>
                 <p className="text-[15px] text-ink-2">
                   {[review.product.brand, review.product.name, review.product.variant].filter(Boolean).join(" · ") || t("scan.productNotOnPhoto")}
                 </p>
@@ -337,7 +375,7 @@ export function ScanScreen() {
                 ))}
               </ul>
               {otherRows.length > 0 && (
-                <Expander label={t("scan.moreValues", { n: otherRows.length })} className="border-t border-hair px-4">
+                <Expander label={t("scan.moreValues", { n: otherRows.length })} className="border-t border-line px-4">
                   <ul className="-mx-4">
                     {otherRows.map((r, i) => (
                       <NutrientRow key={r.id ?? `${r.nutrientId}-${r.basis}-${i}`} r={r} onSave={(c) => correct(r, c)} onConfirm={() => confirm([r])} />
@@ -346,7 +384,8 @@ export function ScanScreen() {
                 </Expander>
               )}
             </div>
-            {anyNeedsReview && <p className="mt-3 font-bold text-chilli">{t("scan.needsReviewNote", { n: pending.needsReview.length })}</p>}
+            {isLocal && <p className="mt-3 text-[15px] text-ink-2">{t("scan.localOnly")}</p>}
+            {anyNeedsReview && <p className="mt-3 font-bold text-danger">{t("scan.needsReviewNote", { n: pending.needsReview.length })}</p>}
             <Button
               variant="ghost"
               className="mt-2"
@@ -360,9 +399,9 @@ export function ScanScreen() {
             <ConcernLink onOpenPanel={() => setConcernOpen(true)} />
           </section>
         )}
-      </main>
+      </Page>
       {phase.k === "rows" && review && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-ink bg-paper/95 px-4 py-3 backdrop-blur-sm">
+        <div className="fixed inset-x-0 bottom-[var(--nav-h)] z-30 border-t border-line bg-bg/95 px-4 py-3 backdrop-blur-md">
           <div className="mx-auto grid max-w-xl grid-cols-[1.4fr_1fr] gap-2">
             <Button variant="secondary" className="px-2 text-[15px] leading-tight" disabled={!anyAwaiting} onClick={() => confirm(pending.awaiting)}>
               <span className="flex items-center gap-1.5 text-left">
@@ -389,10 +428,10 @@ function validateAfterUserChange(rows: NutrientRecord[]): NutrientRecord[] {
 
 /** Corner brackets of a camera viewfinder over a faint label grid. */
 function Viewfinder() {
-  const c = "corner absolute size-12 border-turmeric";
+  const c = "corner absolute size-12 border-white/85";
   return (
     <span aria-hidden="true" className="absolute inset-0">
-      <span className="absolute inset-0 opacity-[0.12] [background-image:repeating-linear-gradient(to_bottom,var(--color-paper)_0_1px,transparent_1px_34px)]" />
+      <span className="absolute inset-0 opacity-[0.12] [background-image:repeating-linear-gradient(to_bottom,var(--color-bg)_0_1px,transparent_1px_34px)]" />
       <span className={`${c} left-5 top-5 rounded-tl-2xl border-l-4 border-t-4 origin-top-left`} />
       <span className={`${c} right-5 top-5 rounded-tr-2xl border-r-4 border-t-4 origin-top-right`} />
       <span className={`${c} bottom-5 left-5 rounded-bl-2xl border-b-4 border-l-4 origin-bottom-left`} />

@@ -123,7 +123,7 @@ export function ChooseScreen() {
     return (
       <>
         <Header sample={sample} step={3} />
-        <main className="page-in mx-auto w-full max-w-md px-4 pt-6">
+        <main className="page-in mx-auto w-full max-w-md px-4 pb-[calc(var(--nav-h)+2rem)] pt-6">
           <Link href="/scan" className="underline">
             {t("nav.scan")}
           </Link>
@@ -137,7 +137,7 @@ export function ChooseScreen() {
     return (
       <>
         <Header sample={sample} step={3} />
-        <main className="page-in mx-auto w-full max-w-xl px-4 pb-28 pt-5">
+        <main className="page-in mx-auto w-full max-w-xl px-4 pb-[calc(var(--nav-h)+2rem)] pt-5">
           <h1 className="text-3xl font-extrabold sm:text-4xl">{t("choose.title")}</h1>
           <CommunityCompare scan={scan} sample={sample} />
         </main>
@@ -150,7 +150,7 @@ export function ChooseScreen() {
   return (
     <>
       <Header sample={sample} step={3} />
-      <main className="page-in mx-auto w-full max-w-xl px-4 pb-28 pt-5">
+      <main className="page-in mx-auto w-full max-w-xl px-4 pb-[calc(var(--nav-h)+2rem)] pt-5">
         <h1 className="text-3xl font-extrabold sm:text-4xl">{t("choose.title")}</h1>
         {error && (
           <div className="mt-4">
@@ -162,7 +162,7 @@ export function ChooseScreen() {
           <label className="text-[13px] font-bold uppercase tracking-[0.06em] text-ink-3">
             {t("choose.category")}
             <select
-              className="mt-1 block min-h-12 w-full rounded-xl border-2 border-ink bg-card px-2 text-base font-bold normal-case tracking-normal text-ink"
+              className="mt-1 block min-h-12 w-full rounded-xl border border-line bg-surface px-2 text-base font-bold normal-case tracking-normal text-ink"
               value={category ?? ""}
               onChange={(e) => update({ category: e.target.value || null })}
             >
@@ -175,7 +175,7 @@ export function ChooseScreen() {
           <label className="text-[13px] font-bold uppercase tracking-[0.06em] text-ink-3">
             {t("choose.goal")}
             <select
-              className="mt-1 block min-h-12 w-full rounded-xl border-2 border-ink bg-card px-2 text-base font-bold normal-case tracking-normal text-ink"
+              className="mt-1 block min-h-12 w-full rounded-xl border border-line bg-surface px-2 text-base font-bold normal-case tracking-normal text-ink"
               value={data.goal}
               onChange={(e) => update({ goal: e.target.value as Goal })}
             >
@@ -190,7 +190,7 @@ export function ChooseScreen() {
         {portion && <p className="mt-2 text-[15px] text-ink-2">{t("choose.comparedAt", { portion: portionText })}</p>}
 
         {((result && !best) || (catalogue !== null && categories.length === 0)) && (
-          <p role="status" className="rise mt-6 rounded-[22px] border-2 border-dashed border-ink bg-card p-5 text-lg font-bold">
+          <p role="status" className="rise mt-6 rounded-2xl border border-dashed border-line-strong bg-surface p-5 text-lg font-bold">
             {t("choose.noAlternative")}
           </p>
         )}
@@ -205,7 +205,7 @@ export function ChooseScreen() {
           {list.length === 0 ? (
             <p className="mt-1 text-ink-3">{t("list.empty")}</p>
           ) : (
-            <ul className="mt-3 divide-y divide-hair rounded-[22px] border-2 border-ink bg-card">
+            <ul className="mt-3 divide-y divide-line rounded-2xl border border-line bg-surface">
               {list.map((i) => (
                 <li key={i.id} className="rise flex items-center justify-between gap-3 px-4 py-2">
                   <span className="font-bold">{i.label}</span>
