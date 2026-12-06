@@ -36,6 +36,12 @@ test("@retail @billphoto bill photo → review → ₹300 bill; unmatched names 
   await expect(page.getByRole("alert").filter({ hasText: /barcode/i }).first()).toBeVisible();
   await page.getByRole("button", { name: "Scan with camera" }).last().click();
   await expect(page.getByRole("dialog", { name: "Scan the barcode" })).toBeVisible();
+  // The sheet sits above the bill: nothing from the page may be painted on top of it.
+  const onTop = await page.getByRole("dialog").evaluate((d) => {
+    const r = d.firstElementChild!.getBoundingClientRect();
+    return [[0.5, 0.2], [0.5, 0.5], [0.2, 0.8]].every(([x, y]) => d.contains(document.elementFromPoint(r.left + r.width * x, r.top + r.height * y)));
+  });
+  expect(onTop).toBe(true);
   await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).last().click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
