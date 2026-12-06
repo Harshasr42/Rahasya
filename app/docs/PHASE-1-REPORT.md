@@ -69,3 +69,30 @@ New `src/lib/useBarcodeCamera.ts` (watchdog 5 s, visibility/track-ended → paus
 - Sample mode (`?fixture=`) now shows the same photo slots; "Use these photos" loads the recorded sample, labelled by a sample note, and sends nothing.
 - `search.notConfigured` message added (the barcode `lookup.notConfigured` wording mentions "Photograph the label or search", wrong for search).
 - `entry.ts` is a separate file under `src/contracts/` (re-exported), not inside `index.ts`.
+
+## Final progress (T6, T8, T9)
+
+### T8 — Kannada
+141 Phase 1 keys (`barcode.*`, `scan.*`, `search.*`, `recovery.*`, `lookup.*`) added to `kn.json` (machine-drafted; **native-speaker review still required**). New parity test in `src/copy.test.ts` (no missing keys, same `{placeholders}`). Not covered: the other ~800 non-Phase-1 keys (home, family, retail, …) remain English-only.
+
+### T6 — switching
+`tests/e2e/switching.spec.ts` SW-01 (barcode → search → back → photo): camera released once, typed digits kept, no automatic re-open, photo screen makes no `getUserMedia` call. Offline per screen is already covered by SC-09 (barcode) and SE-11 (search). Scan-screen offline not tested (sample mode only). T7 skipped (no device evidence).
+
+### T9 — gate (real results)
+| Check | Result |
+|---|---|
+| typecheck / lint | exit 0 |
+| `npm test` | 57 files, **688 passed** |
+| `npm run build` | exit 0 |
+| grep `getUserMedia` in `src/**/*.tsx` | no component calls it directly |
+| Playwright `@journey\|@entry` (3 projects) | **183 passed**, 0 failed (SC-16 passed) |
+| `REPEAT=10 @repeat` | 90 passed |
+| Playwright `@visual` | **44 passed, 1 failed**: `S6 baseline › family dashboard…` on d1366 — Asha link not visible after `page.reload()` (IndexedDB). Fails 3/3 re-runs; Family Lens code is untouched by Phase 1 and I did not investigate further. |
+
+`@visual` runs rewrite `testdata/visual-qa/*.png`; I reverted those with `git checkout`.
+
+### Still open
+Manual device checklist (all unticked), Kannada native review, live-mode paths (Supabase/Turnstile/extractor) never exercised.
+
+### Known unresolved (outside Phase 1 scope)
+`@visual S6 baseline › family dashboard…` (d1366) fails 3/3: the Asha member link is not found after `page.reload()` (Family Lens IndexedDB, `src/family/store.ts`). The Phase 1 diff to `AppState.tsx` only adds `entry: null` to the localStorage store; no Family file changed. Not verified against the pre-Phase-1 build, so it may be pre-existing. Unresolved.
