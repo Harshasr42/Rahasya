@@ -242,7 +242,7 @@ test.describe("@journey Compare, Family, Saved, More", () => {
 
   test("NAV-02 More lists only working destinations", async ({ page }) => {
     await page.goto("/more");
-    for (const name of [/Bill summary for shops/, /About and sources/, /Since Round 1/]) {
+    for (const name of [/Retail Connect/, /About and sources/]) {
       await page.getByRole("link", { name }).click();
       await expect(page).not.toHaveURL(/\/more$/);
       await expect(page.locator("h1:visible").first()).toBeVisible();

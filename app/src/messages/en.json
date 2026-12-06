@@ -13,7 +13,7 @@
   },
   "nav": {
     "scan": "Scan food",
-    "family": "Family comparison",
+    "family": "Family Lens",
     "choose": "Better-fit alternative",
     "list": "Shopping list",
     "find": "Find",
@@ -51,11 +51,9 @@
     "recentRemove": "Remove {label} from this list",
     "sampleBarcode": "Sample: barcode lookup (recorded Open Food Facts record)",
     "sampleSearch": "Sample: search the sample catalogue",
-    "retailLink": "For stores: RAHASYA Retail Connect (simulated demo)",
     "sampleRetail": "Sample: Retail Connect bill (offline)",
     "headline2": "Know instantly.",
     "headline3": "Choose better.",
-    "journeyLink": "Since Round 1: what we built, how it works, and our plan",
     "ask": "What are you checking?",
     "askNote": "Scan the barcode on the packet. You’ll see its declared nutrition for your portion, and where every number comes from.",
     "photoShort": "Photograph the label",
@@ -73,9 +71,9 @@
         "Compare"
       ],
       "family": [
-        "Family",
+        "Family Lens",
         "Each person’s day against their own limits.",
-        "Open Family"
+        "Open Family Lens"
       ],
       "saved": [
         "Saved",
@@ -210,10 +208,10 @@
     "cholesterol": "Cholesterol"
   },
   "family": {
-    "title": "Understand Your Family",
+    "title": "Family Lens",
     "banner": "Compare possible portions for each family member. Nothing is recorded as eaten.",
     "noProfiles": "Add a family member to compare portions",
-    "familyButton": "Family",
+    "familyButton": "Family Lens",
     "portion": "Possible portion",
     "servings": "servings",
     "pieces": "pieces",
@@ -515,7 +513,7 @@
     "linkBarcodeFor": "Barcode for {name}",
     "byName": "matched by bill name — check the packet",
     "badge": "Retail Connect",
-    "disclosure": "Simulated store — not connected to a real POS. Prices are simulated.",
+    "disclosure": "Prices come from the store’s item list or the bill.",
     "dashboard": "Partner dashboard",
     "dashboardNote": "Counts for this session only. No customer data is stored.",
     "stat": {
@@ -712,24 +710,16 @@
   },
   "moreHub": {
     "title": "More",
-    "retail": "Bill summary for shops",
-    "retailNote": "RAHASYA Retail Connect — simulated, not linked to a real till.",
+    "retail": "Retail Connect",
+    "retailNote": "Turn a shop bill into a clear nutrition summary for the customer.",
     "concern": "Report a concern",
     "concernNote": "Open a product you photographed, then choose “Report a concern”.",
     "about": "About and sources",
     "aboutNote": "Where the numbers come from, and what we never claim.",
-    "journey": "Since Round 1",
-    "journeyNote": "What we built and how it works.",
     "privacy": "Privacy and your data",
     "privacyNote": "Export or delete everything kept on this device.",
     "language": "Language",
-    "languageNote": "Kannada text is pending review by a native speaker.",
-    "judges": "Judges’ requirements",
-    "judgesNote": "Each requirement, where it is in the app, and its honest status.",
-    "whatsapp": "WhatsApp voice assistant (Kannada)",
-    "whatsappNote": "Fixture-tested — not yet live. Needs the Meta and Sarvam keys.",
-    "buildTitle": "About this build",
-    "buildNote": "Notes for reviewers, and sample data for trying the app without a packet."
+    "languageNote": "Kannada text is pending review by a native speaker."
   },
   "about": {
     "title": "About and sources",
@@ -765,7 +755,7 @@
     "photos": "Photographs: Zoshua Colah, Anju Ravindranath, fuseviews and Pratiksha Mohanty on Unsplash (Unsplash License)."
   },
   "fam": {
-    "title": "Family",
+    "title": "Family Lens",
     "lead": "Each person’s day, measured against their own limits — added only when you choose.",
     "add": "Add",
     "addFirst": "Add a family member",
@@ -785,7 +775,7 @@
     "memoryOnly": "This browser won’t let us save on the device, so this is kept only until the tab closes.",
     "privacyLink": "Export or delete your family data",
     "memberGone": "This person is no longer in your family list.",
-    "backToFamily": "Back to Family",
+    "backToFamily": "Back to Family Lens",
     "avoids": "avoids {list}",
     "today": "Today",
     "entriesTitle": "Added today",
@@ -1076,61 +1066,5 @@
     "sources": "Sources:",
     "tspAddedLabel": "added sugar",
     "tspLess": "under ½ tsp"
-  },
-  "judges": {
-    "title": "Judges’ requirements",
-    "lead": "Where each requirement lives in the app, and how far it has been tested. Statuses are kept honest: “fixture-tested” means checked against recorded data, not yet against the live service.",
-    "where": "Where",
-    "status": "Status",
-    "open": "Open it",
-    "st": {
-      "live": "Working (live data)",
-      "device": "Working, on this device",
-      "fixture": "Fixture-tested — not yet live",
-      "creds": "Needs credentials",
-      "db": "Needs a database update",
-      "review": "Pending native review",
-      "liveai": "AI tested live (Gemini)"
-    },
-    "items": {
-      "r1": {
-        "title": "1. Family Lens that really works",
-        "where": "Family tab → add members (adults and children) → open a product → “Who is this for?” → Add to today → green / amber / red day",
-        "href": "/family",
-        "status": [
-          "device"
-        ],
-        "note": "Profiles, per-member limits, daily log and dashboard are kept on this device only. Children never get adult values."
-      },
-      "r2": {
-        "title": "2. Bill → AI analysis → visual WhatsApp summary",
-        "where": "More → Bill summary for shops → finish a bill → Summarise this bill → Share as a picture → hand to customer → WhatsApp",
-        "href": "/retail",
-        "status": [
-          "liveai"
-        ],
-        "note": "Tested live with Gemini on 2026-12-06: every AI insight is checked against the bill’s facts (numbers, item names, which item is really highest) before it is shown; if the AI is unavailable or fails a check, a labelled standard summary is shown. The picture card and the WhatsApp hand-off work now. Private links: database live (checked 2026-12-06); making one needs the one-time person check (Turnstile) on the device. Simulated store, not a real POS."
-      },
-      "r3": {
-        "title": "3. Compare: why and where from, plus scan-to-scan",
-        "where": "Compare tab → alternatives → “Why this?” (source, counts, rank reason) · Compare tab → Product A / Product B",
-        "href": "/compare",
-        "status": [
-          "live"
-        ],
-        "note": "Uses Open Food Facts community data, labelled as such. Never names an overall winner; missing values say “can’t compare”."
-      },
-      "r4": {
-        "title": "4. Kannada voice assistant on WhatsApp",
-        "where": "WhatsApp: send a voice note → Sarvam speech-to-text → product lookup → Kannada text and voice reply",
-        "href": "/more",
-        "status": [
-          "fixture",
-          "creds",
-          "review"
-        ],
-        "note": "Built and tested on recorded fixtures (signature check, 24-hour window, rate limit, no audio stored). Goes live when the Meta WhatsApp and Sarvam keys are added. Kannada text pending native review."
-      }
-    }
   }
 }

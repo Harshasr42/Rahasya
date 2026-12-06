@@ -89,7 +89,7 @@ const TABS = [
   { href: "/compare", key: "tabs.compare", icon: IconCompare, match: ["/compare", "/choose"] },
   { href: "/family", key: "tabs.family", icon: IconUsers, match: ["/family"] },
   { href: "/saved", key: "tabs.saved", icon: IconBookmark, match: ["/saved"] },
-  { href: "/more", key: "tabs.more", icon: IconMore, match: ["/more", "/retail", "/journey", "/about"] },
+  { href: "/more", key: "tabs.more", icon: IconMore, match: ["/more", "/retail", "/about"] },
 ] as const;
 
 export function activeTab(pathname: string): string | null {
