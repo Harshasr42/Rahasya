@@ -92,7 +92,7 @@ export default function Journey() {
       </div>
 
       <p className="mt-10 text-[13px] font-bold uppercase tracking-[0.2em] text-accent-ink">Since Round 1</p>
-      <h1 className="mt-2 font-[family-name:var(--font-display)] text-5xl font-extrabold leading-[0.98] tracking-[-0.035em] sm:text-7xl">
+      <h1 className="mt-2 font-[family-name:var(--font-display)] text-5xl font-semibold leading-[0.98] tracking-[-0.035em] sm:text-7xl">
         You asked. <span className="text-gradient">We built it.</span>
       </h1>
 
@@ -121,7 +121,7 @@ export default function Journey() {
       {/* Under the hood */}
       <section className="mt-14">
         <p className="text-[13px] font-bold uppercase tracking-[0.16em] text-ink-3">Under the hood</p>
-        <h2 className="mt-1 font-[family-name:var(--font-display)] text-3xl font-extrabold tracking-[-0.02em] sm:text-4xl">AI reads. You confirm. Code calculates.</h2>
+        <h2 className="mt-1 font-[family-name:var(--font-display)] text-3xl font-semibold tracking-[-0.02em] sm:text-4xl">AI reads. You confirm. Code calculates.</h2>
         <div className="stagger mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
           {UNDER_THE_HOOD.map(([n, label, note]) => (
             <div key={label} className="rounded-[20px] border border-line bg-surface p-4">
@@ -145,7 +145,7 @@ export default function Journey() {
       <section className="mt-14 grid gap-6 lg:grid-cols-[1fr_1.4fr]">
         <div>
           <p className="text-[13px] font-bold uppercase tracking-[0.16em] text-ink-3">Team</p>
-          <h2 className="mt-1 font-[family-name:var(--font-display)] text-3xl font-extrabold tracking-[-0.02em]">Four roles, one product</h2>
+          <h2 className="mt-1 font-[family-name:var(--font-display)] text-3xl font-semibold tracking-[-0.02em]">Four roles, one product</h2>
           <ul className="stagger mt-4 space-y-2">
             {TEAM.map(([role, what]) => (
               <li key={role} className="flex items-start gap-3 rounded-2xl border border-line bg-surface p-3">
@@ -160,7 +160,7 @@ export default function Journey() {
         </div>
         <div>
           <p className="text-[13px] font-bold uppercase tracking-[0.16em] text-ink-3">Plan to finish</p>
-          <h2 className="mt-1 font-[family-name:var(--font-display)] text-3xl font-extrabold tracking-[-0.02em]">From prototype to shelf</h2>
+          <h2 className="mt-1 font-[family-name:var(--font-display)] text-3xl font-semibold tracking-[-0.02em]">From prototype to shelf</h2>
           <div className="stagger mt-4 grid gap-3 sm:grid-cols-3">
             {PLAN.map((p) => (
               <div key={p.when} className={`rounded-[20px] border bg-surface p-4 ${p.tone}`}>

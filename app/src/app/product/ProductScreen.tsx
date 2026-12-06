@@ -155,7 +155,7 @@ export function ProductScreen() {
   if (!scan)
     return (
       <Shell sample={sample}>
-        <h1 className="text-2xl font-extrabold">{t("product.emptyTitle")}</h1>
+        <h1 className="text-2xl font-semibold">{t("product.emptyTitle")}</h1>
         <p className="mt-1 text-ink-2">{t("product.emptyBody")}</p>
         <div className="mt-4 grid gap-2">
           <FindLinks />
@@ -179,7 +179,7 @@ export function ProductScreen() {
     <Shell sample={sample}>
       {/* Product + where the numbers come from */}
       <section className="rounded-2xl border border-line bg-surface p-4 shadow-[var(--shadow-soft)]">
-        <h1 className="break-words text-[1.75rem] font-extrabold leading-tight">{label}</h1>
+        <h1 className="break-words text-[2rem] font-semibold leading-tight">{label}</h1>
         {!recordName && userName && <StatusPill tone="accent" icon={<IconPencil size={13} />}>{t("product.addedByYou")}</StatusPill>}
         {!recordName && scan.product.barcode && <NameEditor barcode={scan.product.barcode} current={userName} onSaved={(ok) => setToast(t(ok ? "product.nameSaved" : "product.saveFailed"))} />}
         <p className="mt-0.5 text-ink-2">
@@ -304,7 +304,7 @@ export function ProductScreen() {
 
       {/* Essential amounts, in words, each traceable */}
       <section className="mt-5 rounded-2xl border border-line bg-surface px-4 py-2 shadow-[var(--shadow-soft)]" aria-labelledby="amounts-h">
-        <h2 id="amounts-h" className="pt-2 text-lg font-extrabold">{chips.length > 0 ? t("product.amountsTitle", { portion: portionLabel(portion) }) : t("product.noValuesTitle")}</h2>
+        <h2 id="amounts-h" className="pt-2 text-lg font-semibold">{chips.length > 0 ? t("product.amountsTitle", { portion: portionLabel(portion) }) : t("product.noValuesTitle")}</h2>
         <ul className="stagger">
           {essentials.map((r) => (
             <LensRowView key={r.nutrientId} row={r} portion={portion} servingQty={scan.product.servingQty} servingUnit={scan.product.servingUnit} />

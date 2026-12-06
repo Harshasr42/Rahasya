@@ -65,7 +65,7 @@ export function CommunityCompare({ scan, sample }: { scan: CurrentProduct; sampl
   return (
     <>
       <section className="mt-4" aria-labelledby="goal-h">
-        <h2 id="goal-h" className="text-lg font-extrabold">{t("choose.compareFor")}</h2>
+        <h2 id="goal-h" className="text-lg font-semibold">{t("choose.compareFor")}</h2>
         <div role="radiogroup" aria-labelledby="goal-h" className="mt-2 flex flex-wrap gap-2">
           {goals.map((g) => (
             <button
@@ -74,7 +74,7 @@ export function CommunityCompare({ scan, sample }: { scan: CurrentProduct; sampl
               role="radio"
               aria-checked={g === goal}
               onClick={() => update({ goal: g })}
-              className={`pressable min-h-11 rounded-full border border-line px-4 text-[15px] font-bold transition-colors duration-200 ${g === goal ? "bg-ink text-bg" : "bg-surface"}`}
+              className={`pressable min-h-11 rounded-full border border-line px-4 text-[15px] font-bold transition-colors duration-200 ${g === goal ? "border-primary bg-primary text-on-primary" : "bg-surface"}`}
             >
               {t(`choose.goal_${g}`)}
             </button>

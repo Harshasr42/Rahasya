@@ -15,12 +15,12 @@ export default function JudgesPage() {
     <>
       <Header sample={false} back={{ href: "/more", label: t("moreHub.title") }} />
       <Page>
-        <h1 className="text-[1.75rem] font-extrabold leading-tight">{t("judges.title")}</h1>
+        <h1 className="text-[2rem] font-semibold leading-tight">{t("judges.title")}</h1>
         <p className="mt-1 text-ink-2">{t("judges.lead")}</p>
         <ol className="mt-5 space-y-3">
           {items.map((it) => (
             <li key={it.title} className="rounded-2xl border border-line bg-surface p-4 shadow-[var(--shadow-soft)]">
-              <h2 className="text-lg font-extrabold">{it.title}</h2>
+              <h2 className="text-lg font-semibold">{it.title}</h2>
               <div className="mt-2 flex flex-wrap gap-1.5" aria-label={t("judges.status")}>
                 {it.status.map((s) => (
                   <StatusPill key={s} tone={TONE[s] ?? "accent"}>

@@ -77,7 +77,7 @@ export function MemberScreen() {
         <div className="flex items-center gap-3">
           <MemberAvatar m={m} size="lg" />
           <div className="min-w-0 flex-1">
-            <h1 className="break-words text-[1.75rem] font-extrabold leading-tight">{m.name}</h1>
+            <h1 className="break-words text-[2rem] font-semibold leading-tight">{m.name}</h1>
             <p className="text-[15px] text-ink-3">
               {t(`fam.age.${m.ageBand}`)}
               {m.diet !== "unspecified" && ` · ${t(`fam.diet.${m.diet}`)}`}
@@ -91,7 +91,7 @@ export function MemberScreen() {
 
         {/* Today: one result per nutrient */}
         <section aria-labelledby="today-h" className="mt-5 rounded-2xl border border-line bg-surface px-4 py-2 shadow-[var(--shadow-soft)]">
-          <h2 id="today-h" className="pt-2 text-lg font-extrabold">
+          <h2 id="today-h" className="pt-2 text-lg font-semibold">
             {t("fam.today")}
           </h2>
           <p className="text-[14px] text-ink-3">{t("fam.colourNote")}</p>
@@ -128,7 +128,7 @@ export function MemberScreen() {
         {/* Today's entries */}
         <section aria-labelledby="entries-h" className="mt-5">
           <div className="flex items-end justify-between gap-3">
-            <h2 id="entries-h" className="text-lg font-extrabold">
+            <h2 id="entries-h" className="text-lg font-semibold">
               {t("fam.entriesTitle")}
             </h2>
             <Link href="/barcode" className="pressable inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 font-bold text-primary hover:bg-primary-wash">
@@ -194,7 +194,7 @@ export function MemberScreen() {
 
         {/* 7 days */}
         <section aria-labelledby="week-h" className="mt-6 rounded-2xl border border-line bg-surface p-4 shadow-[var(--shadow-soft)]">
-          <h2 id="week-h" className="text-lg font-extrabold">
+          <h2 id="week-h" className="text-lg font-semibold">
             {t("fam.weekTitle")}
           </h2>
           {strip.length === 0 ? (
@@ -224,7 +224,7 @@ export function MemberScreen() {
                       <td key={c.day} className="text-center">
                         <span
                           title={`${c.day}: ${t(`fam.status.${c.status}`, { pct: "", n: "" })}`}
-                          className={`mx-auto grid size-7 place-items-center rounded-md text-[13px] font-extrabold text-white ${CELL[c.status]}`}
+                          className={`mx-auto grid size-7 place-items-center rounded-md text-[13px] font-extrabold text-on-primary ${CELL[c.status]}`}
                         >
                           {CELL_MARK[c.status] ?? ""}
                           <span className="sr-only">{`${c.day}: ${t(`fam.status.${c.status}`, { pct: "", n: "" })}`}</span>

@@ -59,7 +59,7 @@ export function BillInsights({ lines, sample, store }: { lines: Line[]; sample: 
   if (!facts.some((f) => f.kind === "item_amount")) return null;
   return (
     <section aria-labelledby="ins-h" className="mt-5 rounded-2xl border border-line bg-surface p-4 shadow-[var(--shadow-soft)]">
-      <h2 id="ins-h" className="text-lg font-extrabold">
+      <h2 id="ins-h" className="text-lg font-semibold">
         {t("bill.title")}
       </h2>
       <p className="text-[14px] text-ink-3">{t("bill.lead")}</p>

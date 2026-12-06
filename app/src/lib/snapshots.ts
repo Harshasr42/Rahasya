@@ -55,9 +55,11 @@ function idb(): Backend | null {
       o.onerror = () => rej(o.error);
       o.onsuccess = () => {
         const db = o.result;
-        const req = fn(db.transaction(STORE, mode).objectStore(STORE));
-        req.onsuccess = () => (db.close(), res(req.result));
-        req.onerror = () => (db.close(), rej(req.error));
+        const t = db.transaction(STORE, mode);
+        const req = fn(t.objectStore(STORE));
+        // Resolve on commit, not on request success: the copy must survive an immediate reload or going offline.
+        t.oncomplete = () => (db.close(), res(req.result));
+        t.onerror = t.onabort = () => (db.close(), rej(t.error ?? req.error));
       };
     });
   return {

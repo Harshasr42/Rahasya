@@ -166,11 +166,11 @@ export function BarcodeScreen() {
     <>
       <Header sample={sample} back={{ href: "/", label: t("tabs.scan") }} />
       <Page>
-        <h1 className="text-[1.75rem] font-extrabold leading-tight">{t("barcode.title")}</h1>
+        <h1 className="text-[2rem] font-semibold leading-tight">{t("barcode.title")}</h1>
         <p className="mt-1 text-ink-2">{t("barcode.lead")}</p>
 
         {/* Camera */}
-        <div className="relative mt-4 grid aspect-[4/3] w-full place-items-center overflow-hidden rounded-2xl bg-ink text-bg">
+        <div className="relative mt-4 grid aspect-[4/3] w-full place-items-center overflow-hidden rounded-2xl bg-black text-white">
           <video ref={video} playsInline muted className={`absolute inset-0 size-full object-cover ${camOn ? "" : "hidden"}`} aria-label={t("barcode.cameraLabel")} />
           {camOn && (
             <>
@@ -187,9 +187,9 @@ export function BarcodeScreen() {
                 <IconBarcode size={32} />
               </span>
               {sample ? (
-                <p className="text-[15px] text-bg/90">{t("barcode.sampleHint", { code: SAMPLE_BARCODE })}</p>
+                <p className="text-[15px] text-white/90">{t("barcode.sampleHint", { code: SAMPLE_BARCODE })}</p>
               ) : camMessage ? (
-                <p className="max-w-[36ch] text-[15px] text-bg/90">{t(camMessage)}</p>
+                <p className="max-w-[36ch] text-[15px] text-white/90">{t(camMessage)}</p>
               ) : (
                 <Button onClick={startCamera} disabled={cam.k === "starting" || looking}>
                   <IconCamera size={20} /> {t(cam.k === "starting" ? "barcode.starting" : "barcode.startCamera")}
@@ -288,7 +288,7 @@ export function BarcodeScreen() {
 
           {phase.k === "variants" && (
             <section>
-              <h2 className="text-lg font-extrabold">{t("search.pickVariant")}</h2>
+              <h2 className="text-lg font-semibold">{t("search.pickVariant")}</h2>
               <ul className="mt-2 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
                 {phase.products.map((p) => (
                   <li key={p.id}>
@@ -329,7 +329,7 @@ function Recovery({ code, storeInternal, onRetype }: { code: string; storeIntern
   return (
     <section aria-labelledby="rec-h" className="rise overflow-hidden rounded-2xl border border-line bg-surface shadow-[var(--shadow-soft)]">
       <div className="p-4 pb-2">
-        <h2 id="rec-h" className="text-lg font-extrabold leading-snug">
+        <h2 id="rec-h" className="text-lg font-semibold leading-snug">
           {t("recovery.title")}
         </h2>
         <p className="mt-1 break-words text-[15px] text-ink-2">{t(storeInternal ? "recovery.storeCode" : "recovery.body", { code })}</p>

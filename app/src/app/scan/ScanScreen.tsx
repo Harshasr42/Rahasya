@@ -254,7 +254,7 @@ export function ScanScreen() {
     <>
       <Header sample={isSample} back={{ href: "/", label: t("tabs.scan") }} />
       <Page className={phase.k === "rows" ? "pb-[calc(var(--nav-h)+6rem)]" : ""}>
-        <h1 className="text-[1.75rem] font-extrabold leading-tight">{t("scan.title")}</h1>
+        <h1 className="text-[2rem] font-semibold leading-tight">{t("scan.title")}</h1>
         {linkedBarcode && <p className="mt-1 break-words text-[15px] text-ink-2">{t("scan.forBarcode", { code: linkedBarcode })}</p>}
 
         {(liveUnavailable || turnstileError) && phase.k !== "manual" && phase.k !== "rows" && (
@@ -296,7 +296,7 @@ export function ScanScreen() {
               type="button"
               disabled={!fixture && (!signedIn || !token)}
               onClick={() => (fixture ? loadFixture() : fileInput.current?.click())}
-              className="pressable group relative grid aspect-[4/3] w-full place-items-center overflow-hidden rounded-2xl border border-line bg-ink text-bg disabled:cursor-not-allowed disabled:opacity-60"
+              className="pressable group relative grid aspect-[4/3] w-full place-items-center overflow-hidden rounded-2xl border border-line bg-black text-white disabled:cursor-not-allowed disabled:opacity-60"
             >
               <Viewfinder />
               <span className="relative z-10 flex flex-col items-center gap-3 px-6 text-center">
@@ -304,7 +304,7 @@ export function ScanScreen() {
                   <IconCamera size={36} />
                 </span>
                 <span className="text-xl font-extrabold">{phase.k === "retake" ? t("scan.retake") : phase.k === "failed" ? t("scan.retry") : t("scan.camera")}</span>
-                <span className="text-[15px] text-bg/80">{!fixture && (!signedIn || !token) && !turnstileError && !liveUnavailable ? t("scan.gettingReady") : t("scan.overlay")}</span>
+                <span className="text-[15px] text-white/80">{!fixture && (!signedIn || !token) && !turnstileError && !liveUnavailable ? t("scan.gettingReady") : t("scan.overlay")}</span>
               </span>
             </button>
             <div className="grid gap-2 sm:grid-cols-2">
@@ -325,7 +325,7 @@ export function ScanScreen() {
 
         {(phase.k === "checking" || phase.k === "extracting") && (
           <section className="mt-4 space-y-4" aria-live="polite">
-            <div className="relative grid aspect-[4/3] w-full place-items-center overflow-hidden rounded-2xl bg-ink text-bg">
+            <div className="relative grid aspect-[4/3] w-full place-items-center overflow-hidden rounded-2xl bg-black text-white">
               <Viewfinder />
               <div className="beam" />
               <p className="relative z-10 text-xl font-extrabold">{t("scan.reading")}</p>
@@ -364,7 +364,7 @@ export function ScanScreen() {
             )}
             <div className="rise overflow-hidden rounded-xl border border-line bg-surface">
               <div className="border-b border-line px-4 pb-2 pt-3">
-                <h2 className="text-xl font-extrabold">{t("scan.panelTitle")}</h2>
+                <h2 className="text-xl font-semibold">{t("scan.panelTitle")}</h2>
                 <p className="text-[15px] text-ink-2">
                   {[review.product.brand, review.product.name, review.product.variant].filter(Boolean).join(" · ") || t("scan.productNotOnPhoto")}
                 </p>

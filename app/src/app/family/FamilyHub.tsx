@@ -2,6 +2,7 @@
 // Family tab: everyone in the family, today, at a glance. One result per person (their status words), one action
 // (open the person), details inside. Colours mean progress against each person's OWN reference — never food quality.
 import Link from "next/link";
+import { PhotoBanner } from "@/components/PhotoBanner";
 import { useMemo, useState } from "react";
 import { Button, EmptyState, Header, Page, StatusPill } from "@/components/ui";
 import { MemberAvatar, MemberSheet } from "@/components/FamilyParts";
@@ -34,8 +35,9 @@ export function FamilyHub() {
     <>
       <Header sample={false} />
       <Page>
+        <PhotoBanner src="/photos/family-thali.jpg" />
         <div className="flex items-end justify-between gap-3">
-          <h1 className="text-[1.75rem] font-extrabold leading-tight">{t("fam.title")}</h1>
+          <h1 className="text-[2rem] font-semibold leading-tight">{t("fam.title")}</h1>
           {members.length > 0 && (
             <Button variant="secondary" onClick={() => setAdding(true)} className="shrink-0">
               <IconPlus size={18} /> {t("fam.add")}

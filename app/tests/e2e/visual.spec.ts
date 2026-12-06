@@ -26,6 +26,10 @@ async function audit(page: import("@playwright/test").Page, name: string, projec
   await page.waitForLoadState("load");
   await page.waitForTimeout(400);
   await expectNoOverflow(page);
+  // Full-page shots: load lazy photos and let the one-time entrance finish first.
+  await page.evaluate(() => document.querySelectorAll("img[loading=lazy]").forEach((i) => ((i as HTMLImageElement).loading = "eager")));
+  await page.waitForFunction(() => [...document.images].every((i) => i.complete));
+  await page.waitForTimeout(1200);
   await page.screenshot({ path: path.join(OUT, project, `${name}.png`), fullPage: true });
   const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
   const serious = axe.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
@@ -57,6 +61,7 @@ test.describe("@visual S6 baseline", () => {
   });
 
   test("family dashboard, member day, who-is-this-for", async ({ page }, info) => {
+    test.setTimeout(90_000); // four full audits (screenshots wait for photos) in one test
     await page.goto("/family");
     await page.getByRole("button", { name: "Add a family member" }).click();
     const sheet = page.getByRole("dialog");
@@ -64,6 +69,9 @@ test.describe("@visual S6 baseline", () => {
     await sheet.getByLabel("Name or nickname").fill("Asha");
     await sheet.getByLabel("This is me").check();
     await sheet.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByRole("link", { name: /Asha/ })).toBeVisible();
+    await page.reload(); // proves the member is committed to IndexedDB, not only in memory
+    await expect(page.getByRole("link", { name: /Asha/ })).toBeVisible();
     await openSampleBoost(page);
     await page.locator("#who").scrollIntoViewIfNeeded();
     await audit(page, "scan-who-is-this-for", info.project.name);

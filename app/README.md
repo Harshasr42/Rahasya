@@ -51,6 +51,8 @@ npx playwright test --grep @demo   # the 9-step judges' demo, end to end
 | Cloudflare Turnstile | Bot protection | Cloudflare terms |
 | Vercel | Hosting | Vercel terms |
 | Vitest, fast-check | Unit, golden and property tests | MIT |
+| Food photographs (Zoshua Colah, Anju Ravindranath, fuseviews, Pratiksha Mohanty via Unsplash) | Decorative photos on Home and section pages | Unsplash License |
+| Fraunces, Atkinson Hyperlegible Next (Google Fonts via `next/font`) | Display and body type | SIL Open Font License |
 | **Claude Code (Anthropic)** | AI coding assistant used by the team to write code and tests during the event | Anthropic terms |
 
 Data: nutrient values come only from real package photos (user-confirmed) or from the team's two independent

@@ -1,6 +1,6 @@
 # RAHASYA — final report (submission, 2026-12-06)
 
-Branch `final-build`. Not deployed, not merged, migrations 0002–0004 not applied to Supabase (each needs approval).
+Branch `final-build`. Not deployed, not merged. Migrations 0002 → 0003 → 0004 applied to Supabase by the owner on 2026-12-06.
 This report does **not** claim zero defects. Numbers are from the last full gate (see TRACEABILITY.md).
 
 ## 1. Working live
@@ -32,13 +32,14 @@ Working on the device (no server involved):
 - WhatsApp Kannada voice assistant: webhook signature, 24-hour window, per-number rate limit, Sarvam STT/TTS,
   intents, no audio stored — **"Fixture-tested — not yet live"**.
 - Share links: token/hash logic and routes (S4 tests with mocked Supabase); migration 0004 PGlite dry run 16/16.
+  Live database (2026-12-06): table present; insert, revoke, personal-key refusal, >30-day refusal and anon-read denial
+  all checked with the server key. The full click-through needs the Turnstile person check, which automation can't
+  pass — not yet tested end to end in a browser.
 - The @demo journey: DEMO-01 (live screens, recorded fixtures behind /api) and DEMO-02 (every /api blocked) at
   360 / 412 / 1366 px.
 
 ## 3. Waiting on credentials
 - Sarvam API key; Meta WhatsApp test number, token, app secret and verify token.
-- Approval to apply migrations 0002 → 0003 → 0004 (saved list on server, discovery tables, share links). Until
-  0004 is applied, private links show "needs a database update".
 - Vercel production deploy (then add the Turnstile hostname, set the production OFF base URL); merge to `main`.
 
 ## 4. Waiting on real-device tests
@@ -63,3 +64,5 @@ Working on the device (no server involved):
 - One visual E2E (family dashboard) timed out once under 4 parallel workers and passed when re-run alone.
 - Offline: only pages and files the service worker has cached open without a network; lookups need the network.
 - Retail dashboard counts and the bill live in this tab only.
+- Private links need an anonymous session, which needs the Turnstile check; today that check is shown only on the
+  label-photo screen, so a shop that never photographs a label sees "do the one-time person check first".

@@ -50,7 +50,7 @@ export function WhoIsThisFor({
   if (!fam.ready) return null;
   return (
     <section id="who" aria-labelledby="who-h" className="mt-5 scroll-mt-20 rounded-2xl border border-line bg-surface p-4 shadow-[var(--shadow-soft)]">
-      <h2 id="who-h" className="text-lg font-extrabold">
+      <h2 id="who-h" className="text-lg font-semibold">
         {t("who.title")}
       </h2>
       {members.length === 0 ? (

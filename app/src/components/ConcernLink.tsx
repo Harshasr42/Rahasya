@@ -10,7 +10,7 @@ export function ConcernLink({ onOpenPanel }: { onOpenPanel?: () => void }) {
     <section aria-label={t("rahasya.reportConcern")} className="mt-8 rounded-2xl border border-line bg-surface p-4">
       <div className="flex items-center gap-2">
         <IconFlag size={20} />
-        <h2 className="text-lg font-extrabold">{t("rahasya.title")}</h2>
+        <h2 className="text-lg font-semibold">{t("rahasya.title")}</h2>
       </div>
       <p className="mt-1 text-[15px] text-ink-2">{t("rahasya.disclaimer")}</p>
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">

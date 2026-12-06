@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { PhotoBanner } from "@/components/PhotoBanner";
 import { useState } from "react";
 import { RecentList } from "@/components/RecentList";
 import { Button, EmptyState, Header, Page, Toast } from "@/components/ui";
@@ -18,10 +19,11 @@ export default function SavedPage() {
     <>
       <Header sample={false} />
       <Page>
-        <h1 className="text-[1.75rem] font-extrabold leading-tight">{t("savedHub.title")}</h1>
+        <PhotoBanner src="/photos/saved-spoons.jpg" />
+        <h1 className="text-[2rem] font-semibold leading-tight">{t("savedHub.title")}</h1>
         <p className="mt-1 text-ink-2">{t("savedHub.lead")}</p>
         <section aria-labelledby="saved-h" className="mt-5">
-          <h2 id="saved-h" className="text-lg font-extrabold">
+          <h2 id="saved-h" className="text-lg font-semibold">
             {t("savedHub.starred")}
           </h2>
           <RecentList
@@ -47,14 +49,14 @@ export default function SavedPage() {
           )}
         </section>
         <section aria-labelledby="history-h" className="mt-8">
-          <h2 id="history-h" className="text-lg font-extrabold">
+          <h2 id="history-h" className="text-lg font-semibold">
             {t("savedHub.history")}
           </h2>
           <RecentList />
         </section>
         {links.length > 0 && (
           <section aria-labelledby="links-h" className="mt-8">
-            <h2 id="links-h" className="text-lg font-extrabold">
+            <h2 id="links-h" className="text-lg font-semibold">
               {t("savedHub.links")}
             </h2>
             <ul className="mt-2 divide-y divide-line rounded-2xl border border-line bg-surface">

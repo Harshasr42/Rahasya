@@ -40,9 +40,11 @@ function idbBackend(): Backend | null {
     const db = await open();
     try {
       return await new Promise<T>((res, rej) => {
-        const req = fn(db.transaction(STORE, mode).objectStore(STORE));
-        req.onsuccess = () => res(req.result);
-        req.onerror = () => rej(req.error);
+        const t = db.transaction(STORE, mode);
+        const req = fn(t.objectStore(STORE));
+        // Resolve only once the transaction has committed, so a write is durable even if the page unloads next.
+        t.oncomplete = () => res(req.result);
+        t.onerror = t.onabort = () => rej(t.error ?? req.error);
       });
     } finally {
       db.close();

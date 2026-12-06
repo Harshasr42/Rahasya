@@ -167,7 +167,7 @@ export function RetailScreen() {
           </Link>
           <span className="rounded-full border border-line bg-primary px-3 py-1 text-[13px] font-extrabold">{t("retail.badge")}</span>
         </div>
-        <p role="note" className="border-t border-line bg-ink px-4 py-1.5 text-center text-[13px] font-bold text-bg">
+        <p role="note" className="border-t border-line bg-accent-wash px-4 py-1.5 text-center text-[13px] font-bold text-accent-ink">
           {t("retail.disclosure")}
           {sample && ` · ${t("app.sampleBadge")}`}
         </p>
@@ -208,7 +208,7 @@ export function RetailScreen() {
 
         {step === "bill" && (
           <section className="mt-5">
-            <h1 className="text-3xl font-extrabold">{t("retail.billTitle")}</h1>
+            <h1 className="text-3xl font-semibold">{t("retail.billTitle")}</h1>
             <form
               className="mt-3 flex gap-2"
               onSubmit={(e) => {
@@ -315,10 +315,10 @@ export function RetailScreen() {
                 </button>
               </p>
             )}
-            <div className="mt-3 flex items-center justify-between rounded-2xl border border-line bg-ink px-4 py-3 text-bg">
+            <div className="mt-3 flex items-center justify-between rounded-2xl border border-primary/40 bg-primary-wash px-4 py-3 text-ink">
               <span className="font-bold">
                 {t("retail.total")}
-                {total.partial && <span className="ml-1 text-[12px] font-normal text-bg/80">({t("retail.partial", { n: total.unpriced })})</span>}
+                {total.partial && <span className="ml-1 text-[12px] font-normal text-ink-2">({t("retail.partial", { n: total.unpriced })})</span>}
               </span>
               <span className="num text-2xl font-extrabold">{rupees(total.paise)}</span>
             </div>
@@ -331,7 +331,7 @@ export function RetailScreen() {
 
         {step !== "bill" && (
           <section className="mt-5">
-            <h1 className="text-3xl font-extrabold">{t("retail.summaryTitle")}</h1>
+            <h1 className="text-3xl font-semibold">{t("retail.summaryTitle")}</h1>
             <p className="mt-1 text-lg">
               {t("retail.summaryCounts", { total: summary.total, ok: summary.withNutrition, check: summary.needsChecking })}
             </p>
@@ -449,7 +449,7 @@ function Consent({ lines, onOpened, onCancel, opened, onNewBill }: { lines: Line
   return (
     <section className="rise mt-6 rounded-[24px] border border-line bg-surface p-4" aria-labelledby="consent-h">
       <p className="text-[12px] font-extrabold uppercase tracking-[0.08em] text-accent-ink">{t("retail.customerReads")}</p>
-      <h2 id="consent-h" className="text-2xl font-extrabold">
+      <h2 id="consent-h" className="text-2xl font-semibold">
         {t("retail.consentTitle")}
       </h2>
       <p className="mt-1 text-[15px]">{t("retail.consentExplain")}</p>

@@ -25,10 +25,10 @@ export function PrivacyScreen() {
     <>
       <Header sample={false} back={{ href: "/more", label: t("tabs.more") }} />
       <Page>
-        <h1 className="text-[1.75rem] font-extrabold leading-tight">{t("privacy.title")}</h1>
+        <h1 className="text-[2rem] font-semibold leading-tight">{t("privacy.title")}</h1>
         <p className="mt-1 text-ink-2">{t("privacy.lead")}</p>
         <Card as="section" className="mt-5">
-          <h2 className="text-lg font-extrabold">{t("privacy.onDevice")}</h2>
+          <h2 className="text-lg font-semibold">{t("privacy.onDevice")}</h2>
           <p className="mt-1 text-[15px] text-ink-2">{t("privacy.counts", { members, entries })}</p>
           <ul className="mt-2 list-disc space-y-1 pl-5 text-[15px] text-ink-2">
             {tList("privacy.rules").map((x) => (

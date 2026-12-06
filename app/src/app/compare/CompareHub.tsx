@@ -3,6 +3,7 @@
 // slot is filled from the current product, a barcode scan or a search; results come from compareTwo (same basis only,
 // one sentence per nutrient, missing → can't compare, no overall winner).
 import Link from "next/link";
+import { PhotoBanner } from "@/components/PhotoBanner";
 import { useRouter } from "next/navigation";
 import { useApp, type CurrentProduct } from "@/components/AppState";
 import { Alert, Button, EmptyState, Header, Page, StatusPill } from "@/components/ui";
@@ -39,19 +40,20 @@ export function CompareHub() {
     <>
       <Header sample={sample} />
       <Page>
-        <h1 className="text-[1.75rem] font-extrabold leading-tight">{t("compareHub.title")}</h1>
+        <PhotoBanner src="/photos/compare-jars.jpg" />
+        <h1 className="text-[2rem] font-semibold leading-tight">{t("compareHub.title")}</h1>
         <p className="mt-1 text-ink-2">{t("compareHub.lead")}</p>
 
         {/* 1. Alternatives for the current product */}
         <div className="mt-5">
           {scan && can ? (
             <Link href="/choose" className="pressable flex min-h-20 items-center gap-4 rounded-2xl bg-primary px-5 py-4 shadow-[var(--shadow-lift)] hover:bg-primary-ink">
-              <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-white/15">
+              <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-on-primary/10">
                 <IconCompare size={26} />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block break-words text-lg font-extrabold">{t("compareHub.alternativesFor", { name: nameOf(scan) })}</span>
-                <span className="block text-[15px] text-white/90">{t("compareHub.alternativesNote")}</span>
+                <span className="block text-[15px] text-on-primary/80">{t("compareHub.alternativesNote")}</span>
               </span>
               <IconChevron size={20} className="shrink-0" />
             </Link>
@@ -71,7 +73,7 @@ export function CompareHub() {
 
         {/* 2. Compare two products */}
         <section aria-labelledby="ab-h" className="mt-8">
-          <h2 id="ab-h" className="text-lg font-extrabold">
+          <h2 id="ab-h" className="text-lg font-semibold">
             {t("ab.title")}
           </h2>
           <p className="text-[14px] text-ink-3">{t("ab.lead")}</p>

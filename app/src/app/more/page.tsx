@@ -1,5 +1,6 @@
 "use client";
 import { Header, NavRow, Page } from "@/components/ui";
+import { PhotoBanner } from "@/components/PhotoBanner";
 import { IconBasket, IconCheck, IconFlag, IconInfo, IconStar, IconClock } from "@/components/icons";
 import { t } from "@/lib/i18n";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
@@ -19,7 +20,8 @@ export default function MorePage() {
     <>
       <Header sample={false} />
       <Page>
-        <h1 className="text-[1.75rem] font-extrabold leading-tight">{t("moreHub.title")}</h1>
+        <PhotoBanner src="/photos/retail-kirana.jpg" />
+        <h1 className="text-[2rem] font-semibold leading-tight">{t("moreHub.title")}</h1>
         <div className="mt-5 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface shadow-[var(--shadow-soft)]">
           <NavRow href="/more/judges" icon={<IconCheck size={22} />} title={t("moreHub.judges")} note={t("moreHub.judgesNote")} />
           <NavRow href="/retail" icon={<IconBasket size={22} />} title={t("moreHub.retail")} note={t("moreHub.retailNote")} />
@@ -32,7 +34,7 @@ export default function MorePage() {
         </div>
 
         <section aria-labelledby="samples-h" className="mt-8">
-          <h2 id="samples-h" className="text-lg font-extrabold">
+          <h2 id="samples-h" className="text-lg font-semibold">
             {t("home.fixtures")}
           </h2>
           <p className="text-[14px] text-ink-3">{t("home.fixturesNote")}</p>

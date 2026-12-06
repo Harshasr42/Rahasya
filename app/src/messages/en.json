@@ -59,23 +59,28 @@
     "what": {
       "scan": [
         "Scan",
-        "Read a packet for your portion — sugar in teaspoons, allergens, ingredients."
+        "Your portion, sugar in teaspoons, allergens in plain words.",
+        "Scan a packet"
       ],
       "compare": [
         "Compare",
-        "Better-fit alternatives with “Why this?”, or two products side by side."
+        "Better-fit choices, and why each one is there.",
+        "Compare"
       ],
       "family": [
         "Family",
-        "Each person’s day against their own limits, on this device."
+        "Each person’s day against their own limits.",
+        "Open Family"
       ],
       "saved": [
         "Saved",
-        "Products you keep open even without internet."
+        "Products you keep, open even offline.",
+        "Open Saved"
       ],
       "act": [
-        "Retail & Connect",
-        "A shop bill summary for the customer, and help reporting a concern to FSSAI."
+        "Shop & report",
+        "A bill summary for the customer, and help writing to FSSAI.",
+        "Open"
       ]
     }
   },
@@ -668,7 +673,8 @@
         "Values you type by hand when you are not signed in.",
         "Label photos are sent only to read the values, and are not kept."
       ]
-    }
+    },
+    "photos": "Photographs: Zoshua Colah, Anju Ravindranath, fuseviews and Pratiksha Mohanty on Unsplash (Unsplash License)."
   },
   "fam": {
     "title": "Family",
@@ -894,10 +900,10 @@
     "linkCopy": "Copy link",
     "linkFail": {
       "not_enabled": "Private links aren't switched on yet (needs a database update).",
-      "sign_in": "Private links need you to be signed in first.",
+      "sign_in": "Do the one-time person check first: photograph any label (Scan → Photograph the label), then make the link.",
       "failed": "Couldn't make a link. Try again."
     },
-    "linkNote": "Private links need a database update before they work."
+    "linkNote": "Private links need a one-time check that you’re a person — it happens when you first photograph a label on this device."
   },
   "card": {
     "subtitle": "{store} · bill nutrition summary",
@@ -999,10 +1005,9 @@
         "where": "More → Bill summary for shops → finish a bill → Summarise this bill → Share as a picture → hand to customer → WhatsApp",
         "href": "/retail",
         "status": [
-          "liveai",
-          "db"
+          "liveai"
         ],
-        "note": "Tested live with Gemini on 2026-12-06: every AI insight is checked against the bill’s facts (numbers, item names, which item is really highest) before it is shown; if the AI is unavailable or fails a check, a labelled standard summary is shown. The picture card and the WhatsApp hand-off work now. Private links need a database update. Simulated store, not a real POS."
+        "note": "Tested live with Gemini on 2026-12-06: every AI insight is checked against the bill’s facts (numbers, item names, which item is really highest) before it is shown; if the AI is unavailable or fails a check, a labelled standard summary is shown. The picture card and the WhatsApp hand-off work now. Private links: database live (checked 2026-12-06); making one needs the one-time person check (Turnstile) on the device. Simulated store, not a real POS."
       },
       "r3": {
         "title": "3. Compare: why and where from, plus scan-to-scan",

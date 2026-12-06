@@ -138,7 +138,7 @@ export function ChooseScreen() {
       <>
         <Header sample={sample} step={3} />
         <main className="page-in mx-auto w-full max-w-xl px-4 pb-[calc(var(--nav-h)+2rem)] pt-5">
-          <h1 className="text-3xl font-extrabold sm:text-4xl">{t("choose.title")}</h1>
+          <h1 className="text-3xl font-semibold sm:text-4xl">{t("choose.title")}</h1>
           <CommunityCompare scan={scan} sample={sample} />
         </main>
       </>
@@ -151,7 +151,7 @@ export function ChooseScreen() {
     <>
       <Header sample={sample} step={3} />
       <main className="page-in mx-auto w-full max-w-xl px-4 pb-[calc(var(--nav-h)+2rem)] pt-5">
-        <h1 className="text-3xl font-extrabold sm:text-4xl">{t("choose.title")}</h1>
+        <h1 className="text-3xl font-semibold sm:text-4xl">{t("choose.title")}</h1>
         {error && (
           <div className="mt-4">
             <Alert>{t("app.errorGeneric")}</Alert>
@@ -198,7 +198,7 @@ export function ChooseScreen() {
         {best && <VersusCard key={`${best.product.id}-${data.goal}`} best={best} portionText={portionText} scanLabel={[scan.product.brand, scan.product.name].filter(Boolean).join(" ") || t("choose.original")} onSave={() => save(best)} />}
 
         <section className="mt-8">
-          <h2 className="flex items-center gap-2 text-xl font-extrabold">
+          <h2 className="flex items-center gap-2 text-xl font-semibold">
             <IconBasket size={22} />
             {t("list.title")}
           </h2>

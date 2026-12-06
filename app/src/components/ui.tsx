@@ -101,8 +101,8 @@ export function BottomNav() {
   const pathname = usePathname() ?? "/";
   const active = activeTab(pathname);
   return (
-    <nav aria-label={t("tabs.label")} className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 pb-[var(--inset-b)] backdrop-blur-md">
-      <ul className="mx-auto grid max-w-xl grid-cols-5 lg:max-w-3xl">
+    <nav aria-label={t("tabs.label")} className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(var(--inset-b)+0.625rem)]">
+      <ul className="pointer-events-auto mx-auto grid max-w-md grid-cols-5 gap-1 rounded-full border border-line-strong/70 bg-surface/85 p-1.5 shadow-[var(--shadow-lift)] backdrop-blur-xl">
         {TABS.map(({ href, key, icon: Icon }) => {
           const on = active === href;
           return (
@@ -110,9 +110,9 @@ export function BottomNav() {
               <Link
                 href={href}
                 aria-current={on ? "page" : undefined}
-                className={`pressable flex min-h-[4.25rem] flex-col items-center justify-center gap-1 text-[12px] font-bold ${on ? "text-primary" : "text-ink-3 hover:text-ink"}`}
+                className={`pressable flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-full text-[12px] font-bold transition-colors duration-200 ${on ? "bg-primary text-on-primary" : "text-ink-3 hover:text-ink"}`}
               >
-                <span className={`grid h-7 w-12 place-items-center rounded-full transition-colors duration-200 ${on ? "bg-primary-wash" : ""}`}>
+                <span className="grid h-6 place-items-center">
                   <Icon size={21} />
                 </span>
                 {t(key)}
@@ -250,7 +250,7 @@ const BTN: Record<ButtonVariant, string> = {
   ink: "bg-ink text-bg hover:bg-ink-2 disabled:bg-line disabled:text-ink-3",
   secondary: "border border-line-strong bg-surface text-ink hover:bg-muted disabled:text-ink-3",
   ghost: "text-primary hover:bg-primary-wash",
-  danger: "border border-danger/30 bg-danger-wash text-danger hover:bg-danger hover:text-white",
+  danger: "border border-danger/30 bg-danger-wash text-danger hover:bg-danger hover:text-bg",
 };
 export function Button({ children, variant = "primary", className = "", ...rest }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant }) {
   return (
@@ -438,7 +438,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   // Portalled to <body>: inside the page's stacking context the bottom navigation would cover the sheet's buttons.
   return createPortal(
     <div
-      className={`fixed inset-0 z-50 flex items-end justify-center bg-ink/40 transition-opacity duration-300 [@starting-style]:opacity-0 ${closing ? "opacity-0" : ""}`}
+      className={`fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-[2px] transition-opacity duration-300 [@starting-style]:opacity-0 ${closing ? "opacity-0" : ""}`}
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -451,7 +451,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
         <div className="cursor-grab touch-none pb-1 pt-1 active:cursor-grabbing" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
           <div className="mx-auto mb-2 h-1.5 w-11 rounded-full bg-line-strong" aria-hidden="true" />
           <div className="mb-3 flex items-center justify-between gap-3">
-            <h2 className="text-xl font-extrabold">{title}</h2>
+            <h2 className="text-xl font-semibold">{title}</h2>
             <button type="button" onClick={close} className="pressable grid size-11 place-items-center rounded-full bg-muted" aria-label={t("profiles.close")}>
               <IconClose size={18} />
             </button>
@@ -492,7 +492,7 @@ export function ConfirmDialog({
         aria-labelledby={titleId}
         className="w-full max-w-sm rounded-2xl bg-surface p-5 shadow-[var(--shadow-lift)] transition-transform duration-200 [@starting-style]:scale-95"
       >
-        <h2 id={titleId} className="text-xl font-extrabold">
+        <h2 id={titleId} className="text-xl font-semibold">
           {title}
         </h2>
         {body && <p className="mt-2 text-ink-2">{body}</p>}
