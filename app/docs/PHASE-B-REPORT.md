@@ -13,8 +13,11 @@
   - trade-offs and reliability.
 - E2E CP-01 opens the panel and checks its contents at 360 / 412 / 1366 px.
 
-## Not done yet (moved to the end by the user's priority order)
-- Two-product A/B compare at `/compare`; `compareTwo.ts`.
+- **Two-product A/B compare** on the Compare tab. Slots A and B are filled from the current product, a scan or a search, with replace and remove.
+  - `src/nutrition/compareTwo.ts`: same basis only; one engine-formatted row and sentence per nutrient; "can't compare" when a value is missing on either side; a different-category notice; a sanity flag; allergen differences only when both sources declare them; **no overall winner**.
+  - Tests: 7 unit tests; E2E AB-01.
+
+## Not done yet (first in the next chat)
 - Saved products in IndexedDB with offline reopen; PWA.
 - Label intelligence: 4-state allergen and diet alerts, ingredient decoder, teaspoons, claim checks.
 - Prefetching, and an honest staged loading line for compare.
