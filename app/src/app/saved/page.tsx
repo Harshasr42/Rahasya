@@ -1,13 +1,17 @@
 "use client";
 import Link from "next/link";
+import { useState } from "react";
 import { RecentList } from "@/components/RecentList";
-import { EmptyState, Header, Page } from "@/components/ui";
+import { Button, EmptyState, Header, Page, Toast } from "@/components/ui";
 import { IconBookmark } from "@/components/icons";
 import { t } from "@/lib/i18n";
+import { clearSaved, useRecents } from "@/lib/recents";
 
-// Saved tab: products you starred, then everything you checked recently. Both live on this device only.
-// (Phase B moves these to full IndexedDB snapshots that open offline.)
+// Saved tab: products you starred (full snapshots in IndexedDB, so they open offline), then everything you checked
+// recently (identifiers only). Both live on this device only.
 export default function SavedPage() {
+  const anySaved = useRecents().some((r) => r.saved);
+  const [toast, setToast] = useState<string | null>(null);
   return (
     <>
       <Header sample={false} />
@@ -26,6 +30,19 @@ export default function SavedPage() {
               </div>
             }
           />
+          {anySaved && (
+            <div className="mt-3">
+              <Button
+                variant="secondary"
+                onClick={async () => {
+                  if (!window.confirm(t("savedHub.clearConfirm"))) return;
+                  setToast(t((await clearSaved()) ? "savedHub.cleared" : "product.saveFailed"));
+                }}
+              >
+                {t("savedHub.clearAll")}
+              </Button>
+            </div>
+          )}
         </section>
         <section aria-labelledby="history-h" className="mt-8">
           <h2 id="history-h" className="text-lg font-extrabold">
@@ -40,6 +57,7 @@ export default function SavedPage() {
           </Link>
         </p>
       </Page>
+      <Toast message={toast} onDone={() => setToast(null)} />
     </>
   );
 }

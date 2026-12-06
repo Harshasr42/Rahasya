@@ -403,7 +403,12 @@
     "saveName": "Save",
     "namePlaceholder": "e.g. Dairy Milk 50 g",
     "nameNote": "Kept on this device only and always marked “added by you”. It never changes the source record.",
-    "nameSaved": "Name saved on this device"
+    "nameSaved": "Name saved on this device",
+    "savedCopy": "Saved copy from {date} — opens without internet.",
+    "savedCopyStale": "Saved copy from {date}. The data may be out of date; open it online to refresh.",
+    "refresh": "Check for newer data",
+    "savedOffline": "Saved — it opens offline too.",
+    "savedNoOffline": "Saved, but this device couldn't keep an offline copy."
   },
   "barcode": {
     "title": "Scan barcode",
@@ -563,7 +568,10 @@
     "emptyTitle": "Nothing starred yet",
     "emptyBody": "Open a product and tap “Save” to keep it here.",
     "device": "Kept on this device only.",
-    "privacyLink": "What stays on your device"
+    "privacyLink": "What stays on your device",
+    "clearAll": "Clear all saved",
+    "clearConfirm": "Remove every starred product and its offline copy from this device? Your history stays.",
+    "cleared": "Saved products cleared."
   },
   "moreHub": {
     "title": "More",
@@ -875,5 +883,30 @@
     "allergenDiff": "Allergens declared only on {A}: {a}. Only on {B}: {b}.",
     "allergensUnknown": "Allergen information isn’t available for both, so no allergen difference is shown.",
     "noWinner": "No overall winner — choose by what matters to you"
+  },
+  "intel": {
+    "tsp": "≈ {n} tsp",
+    "tspTotal": "total sugar in this portion",
+    "tspAdded": "added sugar ≈ {n} tsp",
+    "tspHow": "Approximate: total sugars ÷ 4 g per teaspoon. Total sugar includes sugar that is naturally there.",
+    "title": "Allergens, diet and ingredients",
+    "allergens": "Allergens",
+    "diet": "Diet",
+    "ingredients": "What's in the ingredient list",
+    "never": "Read from the ingredient list on record. “Not found” is not a promise that the food is free of it — check the packet.",
+    "state": {
+      "present": "Declared present",
+      "may_contain": "Declared “may contain”",
+      "not_found": "Not found in the available ingredient information",
+      "insufficient": "Not enough information"
+    },
+    "forWho": "Set for: {names}",
+    "because": "Found: {words}",
+    "dietNote": "We only match words in the ingredient list; we never say a food fits a diet.",
+    "noIngredients": "No ingredient list on record. Check the packet.",
+    "sugarNames": "Sugar names in the ingredients: {n} ({names})",
+    "insLine": "INS {ins} · {name}: {fn}",
+    "fnLine": "{fn}",
+    "sources": "Sources:"
   }
 }

@@ -14,6 +14,9 @@ export interface Current {
   countriesTags?: string[];
   /** Ingredient text as the source gives it (used by the sanity check; never rewritten). */
   ingredients?: string | null;
+  /** The source's own allergen and trace tags (e.g. "en:milk"); empty when the source lists none. */
+  allergenTags?: string[];
+  tracesTags?: string[];
 }
 
 // ---------- barcode lookup results (client side of /api/products/barcode/:code) ----------
@@ -36,6 +39,7 @@ export const LOOKUP_ERROR: Record<string, { message: string; retry: boolean }> =
   offline: { message: "app.offline", retry: true },
 };
 
+const strings = (x: unknown) => (Array.isArray(x) ? x.filter((v): v is string => typeof v === "string").slice(0, 50) : []);
 export function barcodeView(status: number, body: unknown): BarcodeView {
   const b = (body ?? {}) as Record<string, unknown>;
   if (status === 200 && b.status === "catalogue" && Array.isArray(b.products)) {
@@ -54,6 +58,8 @@ export function barcodeView(status: number, body: unknown): BarcodeView {
         missingEssentials: (b.missingEssentials as NutrientId[]) ?? [],
         countriesTags: (b.countriesTags as string[]) ?? [],
         ingredients: typeof b.ingredients === "string" ? b.ingredients : null,
+        allergenTags: strings(b.allergenTags),
+        tracesTags: strings(b.tracesTags),
       },
     };
   }

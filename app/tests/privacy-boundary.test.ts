@@ -41,3 +41,15 @@ describe("privacy boundary — family & health data stay on the device", () => {
     expect(has(src(join(ROOT, "family", "store.ts")), ["localStorage", "sessionStorage"])).toBe(false);
   });
 });
+
+describe("service worker (public/sw.js) caches only the app shell and static files", () => {
+  const sw = readFileSync(join(__dirname, "..", "public", "sw.js"), "utf8");
+  it("skips /api, non-GET, cross-origin and RSC requests", () => {
+    expect(sw).toContain('!url.pathname.startsWith("/api/")');
+    expect(sw).toContain('req.method === "GET"');
+    expect(sw).toContain("url.origin === self.location.origin");
+  });
+  it("never touches family / health storage", () => {
+    expect(has(sw, ["rahasya-family", "rahasya-saved", "indexedDB", "localStorage", "sessionStorage", "@/family/"])).toBe(false);
+  });
+});

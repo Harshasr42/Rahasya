@@ -13,7 +13,7 @@ Status words: **working** · **partial** · **UI-only** · **broken** · **unrel
 | Quick View | working | Sanity flag, "Name not in record" + user name, portions |
 | Compare (alternatives) | partial | Works; **no "Why this?" panel**; broad OFF categories give odd matches (Boost → Gits Khatta Dhokla) — Phase B |
 | Family Lens | partial | Product-centred only; profiles/log/dashboard are Phase C |
-| Saved | partial | Starred + recents (identifiers only); IndexedDB snapshots Phase B |
+| Saved | working | IndexedDB snapshots, offline reopen, clear all; PWA shell (Phase B) |
 | Retail Connect | partial | Simulated; plain-text summary; Phase D |
 | Rahasya Connect | partial | Draft + portal link; Phase D |
 | Kannada | broken/removed | Phase D |
@@ -32,7 +32,7 @@ Status words: **working** · **partial** · **UI-only** · **broken** · **unrel
 | Dairy Milk has no name | A | **Fixed** — "Name not in record" + "added by you" |
 | Fixture names leaking into live mode | A | Checked: fixtures only render in sample mode (labelled); E2E SC-02 guards it |
 | Compare gives no reason / cold compare slow | B | Open |
-| Saved items are identifiers only | B | Open |
+| Saved items are identifiers only | B | **Fixed** (snapshots, SV-02, PWA-02) |
 | Family Lens only partial | C | Open |
 | Bill summary is plain text | D | Open |
 | Kannada removed | D | Open |

@@ -178,6 +178,58 @@ test.describe("@journey Compare, Family, Saved, More", () => {
     await expect(starred.getByText("Nothing starred yet")).toBeVisible();
   });
 
+  test("SV-02 saved live product reopens with every API blocked, after a fresh page (browser restart) @saved", async ({ page, context }) => {
+    await stubBarcode(page);
+    await page.goto("/barcode");
+    await typeBarcode(page, "8909106018327");
+    await page.getByRole("button", { name: /Save on this device/ }).click();
+    await expect(page.getByText(/opens offline too/)).toBeVisible();
+    await page.close();
+    const p2 = await context.newPage();
+    const errors = watchErrors(p2);
+    let apiCalls = 0;
+    await p2.route("**/api/**", (r) => (apiCalls++, r.abort("internetdisconnected")));
+    await p2.goto("/saved");
+    const starred = p2.locator("section", { has: p2.getByRole("heading", { name: "Starred" }) });
+    await starred.getByRole("link", { name: /Boost/ }).click();
+    await expect(p2.getByRole("heading", { level: 1 })).toHaveText(/Boost/);
+    await expect(p2.getByText(/Saved copy from \d{4}-\d{2}-\d{2}/)).toBeVisible();
+    expect(apiCalls).toBe(0);
+    expect(errors).toEqual([]);
+  });
+
+  test("SV-03 clear all removes starred products and their offline copies; history stays @saved", async ({ page }) => {
+    await openSampleBoost(page);
+    await page.getByRole("button", { name: /Save on this device/ }).click();
+    await page.goto("/saved");
+    page.once("dialog", (d) => d.accept());
+    await page.getByRole("button", { name: "Clear all saved" }).click();
+    const starred = page.locator("section", { has: page.getByRole("heading", { name: "Starred" }) });
+    await expect(starred.getByText("Nothing starred yet")).toBeVisible();
+    const history = page.locator("section", { has: page.getByRole("heading", { name: "Recently checked" }) });
+    await expect(history.getByText(/Boost/)).toBeVisible();
+  });
+
+  test("LI-01 teaspoons ≈ total sugar; no ingredient list → every allergen 'Not enough information' @intel", async ({ page }) => {
+    await openSampleBoost(page);
+    await expect(page.getByTestId("teaspoons")).toContainText(/≈ \d+(\.5)? tsp/);
+    await expect(page.getByTestId("teaspoons")).toContainText("total sugar");
+    await page.getByRole("button", { name: "Allergens, diet and ingredients" }).click();
+    await expect(page.getByText(/^Milk: Not enough information$/)).toBeVisible();
+    await expect(page.getByText("No ingredient list on record. Check the packet.")).toBeVisible();
+    await expect(page.locator("body")).not.toContainText(/safe|Jain-compliant/i);
+  });
+
+  test("LI-02 ingredient decoder: sugar names counted, INS-free items listed, allergens not found @intel", async ({ page }) => {
+    await stubBarcode(page);
+    await page.goto("/barcode");
+    await typeBarcode(page, "8901542016226");
+    await page.getByRole("button", { name: "Allergens, diet and ingredients" }).click();
+    await expect(page.getByText(/Sugar names in the ingredients: 1 \(dextrose\)/)).toBeVisible();
+    await expect(page.getByText(/^Milk: Not found in the available ingredient information$/)).toBeVisible();
+    await expectNoOverflow(page);
+  });
+
   test("NAV-01 every tab opens and marks itself current", async ({ page }) => {
     await page.goto("/");
     const nav = page.getByRole("navigation", { name: "Main sections" });

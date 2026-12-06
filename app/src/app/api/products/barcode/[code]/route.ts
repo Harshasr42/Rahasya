@@ -81,6 +81,8 @@ export const GET = publicRoute<{ params: Promise<{ code: string }> }>("barcode_i
     missingEssentials: off.data.missingEssentials,
     countriesTags: off.data.countriesTags,
     ingredients: off.data.ingredients,
+    allergenTags: off.data.allergenTags ?? [],
+    tracesTags: off.data.tracesTags ?? [],
     discovery: discovery(d),
   });
 });

@@ -29,6 +29,9 @@ export interface CurrentProduct {
   missingEssentials?: NutrientId[];
   countriesTags?: string[];
   ingredients?: string | null;
+  /** The source's own allergen and trace tags (e.g. "en:milk"); empty when the source lists none. */
+  allergenTags?: string[];
+  tracesTags?: string[];
 }
 
 export interface AppData {

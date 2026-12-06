@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useApp, type SampleName } from "@/components/AppState";
 import { ConcernLink } from "@/components/ConcernLink";
+import { LabelDetails, SugarSpoons } from "@/components/LabelIntel";
 import { LensRowView } from "@/components/LensRowView";
 import { RahasyaConnect } from "@/components/RahasyaConnect";
 import { TrustPanel } from "@/components/TrustPanel";
@@ -19,6 +20,7 @@ import { portionLabel } from "@/lib/labels";
 import { lookupBarcodeClient, searchCatalogue } from "@/lib/products";
 import { catalogueToCurrent, displayName, essentialRows, quickActions, quickRows, quickSource, recentRef, type Current } from "@/lib/productView";
 import { keyOf, recordRecent, setSaved, useRecents } from "@/lib/recents";
+import { getSnapshot, makeSnapshot, putSnapshot } from "@/lib/snapshots";
 import { isFixtureName, SAMPLE_CATALOGUE, sampleBarcodeView } from "@/fixtures";
 import { freshnessOf } from "@/nutrition/freshness";
 import { confirmRecord } from "@/nutrition/provenance";
@@ -44,6 +46,8 @@ export function ProductScreen() {
   const [toast, setToast] = useState<string | null>(null);
   const [concern, setConcern] = useState(false);
   const recents = useRecents();
+  /** Set when the product was opened from its saved offline copy. */
+  const [fromSaved, setFromSaved] = useState<string | null>(null);
 
   // Reopen from Recently checked: no new photo; data comes from the DB scan, the cache/OFF, or the catalogue.
   useEffect(() => {
@@ -53,11 +57,16 @@ export function ProductScreen() {
     const entry = recents.find((e) => keyOf(e) === open);
     const isSample = entry?.sample ?? false;
     const ctrl = new AbortController();
-    const done = (c: Current, mode: SampleName | null) => {
+    const bypass = params.get("fresh") === "1";
+    const done = (c: Current, mode: SampleName | null, savedAt: string | null = null) => {
+      setFromSaved(savedAt);
+      // A saved product opened online refreshes its offline copy (this also back-fills products starred before
+      // snapshots existed: the one-time migration of the old identifier-only list).
+      if (!savedAt && entry?.saved) void putSnapshot(makeSnapshot(open, c, checkSanity(c.nutrients, c.ingredients), !!mode));
       reset(mode ? { kind: "fixture", name: mode } : { kind: "live" });
       update({ scan: c, portions: {} });
       setLoad({ k: "idle" });
-      router.replace("/product");
+      window.history.replaceState(null, "", "/product"); // no server round-trip: works offline
     };
     (async () => {
       try {
@@ -65,6 +74,8 @@ export function ProductScreen() {
           router.replace(`/scan?fixture=${ref}`); // sample label scans are re-reviewed (confirmation is not stored)
           return;
         }
+        const snap = bypass ? null : await getSnapshot(open);
+        if (snap) return done(snap.current, snap.sample ? (kind === "catalogue" ? "catalogue" : "barcode") : null, snap.savedAt);
         if (kind === "barcode") {
           const v = isSample ? sampleBarcodeView(ref) : await lookupBarcodeClient(ref, ctrl.signal);
           if (v.k === "product") return done(v.current, isSample ? "barcode" : null);
@@ -195,6 +206,15 @@ export function ProductScreen() {
         )}
       </section>
 
+      {fromSaved && ref && (
+        <p role="status" className="mt-3 rounded-xl border border-line bg-muted px-4 py-3 text-[15px]">
+          {t(fresh.status === "stale" ? "product.savedCopyStale" : "product.savedCopy", { date: fromSaved.slice(0, 10) })}{" "}
+          <Link href={`/product?open=${encodeURIComponent(keyOf(ref))}&fresh=1`} className="font-bold text-primary underline">
+            {t("product.refresh")}
+          </Link>
+        </p>
+      )}
+
       {sanity?.state === "suspicious" && (
         <div className="mt-3">
           <Alert>
@@ -277,6 +297,7 @@ export function ProductScreen() {
               <AnimatedNumber value={hero.display} fromZero />
             </p>
             <p className="mt-2 text-[15px] text-ink-2">{t("product.inPortion", { portion: portionLabel(portion) })}</p>
+            <SugarSpoons rows={rows} />
           </section>
         );
       })()}
@@ -310,7 +331,9 @@ export function ProductScreen() {
             aria-pressed={saved}
             onClick={() => {
               const ok = setSaved(keyOf(ref), !saved);
-              setToast(ok ? t(saved ? "product.unsaved" : "product.saved") : t("product.saveFailed"));
+              if (!ok) return setToast(t("product.saveFailed"));
+              if (saved) return setToast(t("product.unsaved"));
+              void putSnapshot(makeSnapshot(keyOf(ref), scan, sanity, sample)).then((kept) => setToast(t(kept ? "product.savedOffline" : "product.savedNoOffline")));
             }}
           >
             <IconStar size={20} filled={saved} /> {t(saved ? "product.savedLabel" : "product.save")}
@@ -327,6 +350,8 @@ export function ProductScreen() {
           sample={sample}
         />
       )}
+
+      <LabelDetails ingredients={scan.ingredients} allergenTags={scan.allergenTags} tracesTags={scan.tracesTags} />
 
       {/* Progressive disclosure */}
       <Expander label={t("product.allValues")} className="mt-6" tone="panel">

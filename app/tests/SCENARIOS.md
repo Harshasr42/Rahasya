@@ -30,3 +30,12 @@ E2E = `tests/e2e/*.spec.ts` (Playwright, production build, 360 / 412 / 1366 px).
 | R-1..10 | Scan | 10× live scan with ≤3 s delay; injected 429/503/offline then retry; recovery | E2E `repeat.spec.ts` | Pass (30/30) |
 | — | Photo | Live label photo → AI | — | **Blocked**: no label photos / Turnstile host |
 | — | Retail, Rahasya Connect | Full matrices | — | Phase D |
+| SV-02 | Saved | Saved live product → new page, all /api blocked → reopens from IndexedDB snapshot, "Saved copy from" | E2E `@saved` | Pass |
+| SV-03 | Saved | Clear all → starred and snapshots gone, history stays | E2E `@saved` | Pass |
+| SV-04 | Saved | Snapshot round trip, tamper rejected, delete/clear | unit `snapshots.test.ts` | Pass |
+| LI-01 | Quick View | Teaspoons "≈ N tsp total sugar"; no ingredient list → "Not enough information" for every allergen; never "safe"/"Jain-compliant" | E2E `@intel` | Pass |
+| LI-02 | Quick View | Decoder: sugar names counted; allergens "Not found in the available ingredient information" | E2E `@intel` | Pass |
+| LI-03 | Engine | 4 allergen states, diet states, INS decoder, teaspoons | unit `labelIntel.test.ts` (24) | Pass |
+| PWA-01 | App | Manifest standalone, 192/512 icons | E2E `@pwa` | Pass |
+| PWA-02 | App | Network OFF → Saved page + saved product open; caches hold no /api | E2E `@pwa` | Pass |
+| — | Label claims | Claim-threshold check | — | **Not shipped**: thresholds not yet verified clause-by-clause against FSSAI Claims 2018 |

@@ -19,6 +19,8 @@ export default defineConfig({
     baseURL: `http://localhost:${PORT}`,
     trace: "retain-on-failure",
     reducedMotion: "reduce",
+    // The PWA service worker would hide requests from page.route stubs; tests that need it opt back in.
+    serviceWorkers: "block",
   },
   projects: [
     { name: "m360", use: { viewport: { width: 360, height: 760 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } },
