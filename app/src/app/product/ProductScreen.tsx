@@ -28,6 +28,7 @@ import { defaultChip, portionChips, stepPortion, type PortionChip } from "@/nutr
 import type { Portion } from "@/types/nutrition";
 import { checkSanity, type SanityFinding } from "@/nutrition/sanity";
 import { setUserName, useUserName } from "@/products/userNames";
+import { useResolvedProduct } from "@/lib/productName";
 
 const QUICK = "quick";
 
@@ -109,11 +110,10 @@ export function ProductScreen() {
 
   // Remember what was opened (identifiers only) so it can be reopened in one tap.
   const ref = scan ? recentRef(scan, sampleName) : null;
-  const recordName = scan ? displayName(scan.product.brand, scan.product.name) : "";
   const userName = useUserName(scan?.product.barcode);
-  /** The record's own name always wins; a user-added name is only used (and labelled) when the record has none. */
-  const named = recordName || userName || "";
-  const label = named || (scan ? t(scan.product.dataSource === "open_food_facts" ? "product.nameUnknown" : "scan.productNotOnPhoto") : "");
+  const resolved = useResolvedProduct(scan?.product);
+  const recordName = scan ? displayName(scan.product.brand, scan.product.name) : "";
+  const label = resolved?.label ?? "";
   const sanity = useMemo(() => (scan ? checkSanity(scan.nutrients, scan.ingredients) : null), [scan]);
   useEffect(() => {
     if (!scan || !ref || open) return;

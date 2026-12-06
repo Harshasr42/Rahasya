@@ -66,3 +66,18 @@ Working on the device (no server involved):
 - Retail dashboard counts and the bill live in this tab only.
 - Private links need an anonymous session, which needs the Turnstile check; today that check is shown only on the
   label-photo screen, so a shop that never photographs a label sees "do the one-time person check first".
+
+## 7. Verified comparison engines (added 2026-12-06)
+Pure, tested TypeScript in `src/nutrition/`: `identity.ts` (GTIN check digit, five identity statuses, market stays UNKNOWN when unknown),
+`fieldValidation.ts` (per-field VALID / ZERO_DECLARED / NOT_DECLARED / MISSING / SUSPICIOUS / INVALID and an overall
+VERIFIED … IDENTITY_MISMATCH status, reusing SANITY_V1), `comparability.ts` (food groups from Open Food Facts category tags; never an AI guess),
+`multiNutrient.ts` + `compareConfig.ts` (IMPROVED / WORSENED / SIMILAR / UNKNOWN on one basis; configurable heuristics, **not clinical thresholds**),
+`recommendation.ts` (eligibility gates, six recommendation classes, ranking of eligible options only, no forced winner).
+Every candidate carries an `assessment`; the compare screen shows it (`VerdictPanel`). The class always comes from this code; no AI call is involved.
+Example: Boost vs Gits Khatta Dhokla is now "A trade-off" (sodium and salt up), not a recommendation.
+Tests: `src/nutrition/identity.test.ts`, `assessment.test.ts`, `tests/engine-boundary.test.ts`, updated `tests/compare-bourbon.test.ts`.
+
+**Not implemented in this pass (deliberately):** the A/B screen (`CompareHub`) does not yet show the verdict class; label-upload candidates are not given
+`USER_UPLOADED_LABEL` / `VISION_AI_EXTRACTION` provenance objects (OFF candidates are); no manufacturer or government-database lookup exists.
+Family Lens remains device-only by design: there is no server-side medical report storage, encryption at rest, roles/RLS, malware scanning or MFA,
+and no legal-compliance claim (DPDP) is made. Real-pack checks of Dairy Milk, Happy Happy, Boost, Frooti and Lays are still pending.

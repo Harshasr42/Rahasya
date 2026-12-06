@@ -9,10 +9,11 @@ import { useApp, type CurrentProduct } from "@/components/AppState";
 import { Alert, Button, EmptyState, Header, Page, StatusPill } from "@/components/ui";
 import { IconBarcode, IconChevron, IconClose, IconCompare, IconSearch } from "@/components/icons";
 import { t } from "@/lib/i18n";
-import { displayName, quickActions } from "@/lib/productView";
+import { quickActions } from "@/lib/productView";
+import { labelOf } from "@/lib/productName";
 import { compareTwo, type CompareSide } from "@/nutrition/compareTwo";
 
-const nameOf = (c: CurrentProduct) => displayName(c.product.brand, c.product.name) || t("product.nameUnknown");
+const nameOf = (c: CurrentProduct) => labelOf(c.product);
 const toSide = (c: CurrentProduct): CompareSide => ({
   label: nameOf(c),
   nutrients: c.nutrients,

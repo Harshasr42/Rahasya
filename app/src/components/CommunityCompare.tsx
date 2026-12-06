@@ -11,6 +11,8 @@ import { t } from "@/lib/i18n";
 import { availableGoals, GOAL_DIRECTION, type Candidate, type Goal } from "@/nutrition/alternatives";
 import type { Coverage } from "@/lib/off/candidates";
 import { displayName, LOOKUP_ERROR } from "@/lib/productView";
+import { useResolvedProduct } from "@/lib/productName";
+import { DataBasis } from "./DataBasis";
 
 type Resp = { status: "ok" | "none"; reason?: string; candidates: Candidate[]; coverage: Coverage[]; basis?: "g" | "ml"; categoryTag?: string };
 type State = { k: "loading" } | { k: "done"; r: Resp } | { k: "error"; message: string };
@@ -24,6 +26,8 @@ export function CommunityCompare({ scan, sample, title }: { scan: CurrentProduct
   const [state, setState] = useState<State>({ k: "loading" });
   const [pick, setPick] = useState(0);
   const code = scan.product.barcode ?? "";
+  const resolved = useResolvedProduct(scan.product)!;
+  const { name: rName, brand: rBrand, variant: rVariant } = resolved;
 
   useEffect(() => {
     if (!goal || !code) return;
@@ -42,7 +46,7 @@ export function CommunityCompare({ scan, sample, title }: { scan: CurrentProduct
         const res = await fetch("/api/products/compare", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ barcode: code, goal }),
+          body: JSON.stringify({ barcode: code, goal, original: { name: rName, brand: rBrand, variant: rVariant } }),
           signal: ctrl.signal,
         });
         const body = (await res.json().catch(() => null)) as (Resp & { error?: { code: string } }) | null;
@@ -57,9 +61,9 @@ export function CommunityCompare({ scan, sample, title }: { scan: CurrentProduct
       cancelled = true;
       ctrl.abort();
     };
-  }, [goal, code, sample, scan.product, scan.nutrients]);
+  }, [goal, code, sample, scan.product, scan.nutrients, rName, rBrand, rVariant]);
 
-  const label = displayName(scan.product.brand, scan.product.name) || t("product.nameUnknown");
+  const label = resolved.label;
   const r = state.k === "done" ? state.r : null;
   const ok = r && r.status === "ok" && r.candidates.length > 0;
   const idx = ok ? Math.min(pick, r.candidates.length - 1) : 0;
@@ -98,12 +102,7 @@ export function CommunityCompare({ scan, sample, title }: { scan: CurrentProduct
         {r && (
           <div className="order-3 mt-6">
             {ok && <EvidenceStamp status="external_community" />}
-            {cov && (
-              <p className="mt-3 max-w-[60ch] text-[14px] leading-relaxed text-ink-2">
-                {t("choose.coverage", { evaluated: cov.evaluated, total: cov.totalMatchingRecords, category: tagLabel(cov.categoryTag), eligible: cov.eligible })}
-                {(cov.suspicious ?? 0) > 0 && ` ${t("why.suspicious", { n: cov.suspicious })}`}
-              </p>
-            )}
+            {cov && <DataBasis cov={cov} category={tagLabel(cov.categoryTag)} resolved={resolved} match={scan.match} />}
           </div>
         )}
         {best && r && goal && (
@@ -135,6 +134,12 @@ export function CommunityCompare({ scan, sample, title }: { scan: CurrentProduct
             <p role="status" className="rise mt-6 rounded-2xl border border-dashed border-line-strong bg-surface p-5 text-lg font-bold">
               {t(r.reason === "no_category" ? "choose.noneNoCategory" : "choose.none")}
             </p>
+          )}
+          {best && !best.assessment.eligible && !r!.candidates.some((c) => c.assessment.eligible) && (
+            <div role="status" className="rise mt-6 rounded-2xl border border-dashed border-line-strong bg-surface/90 p-5">
+              <p className="text-lg font-semibold">{t("verdict.noneEligible")}</p>
+              <p className="mt-1 text-[14px] text-ink-2">{t("verdict.closest")}</p>
+            </div>
           )}
           {best && goal && <VersusCard key={`${best.product.id}-${goal}`} best={best} portionText={t("choose.per100", { unit })} scanLabel={label} />}
           {ok && goal && r.candidates.length > 1 && <MoreOptions r={r} pick={idx} setPick={setPick} goal={goal} />}

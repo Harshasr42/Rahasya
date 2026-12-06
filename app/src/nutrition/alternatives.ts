@@ -1,10 +1,15 @@
 // Evidence-labelled alternatives — doc 04 §3–§4 (T-31). Deterministic; candidates come ONLY from the catalogue.
 import Decimal from "decimal.js";
 import type { CatalogueProduct } from "@/types/catalogue";
-import { EVIDENCE_RANK, type NutrientId, type NutrientRecord, type QtyUnit } from "@/types/nutrition";
+import { EVIDENCE_RANK, NUTRIENT_IDS, type NutrientId, type NutrientRecord, type QtyUnit } from "@/types/nutrition";
 import { calculate, isCalculable, type CalcOk } from "./engine";
 import { formatNutrient, type DisplayUnit } from "./format";
 import { isSuspicious } from "./sanity";
+import { identityGaps, marketOf } from "./identity";
+import { validateProduct } from "./fieldValidation";
+import { assessComparability } from "./comparability";
+import { evaluateProfiles, type Profile } from "./multiNutrient";
+import { assess, type Assessment } from "./recommendation";
 
 export const DEFAULT_COMPARE: NutrientId[] = ["total_sugars", "sodium", "saturated_fat"];
 export const FRESHNESS_DAYS = 180;
@@ -57,6 +62,9 @@ export interface OriginalProduct {
   barcode?: string | null;
   nutrients: NutrientRecord[];
   isSample?: boolean;
+  /** Full category tags and country tags when known (Open Food Facts). */
+  categoryTags?: string[];
+  countriesTags?: string[];
 }
 
 export interface Comparison {
@@ -73,6 +81,8 @@ export interface Candidate {
   stale: boolean;
   noAllergenClaim: boolean;
   conflicts: string[];
+  /** Deterministic verdict: comparability, validation, per-nutrient states and the recommendation class. */
+  assessment: Assessment;
 }
 
 export type RejectReason =
@@ -162,6 +172,16 @@ export function findAlternatives(q: AlternativeQuery): AlternativesResult {
 
   const today = q.today ?? new Date();
   const candidates: (Candidate & { improvement: Decimal; completeness: number })[] = [];
+  const originalValidation = validateProduct({ nutrients: q.original.nutrients, evidence: q.original.nutrients[0]?.evidenceStatus }).status;
+  const originalTags = q.original.categoryTags?.length ? q.original.categoryTags : q.original.category ? [q.original.category] : [];
+  const profileAt = (ns: NutrientRecord[]): Profile =>
+    Object.fromEntries(
+      NUTRIENT_IDS.filter((id) => ns.some((n) => n.nutrientId === id)).map((id) => {
+        const a = amountAt(ns, id, q.portion);
+        return [id, typeof a === "string" ? null : a.value];
+      }),
+    );
+  const originalProfile = profileAt(q.original.nutrients);
   const goalAmt = (c: CalcOk) => displayNumber(c);
 
   for (const p of q.catalogue) {
@@ -243,6 +263,18 @@ export function findAlternatives(q: AlternativeQuery): AlternativesResult {
       const worse = id === "protein" ? displayNumber(a).lt(displayNumber(o)) : displayNumber(a).gt(displayNumber(o));
       if (worse) tradeOffs.push({ nutrientId: id, original: shown(o), alternative: shown(a) });
     }
+    const candidateTags = p.categoryTags?.length ? p.categoryTags : p.category ? [p.category] : [];
+    const mo = marketOf(q.original.countriesTags);
+    const mc = marketOf(p.countriesTags);
+    const assessment = assess({
+      comparability: assessComparability(originalTags, candidateTags),
+      originalValidation,
+      candidateValidation: validateProduct({ nutrients: p.nutrients, ingredients: p.ingredients, conflicts: p.conflicts, evidence: p.evidenceStatus }).status,
+      candidateIdentityComplete: identityGaps({ name: p.name, brand: p.brand, variant: p.variant, packQty: p.netQty, packUnit: p.netUnit }).length === 0,
+      marketMismatch: mo !== "UNKNOWN" && mc !== "UNKNOWN" && mo !== mc,
+      sameBasis: sameUnit(orig, alt),
+      evaluation: evaluateProfiles(originalProfile, profileAt(p.nutrients)),
+    });
     const ageDays = (today.getTime() - new Date(p.lastVerifiedAt).getTime()) / 86_400_000;
     candidates.push({
       product: p,
@@ -252,6 +284,7 @@ export function findAlternatives(q: AlternativeQuery): AlternativesResult {
       stale: ageDays > FRESHNESS_DAYS,
       noAllergenClaim: noAllergenInfo,
       conflicts: p.conflicts ?? [],
+      assessment,
       improvement: higher ? alt.value.minus(orig.value) : orig.value.minus(alt.value),
       completeness,
     });
@@ -260,8 +293,11 @@ export function findAlternatives(q: AlternativeQuery): AlternativesResult {
   if (!candidates.length) return { status: "none", rejected };
   // Curated records always rank above community records; within a group: improvement, fewer trade-offs, completeness.
   const rankGroup = (g: CandidateGroup) => (g === "curated" ? 0 : 1);
+  // Only VERIFIED_BETTER candidates are ranked as options; trade-off / insufficient ones follow and are never a winner.
+  const rankClass = (c: Candidate) => (c.assessment.eligible ? 0 : c.assessment.class === "MIXED_NUTRITIONAL_TRADE_OFF" ? 1 : 2);
   candidates.sort(
     (a, b) =>
+      rankClass(a) - rankClass(b) ||
       rankGroup(a.group) - rankGroup(b.group) ||
       b.improvement.cmp(a.improvement) ||
       a.tradeOffs.length - b.tradeOffs.length ||
