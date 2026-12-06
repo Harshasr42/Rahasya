@@ -191,6 +191,8 @@ export function MemberSheet({ initial, onSave, onClose, onDelete }: { initial?: 
                 {t(`nutrient.${id}`)} · {t(`fam.refType.${REF_TYPE_FOR[id]}`)}
                 {suggested.has(id) && <span className="font-normal text-accent-ink"> · {t("fam.form.suggested")}</span>}
               </span>
+              <span className="mt-0.5 block text-[13px] leading-snug text-ink-2">{t(`fam.help.${id}`)}</span>
+              {isAdultBand(d.ageBand) && <span className="mt-0.5 block text-[13px] leading-snug text-ink-3">{t(`fam.guide.${id}`)}</span>}
               <span className="mt-1 flex items-center gap-2">
                 <input
                   inputMode="decimal"
