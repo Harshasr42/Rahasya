@@ -790,5 +790,22 @@
     "deleteConfirm": "Delete everything",
     "deleted": "All family data deleted from this device",
     "sync": "Sync status: saved on this device only."
+  },
+  "why": {
+    "title": "Why this?",
+    "source": "Source: Open Food Facts community records listed for India, retrieved {date} ({fresh}).",
+    "recent": "recent",
+    "stale": "a while ago — check the packet",
+    "category": "Same category only: “{category}”.",
+    "fallback": "Only {firstEligible} record(s) qualified in “{first}”, so its broader category “{used}” was used. Check that the alternative really is the same kind of food.",
+    "basis": "Compared per 100 {unit} with per 100 {unit} only — never across different bases.",
+    "goal": "Your goal: {goal}.",
+    "samePack": "The same product in another pack size is left out.",
+    "counts": "{total} records match this category; we fetched {fetched}, {evaluated} had usable values, and {eligible} qualified.",
+    "suspicious": "{n} record(s) looked inconsistent (for example 0 g sugar with sugar as the first ingredient) and were left out.",
+    "rank": "Shown #{rank} of {total}: {alt} against {orig} per 100 {unit}. Order: checked catalogue records before community records, then the biggest difference, then fewer trade-offs, then more values declared.",
+    "tradeoffs": "It is higher in {n} other value(s) — shown above as trade-offs.",
+    "noTradeoffs": "No trade-offs among the values both records declare.",
+    "reliability": "Community data, not checked against your packet. Always check the label before buying."
   }
 }

@@ -148,6 +148,10 @@ test.describe("@journey Compare, Family, Saved, More", () => {
     await page.getByRole("navigation", { name: "Main sections" }).getByRole("link", { name: "Compare" }).click();
     await page.getByRole("link", { name: /Alternatives to Boost/ }).click();
     await expect(page.getByText(/Trade-off/).first()).toBeVisible();
+    await page.getByRole("button", { name: "Why this?" }).click();
+    await expect(page.getByText(/records match this category/)).toBeVisible();
+    await expect(page.getByText(/Compared per 100 g with per 100 g only/)).toBeVisible();
+    await expect(page.getByText(/Community data, not checked against your packet/).first()).toBeVisible();
     await expect(page.locator("main:visible")).not.toContainText(/is the winner|best choice|healthier/i);
   });
 

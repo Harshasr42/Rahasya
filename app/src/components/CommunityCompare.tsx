@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useApp, type CurrentProduct } from "./AppState";
 import { VersusCard } from "./VersusCard";
+import { WhyThis } from "./WhyThis";
 import { Alert, EvidenceStamp } from "./ui";
 import { t } from "@/lib/i18n";
 import { availableGoals, GOAL_DIRECTION, type Candidate, type Goal } from "@/nutrition/alternatives";
@@ -106,6 +107,7 @@ function Result({ r, pick, setPick, label, goal }: { r: Resp; pick: number; setP
   const coverageLine = cov && (
     <p className="mt-3 text-[14px] text-ink-2">
       {t("choose.coverage", { evaluated: cov.evaluated, total: cov.totalMatchingRecords, category: tagLabel(cov.categoryTag), eligible: cov.eligible })}
+      {(cov.suspicious ?? 0) > 0 && ` ${t("why.suspicious", { n: cov.suspicious })}`}
     </p>
   );
   if (r.status !== "ok" || r.candidates.length === 0)
@@ -126,6 +128,7 @@ function Result({ r, pick, setPick, label, goal }: { r: Resp; pick: number; setP
       </div>
       {coverageLine}
       <VersusCard key={`${best.product.id}-${goal}`} best={best} portionText={t("choose.per100", { unit })} scanLabel={label} />
+      <WhyThis coverage={r.coverage} basis={unit} goal={goal} best={best} rank={Math.min(pick, r.candidates.length - 1) + 1} total={r.candidates.length} />
       <p className="mt-2 text-[14px] text-ink-2">
         {t("choose.indiaListed")} {t("choose.checkPack")}
       </p>
