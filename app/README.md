@@ -1,22 +1,40 @@
 # RAHASYA (ರಹಸ್ಯ)
 
-A Kannada-first food-label understanding platform for Indian families.
+**Know what's in your food, for the people you shop for.** Indian families buy packaged food every day, but the label
+is small, written per 100 g, and says nothing about *your* portion, *your* child or *your* limit. RAHASYA scans the
+barcode (or reads the label photo), turns the declared values into your portion — sugar in teaspoons, allergens in
+plain words, every additive decoded — shows better-fit alternatives with the reason and the source, tracks each family
+member's day against their own limits on the device, and helps a shop hand its customer a bill nutrition summary on
+WhatsApp, or a shopper prepare a concern for FSSAI. Every number is traceable to where it came from.
 
-Photograph a packaged-food nutrition table → the AI (Gemini) **only copies** printed values → you confirm them →
-deterministic, tested code shows grams per family member for portions you are *considering*
-("Nothing is recorded as eaten"). Every number is traceable. **Rahasya Connect** helps you prepare a
-concern and open FSSAI's official portal; RAHASYA never submits complaints and never claims FSSAI verified anything.
-
-Built at HackBites 4.0 (GAT Bengaluru, 5–6 Dec 2026). All project code was written after the official start (T0).
+**Problem → solution**
+- Labels are per 100 g → RAHASYA calculates your portion with exact decimal arithmetic (never AI arithmetic).
+- "Which one is better?" → alternatives in the same category on the same basis, with "Why this?" (source, counts,
+  rank reason) and a two-product compare. Never an overall winner.
+- Families have different needs → per-person limits (children never get adult values) and a green / amber / red day.
+- Shops and concerns → Retail Connect bill summary (consented WhatsApp hand-off) and Rahasya Connect (draft +
+  official FSSAI portal; RAHASYA never "submits").
 
 ## Run
-
 ```bash
-cp .env.example .env.local   # fill in keys (never commit)
-npm install
-npm run dev        # http://localhost:3000  (fixture mode: add ?fixture=clear)
-npm run typecheck && npm test && npm run build
+cd app
+cp .env.example .env.local      # fill in keys (never commit)
+npm ci && npx playwright install chromium
+npm run dev                     # http://localhost:3000 — More → Samples works with no keys
+npm run typecheck && npm test && npm run lint && npm run build
+npx playwright test --grep @demo   # the 9-step judges' demo, end to end
 ```
+
+## Safeguards
+- **Privacy:** family members, health notes and the daily log stay on the device (IndexedDB) — never sent to the
+  server, AI, logs or the service worker (static tests). A shop customer's phone number lives only in memory and is
+  never stored or sent to our server.
+- **No invented numbers:** the AI only copies printed values; all maths is deterministic and tested. AI text (bill
+  insights, complaint drafts) passes a number guard and fact checks, or a labelled standard text is shown. Missing
+  values are "not available", never 0. Prices are entered by the store or "Price unavailable".
+- **Provenance:** every value shows its source (your confirmed photo, Open Food Facts community data, the team's
+  checked catalogue, or a labelled sample), its date, and inconsistent records are flagged ("Looks inconsistent —
+  check the packet"). Status of every feature: `docs/FINAL-REPORT.md` and More → Judges' requirements.
 
 ## Disclosure — frameworks, libraries, APIs, AI tools, data (rulebook p. 11)
 

@@ -50,3 +50,6 @@ E2E = `tests/e2e/*.spec.ts` (Playwright, production build, 360 / 412 / 1366 px).
 | RC-01 | Rahasya Connect | Photo stays on device (no upload), draft labelled + editable, copy, official portal, never "submitted" | E2E `@rahasya` (AI stubbed) | Pass |
 | RC-02 | Rahasya Connect | AI draft guard: timeout / invalid JSON / invented number / submission wording → template; bad body 400 | unit `concern-route.test.ts`, `concernDraft.test.ts` | Pass |
 | — | Rahasya Connect / bill AI | Live Gemini call | — | **Blocked**: needs your OK (cost) |
+| DEMO-01 | All | 9-step judges' journey end to end, live screens, recorded fixtures behind /api, 0 console errors | E2E `@demo` ×3 widths | Pass |
+| DEMO-02 | All | Same journey with every /api blocked (sample records) | E2E `@demo` ×3 widths | Pass |
+| JR-01 | More | Judges' requirements page: statuses match FINAL-REPORT | E2E `@visual` (axe, overflow) | Pass |

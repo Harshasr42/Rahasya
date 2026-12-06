@@ -54,7 +54,30 @@
     "ask": "What are you checking?",
     "askNote": "Scan the barcode on the packet. You’ll see its declared nutrition for your portion, and where every number comes from.",
     "photoShort": "Photograph the label",
-    "searchShort": "Search by name"
+    "searchShort": "Search by name",
+    "whatTitle": "What RAHASYA does",
+    "what": {
+      "scan": [
+        "Scan",
+        "Read a packet for your portion — sugar in teaspoons, allergens, ingredients."
+      ],
+      "compare": [
+        "Compare",
+        "Better-fit alternatives with “Why this?”, or two products side by side."
+      ],
+      "family": [
+        "Family",
+        "Each person’s day against their own limits, on this device."
+      ],
+      "saved": [
+        "Saved",
+        "Products you keep open even without internet."
+      ],
+      "act": [
+        "Retail & Connect",
+        "A shop bill summary for the customer, and help reporting a concern to FSSAI."
+      ]
+    }
   },
   "scan": {
     "title": "Scan & Confirm",
@@ -609,7 +632,11 @@
     "privacy": "Privacy and your data",
     "privacyNote": "Export or delete everything kept on this device.",
     "language": "Language",
-    "languageNote": "Kannada text is pending review by a native speaker."
+    "languageNote": "Kannada text is pending review by a native speaker.",
+    "judges": "Judges’ requirements",
+    "judgesNote": "Each requirement, where it is in the app, and its honest status.",
+    "whatsapp": "WhatsApp voice assistant (Kannada)",
+    "whatsappNote": "Fixture-tested — not yet live. Needs the Meta and Sarvam keys."
   },
   "about": {
     "title": "About and sources",
@@ -869,7 +896,8 @@
       "not_enabled": "Private links aren't switched on yet (needs a database update).",
       "sign_in": "Private links need you to be signed in first.",
       "failed": "Couldn't make a link. Try again."
-    }
+    },
+    "linkNote": "Private links need a database update before they work."
   },
   "card": {
     "subtitle": "{store} · bill nutrition summary",
@@ -940,5 +968,61 @@
     "sources": "Sources:",
     "tspAddedLabel": "added sugar",
     "tspLess": "under ½ tsp"
+  },
+  "judges": {
+    "title": "Judges’ requirements",
+    "lead": "Where each requirement lives in the app, and how far it has been tested. Statuses are kept honest: “fixture-tested” means checked against recorded data, not yet against the live service.",
+    "where": "Where",
+    "status": "Status",
+    "open": "Open it",
+    "st": {
+      "live": "Working (live data)",
+      "device": "Working, on this device",
+      "fixture": "Fixture-tested — not yet live",
+      "creds": "Needs credentials",
+      "db": "Needs a database update",
+      "review": "Pending native review"
+    },
+    "items": {
+      "r1": {
+        "title": "1. Family Lens that really works",
+        "where": "Family tab → add members (adults and children) → open a product → “Who is this for?” → Add to today → green / amber / red day",
+        "href": "/family",
+        "status": [
+          "device"
+        ],
+        "note": "Profiles, per-member limits, daily log and dashboard are kept on this device only. Children never get adult values."
+      },
+      "r2": {
+        "title": "2. Bill → AI analysis → visual WhatsApp summary",
+        "where": "More → Bill summary for shops → finish a bill → Summarise this bill → Share as a picture → hand to customer → WhatsApp",
+        "href": "/retail",
+        "status": [
+          "fixture",
+          "db"
+        ],
+        "note": "The AI insights are checked against the bill’s facts before they are shown; if the AI is unavailable or fails a check, a labelled standard summary is shown. The live AI call has not been tested yet. The picture card and the WhatsApp hand-off work now. Private links need a database update. Simulated store, not a real POS."
+      },
+      "r3": {
+        "title": "3. Compare: why and where from, plus scan-to-scan",
+        "where": "Compare tab → alternatives → “Why this?” (source, counts, rank reason) · Compare tab → Product A / Product B",
+        "href": "/compare",
+        "status": [
+          "live"
+        ],
+        "note": "Uses Open Food Facts community data, labelled as such. Never names an overall winner; missing values say “can’t compare”."
+      },
+      "r4": {
+        "title": "4. Kannada voice assistant on WhatsApp",
+        "where": "WhatsApp: send a voice note → Sarvam speech-to-text → product lookup → Kannada text and voice reply",
+        "href": "/more",
+        "status": [
+          "fixture",
+          "creds",
+          "review"
+        ],
+        "note": "Built and tested on recorded fixtures (signature check, 24-hour window, rate limit, no audio stored). Goes live when the Meta WhatsApp and Sarvam keys are added. Kannada text pending native review."
+      }
+    }
   }
 }

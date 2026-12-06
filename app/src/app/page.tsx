@@ -1,13 +1,21 @@
 "use client";
 import Link from "next/link";
-import { t } from "@/lib/i18n";
+import { t, tList } from "@/lib/i18n";
 import { RecentList } from "@/components/RecentList";
 import { LabelDecodeHero } from "@/components/LabelDecodeHero";
-import { IconBarcode, IconCamera, IconChevron, IconSearch } from "@/components/icons";
+import { IconBarcode, IconBasket, IconBookmark, IconCamera, IconChevron, IconCompare, IconSearch, IconUsers } from "@/components/icons";
 import { Header, Page } from "@/components/ui";
 
 // Scan (home): one question — "What are you checking?" — one main action (scan the barcode), two other ways to find
 // a product, and one tap back to recently checked ones. Sample data lives under More, not here.
+const WHAT = [
+  ["scan", "/barcode", IconBarcode],
+  ["compare", "/compare", IconCompare],
+  ["family", "/family", IconUsers],
+  ["saved", "/saved", IconBookmark],
+  ["act", "/more", IconBasket],
+] as const;
+
 export default function Home() {
   return (
     <>
@@ -41,6 +49,31 @@ export default function Home() {
               <span className="font-bold leading-tight">{t("home.searchShort")}</span>
             </Link>
           </div>
+
+          <section aria-labelledby="what-h" className="mt-8">
+            <h2 id="what-h" className="text-lg font-extrabold">
+              {t("home.whatTitle")}
+            </h2>
+            <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+              {WHAT.map(([k, href, Icon]) => {
+                const [title, note] = tList(`home.what.${k}`);
+                return (
+                  <li key={k}>
+                    <Link href={href} className="pressable flex min-h-16 items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3 hover:bg-muted">
+                      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary-wash text-primary">
+                        <Icon size={20} />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-bold">{title}</span>
+                        <span className="block text-[14px] text-ink-2">{note}</span>
+                      </span>
+                      <IconChevron size={18} className="shrink-0 text-ink-3" />
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
 
           <section aria-labelledby="recent-h" className="mt-8">
             <h2 id="recent-h" className="text-lg font-extrabold">

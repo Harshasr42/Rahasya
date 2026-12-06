@@ -124,6 +124,7 @@ export function BillInsights({ lines, sample, store }: { lines: Line[]; sample: 
               >
                 {t("bill.link")}
               </Button>
+              <p className="mt-1 text-[13px] text-ink-3">{t("bill.linkNote")}</p>
               {link && (
                 <p role="status" className="mt-1 break-all text-[14px]">
                   {link.ok ? (
