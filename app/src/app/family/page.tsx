@@ -1,5 +1,5 @@
-import { FamilyScreen } from "./FamilyScreen";
+import { FamilyHub } from "./FamilyHub";
 
 export default function FamilyPage() {
-  return <FamilyScreen />;
+  return <FamilyHub />;
 }

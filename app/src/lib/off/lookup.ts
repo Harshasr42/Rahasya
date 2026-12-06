@@ -18,7 +18,7 @@ export interface LookupCache {
 }
 
 const PRODUCT_FIELDS =
-  "code,product_name,brands,quantity,product_quantity,product_quantity_unit,serving_size,nutrition,categories_tags,countries_tags,last_modified_t,ingredients_text,allergens_tags,schema_version,product_type";
+  "code,product_name,brands,quantity,product_quantity,product_quantity_unit,serving_size,nutrition,categories_tags,countries_tags,last_modified_t,ingredients_text,allergens_tags,traces_tags,schema_version,product_type";
 
 export const validBarcode = (code: string) => /^\d{8,14}$/.test(code);
 

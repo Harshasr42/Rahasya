@@ -76,3 +76,26 @@ describe("rollback and checks", () => {
     }
   });
 });
+
+describe("migration 0004 share links (static; behaviour: supabase/checks/pglite-0004.mjs)", () => {
+  const m4 = strip(read("migrations/0004_share_links.sql"));
+  it("one transaction, re-runnable, never touches 0001–0003 tables", () => {
+    expect(m4.trim().startsWith("begin;")).toBe(true);
+    expect(m4.trim().endsWith("commit;")).toBe(true);
+    expect(m4).toMatch(/create table if not exists public\.share_links/);
+    expect(m4).not.toMatch(/\bdrop\s|\bdelete\s+from\b|\btruncate\b/i); // "on delete cascade" is the only delete
+    expect(m4).not.toMatch(/alter table public\.(scans|scan_nutrients|households|profiles|log_entries)/i);
+  });
+  it("stores a SHA-256 hex hash, never the token; expiry ≤ 30 days; revocable", () => {
+    expect(m4).toMatch(/token_hash\s+text primary key check \(token_hash ~ '\^\[0-9a-f\]\{64\}\$'\)/);
+    expect(m4).not.toMatch(/\btoken\s+text/);
+    expect(m4).toMatch(/interval '30 days'/);
+    expect(m4).toMatch(/revoked_at\s+timestamptz/);
+  });
+  it("RLS on, no client privileges, no policies; personal keys refused", () => {
+    expect(m4).toMatch(/enable row level security/);
+    expect(m4).toMatch(/revoke all on table public\.share_links from public, anon, authenticated/);
+    expect(m4).not.toMatch(/create policy/i);
+    for (const k of ["phone", "members", "family", "health", "allergens"]) expect(m4).toContain(`'${k}'`);
+  });
+});

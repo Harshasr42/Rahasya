@@ -7,6 +7,7 @@ import { calculate } from "@/nutrition/engine";
 import { formatNutrient, type DisplayUnit } from "@/nutrition/format";
 import type { NutrientId, NutrientRecord } from "@/types/nutrition";
 import type { ProductInfo } from "@/contracts";
+import { displayName } from "@/lib/productView";
 
 export interface StoreItem {
   barcode: string;
@@ -19,7 +20,7 @@ export interface StoreItem {
 
 export type Lookup =
   | { k: "pending" }
-  | { k: "nutrition"; product: ProductInfo; nutrients: NutrientRecord[]; missing: NutrientId[]; source: "open_food_facts" | "catalogue" | "sample" }
+  | { k: "nutrition"; product: ProductInfo; nutrients: NutrientRecord[]; missing: NutrientId[]; source: "open_food_facts" | "catalogue" | "sample"; ingredients?: string | null }
   | { k: "no_nutrition"; product: ProductInfo | null }
   | { k: "unidentified" }
   | { k: "failed"; reason: "rate_limited" | "service_unavailable" | "offline" | "unavailable" };
@@ -31,6 +32,8 @@ export interface Line {
   item: StoreItem | null;
   /** Operator-entered price for items not in the item master, labelled "entered manually". */
   manualPricePaise: number | null;
+  /** Operator-typed name for an item not in the item master, labelled "named by hand". */
+  manualName?: string | null;
   lookup: Lookup;
 }
 
@@ -48,6 +51,75 @@ export const removeLine = (lines: Line[], id: string) => lines.filter((l) => l.i
 export const setLookup = (lines: Line[], barcode: string, lookup: Lookup) => lines.map((l) => (l.barcode === barcode ? { ...l, lookup } : l));
 export const setManualPrice = (lines: Line[], id: string, paise: number | null) =>
   lines.map((l) => (l.id === id ? { ...l, manualPricePaise: paise === null ? null : z.number().int().min(1).max(10_000_000).parse(paise) } : l));
+
+export const setManualName = (lines: Line[], id: string, name: string) =>
+  lines.map((l) => (l.id === id ? { ...l, manualName: z.string().trim().max(60).parse(name) || null } : l));
+
+/** Rupees typed by the operator → integer paise; null unless it is a positive amount with at most 2 decimals. */
+export function parseRupees(raw: string): number | null {
+  const s = raw.trim();
+  if (!/^\d{1,6}(\.\d{1,2})?$/.test(s)) return null;
+  const paise = new Decimal(s).mul(100).toNumber();
+  return paise >= 1 ? paise : null;
+}
+
+// ---- S2: every lookup belongs to one bill and one session; a late answer for another bill is discarded ----
+export interface LookupTicket {
+  billId: string;
+  sessionId: string;
+  barcode: string;
+}
+export function applyLookup(current: { billId: string; sessionId: string; lines: Line[] }, ticket: LookupTicket, lookup: Lookup): Line[] {
+  if (ticket.billId !== current.billId || ticket.sessionId !== current.sessionId) return current.lines;
+  return setLookup(current.lines, ticket.barcode, lookup);
+}
+
+// ---- refresh mid-bill: the bill survives in this tab; the customer's number never does (S1) ----
+const SavedLineZ = z.object({
+  id: z.string().max(20),
+  barcode: BarcodeZ,
+  qty: QtyZ,
+  item: z.object({ barcode: z.string(), name: z.string().max(80), category: z.string().max(40), pricePaise: z.number().int() }).nullable(),
+  manualPricePaise: z.number().int().min(1).max(10_000_000).nullable(),
+  manualName: z.string().max(60).nullable().optional(),
+  lookup: z.object({ k: z.enum(["pending", "nutrition", "no_nutrition", "unidentified", "failed"]) }).passthrough(),
+});
+const SavedBillZ = z.object({ v: z.literal(1), billId: z.string().max(40), lines: z.array(SavedLineZ).max(200) });
+/** Only the bill: lines, quantities, prices, lookups. No phone, consent or customer field exists in this shape. */
+export const serializeBill = (billId: string, lines: Line[]) => JSON.stringify({ v: 1, billId, lines });
+export function restoreBill(raw: string | null): { billId: string; lines: Line[] } | null {
+  if (!raw) return null;
+  try {
+    const r = SavedBillZ.safeParse(JSON.parse(raw));
+    if (!r.success) return null;
+    // A lookup that was in flight when the page closed is asked again.
+    const lines = r.data.lines.map((l) => (l.lookup.k === "pending" ? { ...l, lookup: { k: "pending" } } : l)) as Line[];
+    return { billId: r.data.billId, lines };
+  } catch {
+    return null;
+  }
+}
+
+// ---- store dashboard CSV: counts only, never a customer field ----
+export interface StoreStats {
+  bills: number;
+  processed: number;
+  identified: number;
+  missing: number;
+  summaries: number;
+  consents: number;
+}
+export function statsCsv(s: StoreStats, day: string): string {
+  const rows: [string, number][] = [
+    ["bills", s.bills],
+    ["items_processed", s.processed],
+    ["items_identified", s.identified],
+    ["items_needing_check", s.missing],
+    ["summaries_made", s.summaries],
+    ["summaries_shared_with_consent", s.consents],
+  ];
+  return ["date,metric,count", ...rows.map(([k, v]) => `${day},${k},${Math.max(0, Math.trunc(v))}`)].join("\n") + "\n";
+}
 
 export const unitPrice = (l: Line): { paise: number; origin: "item_master" | "manual" } | null =>
   l.item ? { paise: l.item.pricePaise, origin: "item_master" } : l.manualPricePaise !== null ? { paise: l.manualPricePaise, origin: "manual" } : null;
@@ -81,7 +153,8 @@ export interface ProductSummary {
 }
 
 export function productSummary(l: Line): ProductSummary {
-  const name = l.lookup.k === "nutrition" ? [l.lookup.product.brand, l.lookup.product.name].filter(Boolean).join(" ") || l.item?.name || l.barcode : (l.item?.name ?? `Item ${l.barcode}`);
+  const shelf = l.item?.name ?? l.manualName ?? null;
+  const name = l.lookup.k === "nutrition" ? displayName(l.lookup.product.brand, l.lookup.product.name) || shelf || l.barcode : (shelf ?? `Item ${l.barcode}`);
   if (l.lookup.k !== "nutrition") return { barcode: l.barcode, name, qty: l.qty, status: l.lookup.k, source: null, rows: [], basisUnit: null, netQty: null, missing: [] };
   const { nutrients, product } = l.lookup;
   const rows = KEY_NUTRIENTS.map((id) => {

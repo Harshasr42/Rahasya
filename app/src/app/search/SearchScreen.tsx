@@ -5,7 +5,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { useApp } from "@/components/AppState";
+import { destinationAfterFind, useApp } from "@/components/AppState";
 import { Alert, Header } from "@/components/ui";
 import { IconBarcode, IconCamera, IconChevron } from "@/components/icons";
 import { t } from "@/lib/i18n";
@@ -46,8 +46,9 @@ export function SearchScreen() {
 
   function choose(p: CatalogueProduct) {
     reset(sample ? { kind: "fixture", name: "catalogue" } : { kind: "live" });
-    update({ scan: catalogueToCurrent(p), portions: {} });
-    router.push("/product");
+    const c = catalogueToCurrent(p);
+    update({ scan: c, portions: {} });
+    router.push(destinationAfterFind(c, update));
   }
   function pickGroup(g: ProductGroup) {
     if (g.variants.length === 1) choose(g.variants[0]);
@@ -58,8 +59,8 @@ export function SearchScreen() {
   return (
     <>
       <Header sample={sample} step={1} />
-      <main className="page-in mx-auto w-full max-w-xl px-4 pb-16 pt-5">
-        <h1 className="text-3xl font-extrabold sm:text-4xl">{t("search.title")}</h1>
+      <main className="page-in mx-auto w-full max-w-xl px-4 pb-[calc(var(--nav-h)+2rem)] pt-5">
+        <h1 className="text-3xl font-semibold sm:text-4xl">{t("search.title")}</h1>
         <p className="mt-1 text-ink-2">{t("search.scope")}</p>
         <label htmlFor="q" className="sr-only">
           {t("search.placeholder")}
@@ -75,7 +76,7 @@ export function SearchScreen() {
             update({ searchDraft: e.target.value.slice(0, 60) });
           }}
           placeholder={t("search.placeholder")}
-          className="mt-4 min-h-14 w-full rounded-2xl border-2 border-ink bg-card px-4 text-lg font-bold"
+          className="mt-4 min-h-14 w-full rounded-2xl border border-line bg-surface px-4 text-lg font-bold"
         />
 
         <div aria-live="polite" className="mt-4">
@@ -84,11 +85,11 @@ export function SearchScreen() {
 
           {open ? (
             <section>
-              <h2 className="text-lg font-extrabold">
+              <h2 className="text-lg font-semibold">
                 {open.brand} {open.name}
               </h2>
               <p className="text-ink-2">{t("search.pickVariant")}</p>
-              <ul className="mt-2 divide-y divide-hair rounded-[22px] border-2 border-ink bg-card">
+              <ul className="mt-2 divide-y divide-line rounded-2xl border border-line bg-surface">
                 {open.variants.map((p) => (
                   <li key={p.id}>
                     <button type="button" onClick={() => choose(p)} className="pressable flex min-h-14 w-full items-center justify-between gap-3 px-4 text-left">
@@ -100,13 +101,13 @@ export function SearchScreen() {
                   </li>
                 ))}
               </ul>
-              <button type="button" onClick={() => setOpen(null)} className="mt-2 min-h-11 font-bold underline decoration-turmeric decoration-2">
+              <button type="button" onClick={() => setOpen(null)} className="mt-2 min-h-11 font-bold underline decoration-primary decoration-2">
                 {t("search.back")}
               </button>
             </section>
           ) : (
             groups.length > 0 && (
-              <ul className="divide-y divide-hair rounded-[22px] border-2 border-ink bg-card">
+              <ul className="divide-y divide-line rounded-2xl border border-line bg-surface">
                 {groups.map((g) => (
                   <li key={g.key}>
                     <button type="button" onClick={() => pickGroup(g)} className="pressable flex min-h-14 w-full items-center justify-between gap-3 px-4 py-2 text-left">
@@ -127,13 +128,13 @@ export function SearchScreen() {
           )}
 
           {res.k === "done" && groups.length === 0 && (
-            <div className="rounded-[22px] border-2 border-dashed border-ink bg-card p-4">
+            <div className="rounded-2xl border border-dashed border-line-strong bg-surface p-4">
               <p className="font-bold">{t("search.none")}</p>
               <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                <Link href="/barcode" className="pressable flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 border-ink bg-turmeric px-4 font-bold">
+                <Link href="/barcode" className="pressable flex min-h-12 items-center justify-center gap-2 rounded-xl border border-line bg-primary px-4 font-bold">
                   <IconBarcode size={20} /> {t("home.scanBarcode")}
                 </Link>
-                <Link href="/scan" className="pressable flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 border-ink bg-card px-4 font-bold">
+                <Link href="/scan" className="pressable flex min-h-12 items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 font-bold">
                   <IconCamera size={20} /> {t("home.photoLabel")}
                 </Link>
               </div>
@@ -143,7 +144,7 @@ export function SearchScreen() {
         {res.k === "idle" && (
           <p className="mt-4 text-[14px] text-ink-3">
             {t("search.tip")}{" "}
-            <Link href="/barcode" className="font-bold underline decoration-turmeric decoration-2">
+            <Link href="/barcode" className="font-bold underline decoration-primary decoration-2">
               {t("home.scanBarcode")}
             </Link>
           </p>

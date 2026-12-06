@@ -4,6 +4,7 @@
 // no personal data. This is not a server save: the UI says "on this device". (Server-side saved products need
 // migration 0003, which is not yet approved.)
 import { useSyncExternalStore } from "react";
+import { clearSnapshots, deleteSnapshot } from "./snapshots";
 
 export type RecentKind = "scan" | "barcode" | "catalogue" | "sample";
 export interface RecentEntry {
@@ -96,8 +97,15 @@ export function setSaved(key: string, saved: boolean): boolean {
   const cur = read();
   const hit = cur.find((x) => keyOf(x) === key);
   if (!hit || hit.saved === saved) return true;
+  if (!saved) void deleteSnapshot(key);
   return writeRecents(toggleSaved(cur, key));
 }
 export function forgetRecent(key: string): boolean {
+  void deleteSnapshot(key);
   return writeRecents(removeRecent(read(), key));
+}
+/** "Clear all" on the Saved page: un-stars everything and deletes every offline snapshot. History stays. */
+export async function clearSaved(): Promise<boolean> {
+  const ok = await clearSnapshots();
+  return writeRecents(read().map((x) => (x.saved ? { ...x, saved: false } : x))) && ok;
 }

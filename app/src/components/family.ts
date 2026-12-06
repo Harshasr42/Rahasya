@@ -17,6 +17,8 @@ export interface FamilyStore {
   consent(id: string, action: "grant" | "withdraw", attestedName: string): Promise<void>;
   setTarget(id: string, nutrientId: string, value: string, unit: string): Promise<void>;
   removeTarget(id: string, nutrientId: string): Promise<void>;
+  /** Remove a family member and everything attached to them (consent, targets). */
+  remove(id: string): Promise<void>;
 }
 
 export class AttestationError extends Error {}
@@ -44,6 +46,9 @@ export function liveFamily(): FamilyStore {
     async removeTarget(profileId, nutrientId) {
       await api(`/api/targets?profileId=${encodeURIComponent(profileId)}&nutrientId=${encodeURIComponent(nutrientId)}`, { method: "DELETE" });
     },
+    async remove(profileId) {
+      await api(`/api/profiles?id=${encodeURIComponent(profileId)}`, { method: "DELETE" });
+    },
   };
 }
 
@@ -55,7 +60,7 @@ export function sampleFamily(data: AppData, update: (f: (d: AppData) => Partial<
       return data.sampleProfiles.map((p) => ({ ...p, isIllustrative: true }));
     },
     async add(displayName) {
-      set((ps) => [...ps, { id: `sample-${ps.length + 1}-${displayName}`, displayName, consent: "pending", targets: [] }]);
+      set((ps) => [...ps, { id: `sample-${crypto.randomUUID()}`, displayName, consent: "pending", targets: [] }]);
     },
     async consent(id, action, attestedName) {
       const p = data.sampleProfiles.find((x) => x.id === id);
@@ -72,6 +77,9 @@ export function sampleFamily(data: AppData, update: (f: (d: AppData) => Partial<
     },
     async removeTarget(id, nutrientId) {
       set((ps) => ps.map((x) => (x.id === id ? { ...x, targets: x.targets.filter((t) => t.nutrientId !== nutrientId) } : x)));
+    },
+    async remove(id) {
+      set((ps) => ps.filter((x) => x.id !== id));
     },
   };
 }

@@ -61,7 +61,7 @@ export function ManualEntry({ onSubmit, onCancel }: { onSubmit: (p: ManualPayloa
     }
   }
 
-  const field = "mt-1 block min-h-11 w-full rounded-xl border-2 border-ink bg-card px-2";
+  const field = "mt-1 block min-h-11 w-full rounded-xl border border-line bg-surface px-2";
   return (
     <section className="mt-4 space-y-3">
       <h2 className="text-lg font-semibold">{t("scan.manualTitle")}</h2>
@@ -88,7 +88,7 @@ export function ManualEntry({ onSubmit, onCancel }: { onSubmit: (p: ManualPayloa
         </label>
       </div>
       {rows.map((r, i) => (
-        <div key={i} className="grid grid-cols-2 gap-2 rounded-xl border-2 border-hair bg-card p-2 text-sm">
+        <div key={i} className="grid grid-cols-2 gap-2 rounded-xl border border-line bg-surface p-2 text-sm">
           <select className={field} value={r.nutrientId} onChange={(e) => set(i, { nutrientId: e.target.value as NutrientId, unit: UNIT_WHITELIST[e.target.value as NutrientId][0] })} aria-label="nutrient">
             {NUTRIENT_IDS.map((id) => (
               <option key={id} value={id}>

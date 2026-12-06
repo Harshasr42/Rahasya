@@ -1,0 +1,4 @@
+- [product-name-rahasya](product-name-rahasya.md) — The product is named RAHASYA (ರಹಸ್ಯ), not "Label Padho"; Rahasya Connect is only the FSSAI…
+- [phase-gated-delivery](phase-gated-delivery.md) — final build: phases run back to back, fast mode = essentials; stop only for migrations/deploy/merge, credentials, cost
+- [round2-handoff-state](round2-handoff-state.md) — A, C done; B, D partly; E not started; read app/docs/HANDOFF.md first in a new chat
+- [lean-verification](lean-verification.md) — run only targeted tests per change, full gate once per feature group; Kannada parked for later

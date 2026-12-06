@@ -1,13 +1,15 @@
 {
   "app": {
     "name": "RAHASYA",
-    "nameKn": "ರಹಸ್ಯ",
-    "tagline": "A Kannada-first food-label understanding platform for Indian families.",
+    "tagline": "Know what’s in your food — every number traceable.",
     "sampleBadge": "Sample — not live",
     "loading": "Loading…",
     "errorGeneric": "Something went wrong. Please try again.",
-    "langToggle": "ಕನ್ನಡ / English",
-    "offline": "You seem to be offline. Check your connection and try again."
+    "offline": "You seem to be offline. Check your connection and try again.",
+    "nameSub": "Label, decoded",
+    "retry": "Try again",
+    "cancel": "Cancel",
+    "back": "Back"
   },
   "nav": {
     "scan": "Scan food",
@@ -24,13 +26,18 @@
     "fixtureClear": "Sample: clear label",
     "fixturePartial": "Sample: partly readable label",
     "fixtureUnreadable": "Sample: unreadable photo",
-    "headline": "Know what’s in your food.",
-    "subline": "Find a product. Understand it. Choose with confidence.",
+    "headline": "Scan once.",
+    "subline": "Point at any packet. See its declared nutrition for your portion, how every number was calculated, and a better choice — with honest trade-offs.",
     "fixturesNote": "Sample — not live. For trying the app without a packet.",
     "heroPeople": "Total sugars for each person, possible portion",
     "findTitle": "Find a product",
     "scanBarcode": "Scan barcode",
-    "scanBarcodeNote": "Look up a product you’ve never checked before.",
+    "scanBarcodeNote": "Fastest way to look up a packet.",
+    "eyebrow": "Food labels, decoded",
+    "heroA": "Know what’s in",
+    "heroB": "your food.",
+    "heroNote": "Scan any packet and see what it means for your portion. Every number traceable.",
+    "exploreTitle": "Everything in one place",
     "quick": "Quick",
     "photoLabel": "Photograph nutrition label",
     "photoLabelNote": "Use when the product can’t be matched or its data needs checking.",
@@ -45,7 +52,42 @@
     "sampleBarcode": "Sample: barcode lookup (recorded Open Food Facts record)",
     "sampleSearch": "Sample: search the sample catalogue",
     "retailLink": "For stores: RAHASYA Retail Connect (simulated demo)",
-    "sampleRetail": "Sample: Retail Connect bill (offline)"
+    "sampleRetail": "Sample: Retail Connect bill (offline)",
+    "headline2": "Know instantly.",
+    "headline3": "Choose better.",
+    "journeyLink": "Since Round 1: what we built, how it works, and our plan",
+    "ask": "What are you checking?",
+    "askNote": "Scan the barcode on the packet. You’ll see its declared nutrition for your portion, and where every number comes from.",
+    "photoShort": "Photograph the label",
+    "searchShort": "Search by name",
+    "whatTitle": "What RAHASYA does",
+    "what": {
+      "scan": [
+        "Scan",
+        "Your portion, sugar in teaspoons, allergens in plain words.",
+        "Scan a packet"
+      ],
+      "compare": [
+        "Compare",
+        "Better-fit choices, and why each one is there.",
+        "Compare"
+      ],
+      "family": [
+        "Family",
+        "Each person’s day against their own limits.",
+        "Open Family"
+      ],
+      "saved": [
+        "Saved",
+        "Products you keep, open even offline.",
+        "Open Saved"
+      ],
+      "act": [
+        "Shop & report",
+        "A bill summary for the customer, and help writing to FSSAI.",
+        "Open"
+      ]
+    }
   },
   "scan": {
     "title": "Scan & Confirm",
@@ -90,7 +132,13 @@
     "panelTitle": "Nutrition information",
     "productNotOnPhoto": "Product name not in the photo",
     "moreValues": "More values ({n})",
-    "needsReviewNote": "{n} value(s) need review. They won’t be used in any calculation until you fix or confirm them; the rest can be used now."
+    "needsReviewNote": "{n} value(s) need review. They won’t be used in any calculation until you fix or confirm them; the rest can be used now.",
+    "actionFailed": "That didn’t save. Your values are still here — check your connection and try again.",
+    "forBarcode": "For barcode {code}. Your values stay linked to it.",
+    "photoUnavailable": "Reading label photos isn’t available here right now.",
+    "photoUnavailableNote": "You can type the values from the packet instead. They stay on this device and are marked as added by you.",
+    "gettingReady": "Getting ready…",
+    "localOnly": "Saved on this device only, as added by you. Nothing is shared."
   },
   "state": {
     "awaiting_confirmation": "Awaiting confirmation",
@@ -196,7 +244,9 @@
     "continue": "See a better-fit alternative",
     "serving": "serving",
     "chartTitle": "Family Lens",
-    "chartNote": "Possible portion for each person, in absolute amounts. Same packet, different plates."
+    "chartNote": "Possible portion for each person, in absolute amounts. Same packet, different plates.",
+    "emptyTitle": "Pick a product first",
+    "emptyBody": "Family Lens shows what one portion of a product means for each person in your family. Scan or search a product, then open it here."
   },
   "profiles": {
     "title": "Family members",
@@ -217,7 +267,10 @@
     "targetNutrient": "Nutrient",
     "targetValue": "Amount per day",
     "close": "Close",
-    "perDay": "per day"
+    "perDay": "per day",
+    "remove": "Remove",
+    "removeConfirm": "Remove {name}? Their consent and targets are deleted too.",
+    "removeYes": "Yes, remove"
   },
   "choose": {
     "title": "Choose Better",
@@ -325,7 +378,16 @@
     "variant": "Variant",
     "brand": "Brand",
     "title": "Rahasya Connect",
-    "progress": "Step {n} of {total}"
+    "progress": "Step {n} of {total}",
+    "photos": "Photos of the packet (optional)",
+    "photosNote": "Photos stay on this phone — nothing is uploaded. Attach them yourself on the portal.",
+    "photoRemove": "Remove photo {n}",
+    "draftMake": "Write a draft for me",
+    "draftMaking": "Writing…",
+    "draftLabel": "Your message — edit it freely",
+    "draftAi": "Drafted by AI from your facts only, then checked. Read and edit before you send.",
+    "draftTemplate": "Standard draft (AI not available). Read and edit before you send.",
+    "copyDraft": "Copy message"
   },
   "product": {
     "reopening": "Opening your saved product…",
@@ -363,7 +425,7 @@
     "amountsTitle": "In {portion}:",
     "noEssentials": "No key nutrition values are available for this product.",
     "compare": "Compare alternatives",
-    "family": "Family Lens",
+    "family": "Who is this for?",
     "save": "Save on this device",
     "savedLabel": "Saved on this device",
     "saved": "Saved on this device.",
@@ -374,9 +436,21 @@
     "matchPack": "These values match my packet",
     "matchedPack": "Marked as checked against your packet (this session).",
     "checkAnother": "Check another product",
-    "nameUnknown": "Product name not in this record",
+    "nameUnknown": "Name not in record",
     "noValuesTitle": "Nutrition values",
-    "inPortion": "in {portion} — tap the row below to see how"
+    "inPortion": "in {portion} — tap the row below to see how",
+    "addedByYou": "Name added by you",
+    "addName": "Add a name",
+    "editName": "Change your name for it",
+    "saveName": "Save",
+    "namePlaceholder": "e.g. Dairy Milk 50 g",
+    "nameNote": "Kept on this device only and always marked “added by you”. It never changes the source record.",
+    "nameSaved": "Name saved on this device",
+    "savedCopy": "Saved copy from {date} — opens without internet.",
+    "savedCopyStale": "Saved copy from {date}. The data may be out of date; open it online to refresh.",
+    "refresh": "Check for newer data",
+    "savedOffline": "Saved — it opens offline too.",
+    "savedNoOffline": "Saved, but this device couldn't keep an offline copy."
   },
   "barcode": {
     "title": "Scan barcode",
@@ -385,7 +459,7 @@
     "starting": "Starting camera…",
     "stopCamera": "Stop camera",
     "noDetector": "This browser can’t read barcodes with the camera. Type the number printed under the barcode instead.",
-    "cameraDenied": "Camera not available. Type the barcode number, search, or photograph the label.",
+    "cameraDenied": "Camera permission was not given. Type the barcode number, search, or photograph the label. You can allow the camera in your browser settings.",
     "sampleHint": "Sample mode: type 8909106018327 (Boost) or 7622202818332 (Dairy Milk) to replay recorded Open Food Facts records.",
     "typeLabel": "Or type the barcode number",
     "find": "Find",
@@ -393,7 +467,14 @@
     "lookingFor": "Looking up {code}…",
     "invalid": "That doesn’t look like a complete barcode. Check the digits under the bars.",
     "otherWays": "Other ways to find it",
-    "sourceNote": "We check RAHASYA’s catalogue first, then Open Food Facts (community data, not checked against your packet)."
+    "sourceNote": "We check RAHASYA’s checked catalogue and Open Food Facts (community data, not checked against your packet). Nothing is filled in by guesswork.",
+    "lead": "Point the camera at the bars, or type the number printed under them.",
+    "pointAt": "Hold the barcode inside the frame",
+    "insecure": "The camera only works on a secure (https) page. Type the number under the barcode instead.",
+    "typeHint": "8, 12, 13 or 14 digits. Shop codes are fine too.",
+    "badCheckDigit": "One of these digits looks wrong (the last digit doesn’t match). Check the number under the bars.",
+    "empty": "Type the number printed under the barcode.",
+    "lookingStages": "Checking RAHASYA’s catalogue and Open Food Facts…"
   },
   "search": {
     "title": "Search product",
@@ -476,6 +557,485 @@
       "service_unavailable": "database down",
       "offline": "offline",
       "unavailable": "try again"
+    },
+    "manualName": "Name",
+    "namedByHand": "named by hand",
+    "priceInvalid": "Enter a price like 25 or 25.50.",
+    "removed": "Removed {name}.",
+    "undo": "Undo",
+    "csv": "Download counts (CSV)",
+    "resumed": "Bill restored after a refresh. The customer's number is never kept.",
+    "suspicious": "Values look inconsistent — check the packet",
+    "storeCode": "Store code"
+  },
+  "tabs": {
+    "label": "Main sections",
+    "scan": "Scan",
+    "compare": "Compare",
+    "family": "Family",
+    "saved": "Saved",
+    "more": "More"
+  },
+  "recovery": {
+    "title": "We couldn’t find an exact match yet. Let’s identify your product another way.",
+    "body": "No product database we can reach has barcode {code}. Pick whichever is easiest — you don’t need to do all of them.",
+    "storeCode": "{code} is a shop’s own code, so only that shop knows it. Photograph the label or search by name instead.",
+    "photoLabel": "Photograph the nutrition label",
+    "photoLabelNote": "We read the values from your packet; you check each one.",
+    "search": "Search by name or brand",
+    "searchNote": "Find it in RAHASYA’s checked catalogue.",
+    "retype": "Check the barcode digits",
+    "retypeNote": "A single wrong digit finds nothing.",
+    "manual": "Type the values from the packet",
+    "manualNote": "For when a photo isn’t possible."
+  },
+  "sanity": {
+    "title": "Looks inconsistent — check the packet",
+    "kept": "The values are shown as recorded, but this record is never ranked as an alternative.",
+    "sugars_exceed_carbohydrate": "Sugars ({sugars} g) are more than the total carbohydrate ({carbs} g).",
+    "saturated_exceeds_fat": "Saturated fat ({sat} g) is more than the total fat ({fat} g).",
+    "trans_exceeds_fat": "Trans fat ({trans} g) is more than the total fat ({fat} g).",
+    "added_exceeds_total_sugars": "Added sugars ({added} g) are more than the total sugars ({sugars} g).",
+    "impossible_amount": "At least one value is more than 100 g can physically hold.",
+    "energy_mismatch": "The energy ({declared} kcal) is far from what the protein, carbohydrate and fat suggest (about {estimate} kcal).",
+    "zero_sugar_but_sugar_ingredient": "Sugars are listed as {sugars} g, but the first ingredient is “{first}” and carbohydrate is {carbs} g."
+  },
+  "compareHub": {
+    "title": "Compare",
+    "lead": "See packets in the same category with less of what you want less of — with the trade-offs shown.",
+    "alternativesFor": "Alternatives to {name}",
+    "alternativesNote": "Same category, same per-100 g basis, ranked by the numbers.",
+    "emptyTitle": "Pick a product first",
+    "emptyBody": "Scan or search a product, then come back here to see alternatives in the same category.",
+    "notComparable": "This product can’t be compared yet",
+    "notComparableBody": "Alternatives need a barcode record or a confirmed label with values per 100 g. Try scanning its barcode.",
+    "rules": "We only compare the same category on the same basis (per 100 g with per 100 g). There is never an overall winner — every trade-off is shown."
+  },
+  "savedHub": {
+    "title": "Saved",
+    "lead": "Products you starred and the ones you checked recently.",
+    "starred": "Starred",
+    "history": "Recently checked",
+    "emptyTitle": "Nothing starred yet",
+    "emptyBody": "Open a product and tap “Save” to keep it here.",
+    "device": "Kept on this device only.",
+    "privacyLink": "What stays on your device",
+    "clearAll": "Clear all saved",
+    "clearConfirm": "Remove every starred product and its offline copy from this device? Your history stays.",
+    "cleared": "Saved products cleared.",
+    "links": "Links you shared",
+    "linkUntil": "Works until {date}",
+    "linkOff": "Turn off",
+    "linkOffDone": "Link turned off.",
+    "linkOffFail": "Couldn't turn the link off. Try again."
+  },
+  "moreHub": {
+    "title": "More",
+    "retail": "Bill summary for shops",
+    "retailNote": "RAHASYA Retail Connect — simulated, not linked to a real till.",
+    "concern": "Report a concern",
+    "concernNote": "Open a product you photographed, then choose “Report a concern”.",
+    "about": "About and sources",
+    "aboutNote": "Where the numbers come from, and what we never claim.",
+    "journey": "Since Round 1",
+    "journeyNote": "What we built and how it works.",
+    "privacy": "Privacy and your data",
+    "privacyNote": "Export or delete everything kept on this device.",
+    "language": "Language",
+    "languageNote": "Kannada text is pending review by a native speaker.",
+    "judges": "Judges’ requirements",
+    "judgesNote": "Each requirement, where it is in the app, and its honest status.",
+    "whatsapp": "WhatsApp voice assistant (Kannada)",
+    "whatsappNote": "Fixture-tested — not yet live. Needs the Meta and Sarvam keys.",
+    "buildTitle": "About this build",
+    "buildNote": "Notes for reviewers, and sample data for trying the app without a packet."
+  },
+  "about": {
+    "title": "About and sources",
+    "lead": "RAHASYA reads what a packet declares and does the arithmetic for your portion. It never guesses a value.",
+    "sources": {
+      "title": "Where the data comes from",
+      "items": [
+        "Your own packet: values read from your label photo, which you confirm one by one.",
+        "RAHASYA’s checked catalogue: records typed in twice by two people and reconciled.",
+        "Open Food Facts (ODbL): community-contributed records, not checked against your packet. Always labelled.",
+        "Nothing else is used for a product’s values. A missing value stays missing — it is never shown as 0."
+      ]
+    },
+    "never": {
+      "title": "What RAHASYA never says",
+      "items": [
+        "Words that judge a food, such as “healthy” or “healthier”.",
+        "That a food is free of an allergen, or that it fits a Jain diet. We only report what the label declares.",
+        "That a value has been checked by FSSAI.",
+        "That one product is the overall winner. Each difference is shown on its own.",
+        "Any number the engine didn’t calculate. AI never does arithmetic."
+      ]
+    },
+    "privacy": {
+      "title": "What stays on your device",
+      "items": [
+        "Recently checked and saved products.",
+        "Names you add for products that have none (“added by you”).",
+        "Values you type by hand when you are not signed in.",
+        "Label photos are sent only to read the values, and are not kept."
+      ]
+    },
+    "photos": "Photographs: Zoshua Colah, Anju Ravindranath, fuseviews and Pratiksha Mohanty on Unsplash (Unsplash License)."
+  },
+  "fam": {
+    "title": "Family",
+    "lead": "Each person’s day, measured against their own limits — added only when you choose.",
+    "add": "Add",
+    "addFirst": "Add a family member",
+    "emptyTitle": "Add the people you shop for",
+    "emptyBody": "Add yourself and your family. Then, on any product, choose who it’s for and add it to their day.",
+    "itemsToday": "{n} item(s) today",
+    "nothingToday": "Nothing added today",
+    "pill": {
+      "over": "{n} over their limit",
+      "caution": "{n} near their limit",
+      "incomplete": "{n} incomplete",
+      "ok": "Within their limits"
+    },
+    "colourNote": "Colours show progress against this person’s own reference — not whether a food is good or bad.",
+    "notMedical": "Reference values, not medical advice.",
+    "deviceOnly": "Saved on this device. Nothing about your family is sent anywhere.",
+    "memoryOnly": "This browser won’t let us save on the device, so this is kept only until the tab closes.",
+    "privacyLink": "Export or delete your family data",
+    "memberGone": "This person is no longer in your family list.",
+    "backToFamily": "Back to Family",
+    "avoids": "avoids {list}",
+    "today": "Today",
+    "entriesTitle": "Added today",
+    "addFood": "Add food",
+    "noEntries": "Nothing added for today yet. Open a product and choose “Who is this for?”.",
+    "removeEntry": "Remove {name} from today",
+    "entryRemoved": "Removed from today",
+    "undo": "Undo",
+    "weekTitle": "Last 7 days",
+    "weekNoRefs": "Set a limit for this person to see their week.",
+    "nutrient": "Nutrient",
+    "weekKey": "Green: under half · Amber: half to full (~) · Red: over (!) · Hatched: incomplete (?) · Blue: towards a target · Grey: nothing added.",
+    "deleteTitle": "Remove {name}?",
+    "deleteBody": "This removes only this person and what was added for them, from this device. It can’t be undone.",
+    "deleteConfirm": "Remove",
+    "notDeclared": "not declared",
+    "atLeast": "at least {amount}",
+    "status": {
+      "ok": "Under half of the limit",
+      "caution": "Half to full limit",
+      "over": "Over the limit",
+      "progress": "Towards the target",
+      "reached": "Target reached",
+      "neutral": "Part of the estimate",
+      "incomplete": "Incomplete — {n} item(s) have no value for this",
+      "no_reference": "No reference set",
+      "none_logged": "Nothing added yet"
+    },
+    "refLabel": {
+      "who": "WHO adult limit (< 2 g sodium a day)",
+      "who_derived": "WHO limit from this person’s energy figure",
+      "your_limit": "Your limit",
+      "your_target": "Your target",
+      "your_estimate": "Your estimate (≈)"
+    },
+    "refType": {
+      "personal_limit": "limit",
+      "recommended_intake": "target",
+      "estimated_requirement": "estimate"
+    },
+    "origin": {
+      "self": "Numbers I chose",
+      "doctor": "Numbers a doctor gave me"
+    },
+    "unit": {
+      "mgDay": "mg a day",
+      "gDay": "g a day",
+      "kcalDay": "kcal a day"
+    },
+    "age": {
+      "child_1_3": "1–3 years",
+      "child_4_8": "4–8 years",
+      "child_9_13": "9–13 years",
+      "teen_14_17": "14–17 years",
+      "adult": "Adult",
+      "older_adult": "60+ years"
+    },
+    "sex": {
+      "female": "Female",
+      "male": "Male",
+      "unspecified": "Prefer not to say"
+    },
+    "diet": {
+      "unspecified": "Not set",
+      "veg": "Vegetarian",
+      "egg": "Eggetarian",
+      "nonveg": "Non-vegetarian",
+      "jain": "Jain",
+      "vegan": "Vegan"
+    },
+    "allergen": {
+      "milk": "Milk",
+      "egg": "Egg",
+      "peanut": "Peanut",
+      "tree_nut": "Tree nuts",
+      "wheat_gluten": "Wheat / gluten",
+      "soy": "Soy",
+      "fish": "Fish",
+      "crustacean": "Shellfish",
+      "sesame": "Sesame",
+      "mustard": "Mustard",
+      "sulphite": "Sulphite"
+    },
+    "note": {
+      "watching_sugar": "Watching sugar",
+      "watching_salt": "Watching salt",
+      "watching_fat": "Watching fat",
+      "building_protein": "Building protein"
+    },
+    "form": {
+      "addTitle": "Add a family member",
+      "editTitle": "Edit",
+      "name": "Name or nickname",
+      "nameHint": "Only shown on this device.",
+      "isSelf": "This is me",
+      "ageBand": "Age",
+      "sex": "Sex",
+      "diet": "Diet",
+      "allergens": "Avoids",
+      "notes": "Health notes",
+      "refsTitle": "Limits and targets (optional)",
+      "refsNoteAdult": "Sodium uses the WHO adult limit unless you set your own. Other numbers are only used if you enter them.",
+      "refsNoteChild": "We don’t apply adult numbers to children. Enter a limit your doctor gave you, or leave it empty.",
+      "origin": "Where these numbers come from",
+      "suggested": "suggested by a health note",
+      "thisPerson": "this person",
+      "consent": "{name} agreed to have their name and these details kept on this device.",
+      "save": "Save",
+      "delete": "Remove this person",
+      "nameNeeded": "Add a name or nickname.",
+      "consentNeeded": "Please confirm that this adult agreed to be added.",
+      "badNumber": "Check the number for {nutrient}.",
+      "saveFailed": "That didn’t save. Please try again."
+    },
+    "obs": {
+      "nothing": "Nothing was added in the last 7 days.",
+      "logged": "Something was added on {n} of the last {total} days.",
+      "over": "{nutrient} was over the limit on {n} day(s).",
+      "incomplete": "{nutrient} is incomplete on {n} day(s): some items don’t declare it.",
+      "noRef": "No reference set for: {list}. Add a limit if you want to follow it."
+    },
+    "noRefsYet": "No limits set for this person yet, so nothing is coloured. Their amounts are below.",
+    "otherAmounts": "Other amounts today (no limit set)",
+    "setLimit": "Set a limit or target"
+  },
+  "who": {
+    "title": "Who is this for?",
+    "noMembers": "Add your family to see what this portion means for each person.",
+    "addFamily": "Add your family",
+    "pick": "Choose a family member",
+    "portionFor": "Portion for {name}",
+    "noRef": "No reference set for this person.",
+    "incomplete": "Today would be incomplete: some items have no value for this.",
+    "after": "With this, today: {status} ({pct}%)",
+    "addToToday": "Add to {name}’s today",
+    "added": "Added to {name}’s today",
+    "addedShort": "Added to today",
+    "seeDay": "See {name}’s day",
+    "noValues": "This product has no values we can use for a portion.",
+    "never": "Looking at a product never records anything. Only “Add to today” does."
+  },
+  "privacy": {
+    "title": "Privacy and your data",
+    "lead": "Your family’s details and what you add for them stay on this device.",
+    "onDevice": "Kept on this device",
+    "counts": "{members} family member(s) and {entries} added item(s).",
+    "rules": [
+      "Names, ages, diets, allergies, health notes, limits and the daily log stay on this device.",
+      "They are never sent to AI, never written to logs, and never cached by the app’s offline files.",
+      "Server backup is off until you choose to turn it on."
+    ],
+    "export": "Export as a file (JSON)",
+    "deleteAll": "Delete all family data",
+    "deleteTitle": "Delete all family data?",
+    "deleteBody": "This removes every family member and everything added for them from this device. It can’t be undone. Export first if you want a copy.",
+    "deleteConfirm": "Delete everything",
+    "deleted": "All family data deleted from this device",
+    "sync": "Sync status: saved on this device only."
+  },
+  "why": {
+    "title": "Why this?",
+    "source": "Source: Open Food Facts community records listed for India, retrieved {date} ({fresh}).",
+    "recent": "recent",
+    "stale": "a while ago — check the packet",
+    "category": "Same category only: “{category}”.",
+    "fallback": "Only {firstEligible} record(s) qualified in “{first}”, so its broader category “{used}” was used. Check that the alternative really is the same kind of food.",
+    "basis": "Compared per 100 {unit} with per 100 {unit} only — never across different bases.",
+    "goal": "Your goal: {goal}.",
+    "samePack": "The same product in another pack size is left out.",
+    "counts": "{total} records match this category; we fetched {fetched}, {evaluated} had usable values, and {eligible} qualified.",
+    "suspicious": "{n} record(s) looked inconsistent (for example 0 g sugar with sugar as the first ingredient) and were left out.",
+    "rank": "Shown #{rank} of {total}: {alt} against {orig} per 100 {unit}. Order: checked catalogue records before community records, then the biggest difference, then fewer trade-offs, then more values declared.",
+    "tradeoffs": "It is higher in {n} other value(s) — shown above as trade-offs.",
+    "noTradeoffs": "No trade-offs among the values both records declare.",
+    "reliability": "Community data, not checked against your packet. Always check the label before buying."
+  },
+  "bill": {
+    "title": "Where the sugar and sodium come from",
+    "lead": "A short summary written only from this bill’s numbers. Nothing is guessed.",
+    "run": "Summarise this bill",
+    "working": "Writing the summary from this bill’s numbers…",
+    "aiChecked": "AI-written, every number checked",
+    "template": "Standard summary (AI not available)",
+    "templateInvalid": "Standard summary (AI answer didn’t pass our checks)",
+    "knPending": "Kannada text is AI-translated and pending review by a native speaker.",
+    "from": "From:",
+    "total": "Bill total",
+    "dropped": "{n} AI sentence(s) were left out because they didn’t match the bill.",
+    "share": "Share as a picture",
+    "making": "Making the picture…",
+    "shareTitle": "Bill nutrition summary",
+    "shareLive": "Pictures are made for live bills only.",
+    "card": {
+      "shared": "Opened your share options. You choose where it goes.",
+      "downloaded": "Picture saved to your downloads.",
+      "failed": "The picture couldn’t be made. Please try again."
+    },
+    "link": "Make a private link (7 days)",
+    "linkMade": "Private link ready — copied. It stops working in 7 days, or when you turn it off in Saved.",
+    "linkCopy": "Copy link",
+    "linkFail": {
+      "not_enabled": "Private links aren't switched on yet (needs a database update).",
+      "sign_in": "Do the one-time person check first: photograph any label (Scan → Photograph the label), then make the link.",
+      "failed": "Couldn't make a link. Try again."
+    },
+    "linkNote": "Private links need a one-time check that you’re a person — it happens when you first photograph a label on this device."
+  },
+  "card": {
+    "subtitle": "{store} · bill nutrition summary",
+    "sugar": "Sugar per item (whole packs bought)",
+    "sodium": "Sodium per item (whole packs bought)",
+    "partial": "{n} item(s) had no nutrition information, so this is a partial summary.",
+    "declared": "Declared values from product records; not checked against each packet. Not medical advice.",
+    "simulated": "Simulated store demo — not a real till."
+  },
+  "lang": {
+    "en": "English",
+    "kn": "ಕನ್ನಡ"
+  },
+  "ab": {
+    "title": "Compare two products",
+    "lead": "Pick any two packets. We compare them per 100 g (or per 100 ml), one nutrient at a time.",
+    "slot_a": "Product A",
+    "slot_b": "Product B",
+    "useCurrent": "Use {name}",
+    "scan": "Scan or type a barcode",
+    "search": "Search by name",
+    "replace": "Replace",
+    "removeShort": "Remove",
+    "remove": "Remove {name}",
+    "src": {
+      "open_food_facts": "Open Food Facts",
+      "catalogue": "Checked catalogue",
+      "manual": "Typed by you",
+      "photo": "From your label photo"
+    },
+    "same": "Both slots hold the same product. Replace one of them.",
+    "basis": "These can’t be compared: one is declared per {a}, the other per {b}. We never compare across bases.",
+    "noBasis": "no 100 g / 100 ml basis",
+    "resultTitle": "Side by side",
+    "per100": "Per 100 {unit}, as declared. Calculated by RAHASYA’s engine.",
+    "differentCategory": "These are from different categories, so the comparison may not be like for like.",
+    "suspicious": "{name}: this record looks inconsistent — check the packet.",
+    "cantCompare": "can’t compare — not declared on {which}",
+    "both": "either",
+    "sentence": "{A} has {a} {nutrient}; {B} has {b}.",
+    "sentenceSame": "Both have {value} {nutrient}.",
+    "allergenDiff": "Allergens declared only on {A}: {a}. Only on {B}: {b}.",
+    "allergensUnknown": "Allergen information isn’t available for both, so no allergen difference is shown.",
+    "noWinner": "No overall winner — choose by what matters to you"
+  },
+  "intel": {
+    "tsp": "≈ {n} tsp",
+    "tspTotal": "total sugar in this portion",
+    "tspHow": "Approximate: total sugars ÷ 4 g per teaspoon. Total sugar includes sugar that is naturally there.",
+    "title": "Allergens, diet and ingredients",
+    "allergens": "Allergens",
+    "diet": "Diet",
+    "ingredients": "What's in the ingredient list",
+    "never": "Read from the ingredient list on record. “Not found” is not a promise that the food is free of it — check the packet.",
+    "state": {
+      "present": "Declared present",
+      "may_contain": "Declared “may contain”",
+      "not_found": "Not found in the available ingredient information",
+      "insufficient": "Not enough information"
+    },
+    "forWho": "Set for: {names}",
+    "because": "Found: {words}",
+    "dietNote": "We only match words in the ingredient list; we never say a food fits a diet.",
+    "noIngredients": "No ingredient list on record. Check the packet.",
+    "sugarNames": "Sugar names in the ingredients: {n} ({names})",
+    "insLine": "INS {ins} · {name}: {fn}",
+    "fnLine": "{fn}",
+    "sources": "Sources:",
+    "tspAddedLabel": "added sugar",
+    "tspLess": "under ½ tsp"
+  },
+  "judges": {
+    "title": "Judges’ requirements",
+    "lead": "Where each requirement lives in the app, and how far it has been tested. Statuses are kept honest: “fixture-tested” means checked against recorded data, not yet against the live service.",
+    "where": "Where",
+    "status": "Status",
+    "open": "Open it",
+    "st": {
+      "live": "Working (live data)",
+      "device": "Working, on this device",
+      "fixture": "Fixture-tested — not yet live",
+      "creds": "Needs credentials",
+      "db": "Needs a database update",
+      "review": "Pending native review",
+      "liveai": "AI tested live (Gemini)"
+    },
+    "items": {
+      "r1": {
+        "title": "1. Family Lens that really works",
+        "where": "Family tab → add members (adults and children) → open a product → “Who is this for?” → Add to today → green / amber / red day",
+        "href": "/family",
+        "status": [
+          "device"
+        ],
+        "note": "Profiles, per-member limits, daily log and dashboard are kept on this device only. Children never get adult values."
+      },
+      "r2": {
+        "title": "2. Bill → AI analysis → visual WhatsApp summary",
+        "where": "More → Bill summary for shops → finish a bill → Summarise this bill → Share as a picture → hand to customer → WhatsApp",
+        "href": "/retail",
+        "status": [
+          "liveai"
+        ],
+        "note": "Tested live with Gemini on 2026-12-06: every AI insight is checked against the bill’s facts (numbers, item names, which item is really highest) before it is shown; if the AI is unavailable or fails a check, a labelled standard summary is shown. The picture card and the WhatsApp hand-off work now. Private links: database live (checked 2026-12-06); making one needs the one-time person check (Turnstile) on the device. Simulated store, not a real POS."
+      },
+      "r3": {
+        "title": "3. Compare: why and where from, plus scan-to-scan",
+        "where": "Compare tab → alternatives → “Why this?” (source, counts, rank reason) · Compare tab → Product A / Product B",
+        "href": "/compare",
+        "status": [
+          "live"
+        ],
+        "note": "Uses Open Food Facts community data, labelled as such. Never names an overall winner; missing values say “can’t compare”."
+      },
+      "r4": {
+        "title": "4. Kannada voice assistant on WhatsApp",
+        "where": "WhatsApp: send a voice note → Sarvam speech-to-text → product lookup → Kannada text and voice reply",
+        "href": "/more",
+        "status": [
+          "fixture",
+          "creds",
+          "review"
+        ],
+        "note": "Built and tested on recorded fixtures (signature check, 24-hour window, rate limit, no audio stored). Goes live when the Meta WhatsApp and Sarvam keys are added. Kannada text pending native review."
+      }
     }
   }
 }

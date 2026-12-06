@@ -20,7 +20,7 @@ function Equation({ expression, unrounded, display }: { expression: string; unro
         return (
           <span
             key={i}
-            className={`rise num ${op ? "px-0.5 text-ink-3" : last ? "rounded-lg border-2 border-ink bg-turmeric px-2 py-0.5 font-extrabold" : "rounded-lg border-[1.5px] border-ink bg-paper px-2 py-0.5 font-bold"}`}
+            className={`rise num ${op ? "px-0.5 text-ink-3" : last ? "rounded-lg border border-line bg-primary px-2 py-0.5 font-extrabold" : "rounded-lg border border-line-strong bg-bg px-2 py-0.5 font-bold"}`}
             style={{ animationDelay: `${i * 70}ms` }}
             aria-hidden="true"
           >
@@ -57,7 +57,7 @@ export function LensRowView({ row, portion, servingQty, servingUnit }: { row: Le
     </>
   );
   return (
-    <li className="border-b border-hair last:border-0">
+    <li className="border-b border-line last:border-0">
       {calculated ? (
         <button
           type="button"
@@ -78,7 +78,7 @@ export function LensRowView({ row, portion, servingQty, servingUnit }: { row: Le
         </p>
       )}
       {calculated && open && (
-        <div id={id} className="rise mb-3 rounded-xl border-2 border-ink bg-paper p-3 text-[15px]">
+        <div id={id} className="rise mb-3 rounded-xl border border-line bg-bg p-3 text-[15px]">
           <p className="mb-2 font-extrabold">{t("family.howCalculated")}</p>
           <ol className="space-y-3">
             <li>

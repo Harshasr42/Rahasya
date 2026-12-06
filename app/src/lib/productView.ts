@@ -12,13 +12,19 @@ export interface Current {
   nutrients: NutrientRecord[];
   missingEssentials?: NutrientId[];
   countriesTags?: string[];
+  /** Ingredient text as the source gives it (used by the sanity check; never rewritten). */
+  ingredients?: string | null;
+  /** The source's own allergen and trace tags (e.g. "en:milk"); empty when the source lists none. */
+  allergenTags?: string[];
+  tracesTags?: string[];
 }
 
 // ---------- barcode lookup results (client side of /api/products/barcode/:code) ----------
 export type BarcodeView =
   | { k: "product"; current: Current; incomplete: boolean }
   | { k: "variants"; products: CatalogueProduct[] }
-  | { k: "not_found" }
+  /** Every source answered and none has this exact product → the recovery flow (never a dead end). */
+  | { k: "not_found"; storeInternal?: boolean }
   | { k: "error"; message: string; retry: boolean };
 
 /** Message keys per failure; 429 (rate limited) and 503 (OFF down) never share wording. */
@@ -33,6 +39,7 @@ export const LOOKUP_ERROR: Record<string, { message: string; retry: boolean }> =
   offline: { message: "app.offline", retry: true },
 };
 
+const strings = (x: unknown) => (Array.isArray(x) ? x.filter((v): v is string => typeof v === "string").slice(0, 50) : []);
 export function barcodeView(status: number, body: unknown): BarcodeView {
   const b = (body ?? {}) as Record<string, unknown>;
   if (status === 200 && b.status === "catalogue" && Array.isArray(b.products)) {
@@ -50,10 +57,13 @@ export function barcodeView(status: number, body: unknown): BarcodeView {
         nutrients: b.nutrients as NutrientRecord[],
         missingEssentials: (b.missingEssentials as NutrientId[]) ?? [],
         countriesTags: (b.countriesTags as string[]) ?? [],
+        ingredients: typeof b.ingredients === "string" ? b.ingredients : null,
+        allergenTags: strings(b.allergenTags),
+        tracesTags: strings(b.tracesTags),
       },
     };
   }
-  if (status === 404) return { k: "not_found" };
+  if (status === 404) return { k: "not_found", storeInternal: (b.discovery as { storeInternal?: boolean } | undefined)?.storeInternal === true };
   const code = ((b.error as { code?: string } | undefined)?.code ?? "") as string;
   return { k: "error", ...(LOOKUP_ERROR[code] ?? { message: "lookup.unavailable", retry: true }) };
 }
@@ -77,6 +87,7 @@ export function catalogueToCurrent(p: CatalogueProduct): Current {
       category: p.category,
     },
     nutrients: p.nutrients,
+    ingredients: p.ingredients,
     missingEssentials: ESSENTIALS.filter((id) => !p.nutrients.some((n) => n.nutrientId === id && n.declaredValue !== null)),
   };
 }
@@ -174,3 +185,12 @@ export function recentRef(c: Current, sample: SampleName | null): { kind: Recent
   return null;
 }
 
+
+/** "Brand Name" without repeating the brand when the record's name already is (or starts with) the brand. */
+export function displayName(brand: string | null | undefined, name: string | null | undefined): string {
+  const b = brand?.trim() ?? "";
+  const n = name?.trim() ?? "";
+  if (!b) return n;
+  if (!n) return b;
+  return n.toLowerCase().startsWith(b.toLowerCase()) ? n : `${b} ${n}`;
+}

@@ -108,3 +108,32 @@ export const IconClock = (p: P) => (
     <path d="M12 8v4l2.5 2.5" />
   </Svg>
 );
+export const IconCompare = (p: P) => (
+  <Svg {...p}>
+    <rect x="3" y="5" width="7" height="14" rx="1.5" />
+    <rect x="14" y="5" width="7" height="14" rx="1.5" />
+  </Svg>
+);
+export const IconBookmark = (p: P) => (
+  <Svg {...p}>
+    <path d="M6 4h12v16l-6-4-6 4z" />
+  </Svg>
+);
+export const IconMore = (p: P) => (
+  <Svg {...p}>
+    <circle cx="5" cy="12" r="1.25" />
+    <circle cx="12" cy="12" r="1.25" />
+    <circle cx="19" cy="12" r="1.25" />
+  </Svg>
+);
+export const IconInfo = (p: P) => (
+  <Svg {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 11v6M12 7.5v.01" />
+  </Svg>
+);
+export const IconRefresh = (p: P) => (
+  <Svg {...p}>
+    <path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6" />
+  </Svg>
+);

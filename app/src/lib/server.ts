@@ -28,8 +28,9 @@ function userClient(token: string): SupabaseClient {
 }
 
 /**
- * Service-role client: ONLY for (a) the per-IP / shared rate limits and (b) the external product cache table
- * (public community data, no user data). RLS does not apply, so it must never read household data.
+ * Service-role client: ONLY for (a) the per-IP / shared rate limits, (b) the external product cache table (public
+ * community data, no user data) and (c) share links (0004: bill facts only, owner checked in the route). RLS does not
+ * apply, so it must never read household data.
  */
 export function serviceClient(): SupabaseClient | null {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -136,13 +137,34 @@ export function anonClient(): SupabaseClient | null {
  * Public route (no sign-in): only for public data (catalogue, Open Food Facts lookups). Per-IP persistent rate limit,
  * fails closed when the limiter is unavailable; no-store; typed errors; never logs request bodies.
  */
+/**
+ * Per-instance fallback limiter, used only when the shared limiter cannot be reached (e.g. the service key or the
+ * fn_hit_ip migration is missing on a host). Root cause of on-stage scan failures: the public routes used to fail
+ * closed here, so EVERY barcode lookup answered 503. Public data only; the bucket stays bounded per IP and minute.
+ */
+const memHits = new Map<string, { n: number; reset: number }>();
+export function memoryHitIp(ip: string | null, bucket: string, windowSeconds: number, max: number, now = Date.now()): boolean {
+  if (memHits.size > 5000) for (const [k, v] of memHits) if (v.reset <= now) memHits.delete(k);
+  const key = `${bucket}|${ip ?? "unknown"}`;
+  const cur = memHits.get(key);
+  if (!cur || cur.reset <= now) {
+    memHits.set(key, { n: 1, reset: now + windowSeconds * 1000 });
+    return true;
+  }
+  cur.n++;
+  return cur.n <= max;
+}
+
 export function publicRoute<C = unknown>(bucket: string, perMinute: number, handler: (req: Request, ctx: C) => Promise<Response>) {
   return async (req: Request, ctx: C): Promise<Response> => {
+    let allowed: boolean;
     try {
-      if (!(await hitIp(clientIp(req), bucket, 60, perMinute))) return fail(429, "rate_limited", "Too many requests. Please wait a minute.");
+      allowed = await hitIp(clientIp(req), bucket, 60, perMinute);
     } catch {
-      return fail(503, "limiter_unavailable", "This service is not available right now.");
+      console.error(JSON.stringify({ route: bucket, error: "limiter_fallback_memory" }));
+      allowed = memoryHitIp(clientIp(req), bucket, 60, perMinute);
     }
+    if (!allowed) return fail(429, "rate_limited", "Too many requests. Please wait a minute.");
     try {
       return await handler(req, ctx);
     } catch (e) {

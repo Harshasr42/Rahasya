@@ -33,7 +33,7 @@ export function NutrientRow({ r, onSave, onConfirm }: { r: NutrientRecord; onSav
   }
 
   return (
-    <li className="border-b border-hair px-4 py-3 last:border-0">
+    <li className="border-b border-line px-4 py-3 last:border-0">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="text-[17px] font-bold">{label}</div>
@@ -87,16 +87,16 @@ export function NutrientRow({ r, onSave, onConfirm }: { r: NutrientRecord; onSav
               inputMode="decimal"
               value={value}
               onChange={(e) => setValue(e.target.value)}
-              className="mt-1 block min-h-11 w-full rounded-xl border-2 border-ink px-2 text-base tabular-nums"
+              className="mt-1 block min-h-11 w-full rounded-xl border border-line px-2 text-base tabular-nums"
               aria-invalid={Boolean(error)}
             />
           </label>
-          <select value={unit} onChange={(e) => setUnit(e.target.value as DeclaredUnit)} className="min-h-11 rounded-xl border-2 border-ink px-1" aria-label="unit">
+          <select value={unit} onChange={(e) => setUnit(e.target.value as DeclaredUnit)} className="min-h-11 rounded-xl border border-line px-1" aria-label="unit">
             {UNIT_WHITELIST[r.nutrientId].map((u) => (
               <option key={u}>{u}</option>
             ))}
           </select>
-          <select value={basis} onChange={(e) => setBasis(e.target.value as Basis)} className="col-span-2 min-h-11 rounded-xl border-2 border-ink px-1" aria-label="basis">
+          <select value={basis} onChange={(e) => setBasis(e.target.value as Basis)} className="col-span-2 min-h-11 rounded-xl border border-line px-1" aria-label="basis">
             {BASES.map((b) => (
               <option key={b} value={b}>
                 {t(`basis.${b === "per_serving" ? "per_serving_short" : b}`)}

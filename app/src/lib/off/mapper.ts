@@ -75,6 +75,7 @@ export const OffProductV36Z = z.object({
     last_modified_t: z.number().optional(),
     ingredients_text: z.string().optional(),
     allergens_tags: z.array(z.string()).optional(),
+    traces_tags: z.array(z.string()).optional(),
     // Observed: a record with no nutrition data comes back as `nutrition: {}` (no input_sets).
     nutrition: z.object({ input_sets: z.array(InputSetZ).optional() }).optional(),
   }),
@@ -88,6 +89,7 @@ export type OffMapped = {
   countriesTags: string[];
   ingredients: string | null;
   allergenTags: string[];
+  tracesTags: string[];
 };
 export type OffMapResult =
   | { kind: "ok"; data: OffMapped }
@@ -170,7 +172,7 @@ export function mapProductV36(body: unknown, retrievedAt: string): OffMapResult 
     category: categoryOf(p.categories_tags),
     categoryTags: p.categories_tags ?? [],
   };
-  const extras = { countriesTags: p.countries_tags ?? [], ingredients: p.ingredients_text?.trim() || null, allergenTags: p.allergens_tags ?? [] };
+  const extras = { countriesTags: p.countries_tags ?? [], ingredients: p.ingredients_text?.trim() || null, allergenTags: p.allergens_tags ?? [], tracesTags: p.traces_tags ?? [] };
 
   // Only values the record says came from the packaging, as sold, per 100 g / 100 ml / serving.
   const sets = (p.nutrition?.input_sets ?? []).filter((s) => s.source === "packaging" && s.preparation === "as_sold");

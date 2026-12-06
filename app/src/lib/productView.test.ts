@@ -42,7 +42,10 @@ describe("barcode lookup → view", () => {
     expect(two.k).toBe("variants");
   });
   it("404 → not found (fallbacks offered by the screen)", () => {
-    expect(barcodeView(404, { error: { code: "not_found" } })).toEqual({ k: "not_found" });
+    expect(barcodeView(404, { error: { code: "not_found" } })).toEqual({ k: "not_found", storeInternal: false });
+  });
+  it("404 for a shop's own code → recovery that says only the shop knows it (S3)", () => {
+    expect(barcodeView(404, { error: { code: "not_found" }, discovery: { storeInternal: true } })).toEqual({ k: "not_found", storeInternal: true });
   });
   it("429 and 503 map to different messages; neither is presented as a result", () => {
     const a = barcodeView(429, { error: { code: "rate_limited" } });
@@ -157,5 +160,15 @@ describe("reopen without a new photo", () => {
   });
   it("an unsaved local-only manual sample has no reopen reference", () => {
     expect(recentRef({ ...base, scanId: "manual-sample" }, null)).toBeNull();
+  });
+});
+
+import { displayName } from "./productView";
+describe("displayName", () => {
+  it("never repeats the brand", () => {
+    expect(displayName("Boost", "Boost")).toBe("Boost");
+    expect(displayName("Britannia", "Good Day Cashew Cookies")).toBe("Britannia Good Day Cashew Cookies");
+    expect(displayName("Horlicks", "Horlicks Lite")).toBe("Horlicks Lite");
+    expect(displayName(null, null)).toBe("");
   });
 });
