@@ -45,6 +45,10 @@ export interface AppData {
   /** A barcode the user typed or scanned — kept across fallbacks so progress is never lost. */
   barcodeDraft: string;
   searchDraft: string;
+  /** Two-product compare: the products in slots A and B (kept for this tab). */
+  compare: { a: CurrentProduct | null; b: CurrentProduct | null };
+  /** Set while the user is picking a product FOR a compare slot (scan / search return here). */
+  pickingSlot: "a" | "b" | null;
 }
 
 const KEY = "rahasya.state.v1";
@@ -60,6 +64,8 @@ export const INITIAL: AppData = {
   sampleList: [],
   barcodeDraft: "",
   searchDraft: "",
+  compare: { a: null, b: null },
+  pickingSlot: null,
 };
 
 // ---- external store ----
@@ -108,7 +114,11 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     const d = load();
     write({ ...d, ...(typeof patch === "function" ? patch(d) : patch) });
   }, []);
-  const reset = useCallback<Ctx["reset"]>((mode) => write({ ...INITIAL, mode, barcodeDraft: load().barcodeDraft, searchDraft: load().searchDraft }), []);
+  // A new product resets the product state, but never the compare slots the user is building.
+  const reset = useCallback<Ctx["reset"]>(
+    (mode) => write({ ...INITIAL, mode, barcodeDraft: load().barcodeDraft, searchDraft: load().searchDraft, compare: load().compare, pickingSlot: load().pickingSlot }),
+    [],
+  );
   const value = useMemo(() => ({ data, update, reset, ready }), [data, update, reset, ready]);
   return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;
 }
@@ -117,4 +127,15 @@ export function useApp(): Ctx {
   const c = useContext(AppCtx);
   if (!c) throw new Error("useApp outside provider");
   return c;
+}
+
+/**
+ * Where to go after a product was found. If the user was picking a product for a compare slot, it goes into that
+ * slot and they return to /compare; otherwise Quick View.
+ */
+export function destinationAfterFind(current: CurrentProduct, update: Ctx["update"]): "/compare" | "/product" {
+  const slot = load().pickingSlot;
+  if (!slot) return "/product";
+  update((d) => ({ compare: { ...d.compare, [slot]: current }, pickingSlot: null }));
+  return "/compare";
 }

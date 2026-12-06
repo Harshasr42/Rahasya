@@ -843,5 +843,37 @@
   "lang": {
     "en": "English",
     "kn": "ಕನ್ನಡ"
+  },
+  "ab": {
+    "title": "Compare two products",
+    "lead": "Pick any two packets. We compare them per 100 g (or per 100 ml), one nutrient at a time.",
+    "slot_a": "Product A",
+    "slot_b": "Product B",
+    "useCurrent": "Use {name}",
+    "scan": "Scan or type a barcode",
+    "search": "Search by name",
+    "replace": "Replace",
+    "removeShort": "Remove",
+    "remove": "Remove {name}",
+    "src": {
+      "open_food_facts": "Open Food Facts",
+      "catalogue": "Checked catalogue",
+      "manual": "Typed by you",
+      "photo": "From your label photo"
+    },
+    "same": "Both slots hold the same product. Replace one of them.",
+    "basis": "These can’t be compared: one is declared per {a}, the other per {b}. We never compare across bases.",
+    "noBasis": "no 100 g / 100 ml basis",
+    "resultTitle": "Side by side",
+    "per100": "Per 100 {unit}, as declared. Calculated by RAHASYA’s engine.",
+    "differentCategory": "These are from different categories, so the comparison may not be like for like.",
+    "suspicious": "{name}: this record looks inconsistent — check the packet.",
+    "cantCompare": "can’t compare — not declared on {which}",
+    "both": "either",
+    "sentence": "{A} has {a} {nutrient}; {B} has {b}.",
+    "sentenceSame": "Both have {value} {nutrient}.",
+    "allergenDiff": "Allergens declared only on {A}: {a}. Only on {B}: {b}.",
+    "allergensUnknown": "Allergen information isn’t available for both, so no allergen difference is shown.",
+    "noWinner": "No overall winner — choose by what matters to you"
   }
 }

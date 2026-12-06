@@ -7,7 +7,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useApp } from "@/components/AppState";
+import { destinationAfterFind, useApp } from "@/components/AppState";
 import { Button, ErrorState, Header, NavRow, Page, Skeleton } from "@/components/ui";
 import { IconBarcode, IconCamera, IconPencil, IconSearch } from "@/components/icons";
 import { t } from "@/lib/i18n";
@@ -75,7 +75,7 @@ export function BarcodeScreen() {
       if (v.k === "product") {
         reset(sample ? { kind: "fixture", name: "barcode" } : { kind: "live" });
         update({ scan: v.current, portions: {}, barcodeDraft: code });
-        router.push("/product");
+        router.push(destinationAfterFind(v.current, update));
       } else if (v.k === "variants") setPhase({ k: "variants", products: v.products });
       else if (v.k === "not_found") setPhase({ k: "not_found", code, storeInternal: !!v.storeInternal });
       else setPhase({ k: "error", message: v.message, retry: v.retry, code });
@@ -154,7 +154,7 @@ export function BarcodeScreen() {
     const c: Current = catalogueToCurrent(p);
     reset({ kind: "live" });
     update({ scan: c, portions: {} });
-    router.push("/product");
+    router.push(destinationAfterFind(c, update));
   }
 
   if (!ready) return null;

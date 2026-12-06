@@ -5,7 +5,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { useApp } from "@/components/AppState";
+import { destinationAfterFind, useApp } from "@/components/AppState";
 import { Alert, Header } from "@/components/ui";
 import { IconBarcode, IconCamera, IconChevron } from "@/components/icons";
 import { t } from "@/lib/i18n";
@@ -46,8 +46,9 @@ export function SearchScreen() {
 
   function choose(p: CatalogueProduct) {
     reset(sample ? { kind: "fixture", name: "catalogue" } : { kind: "live" });
-    update({ scan: catalogueToCurrent(p), portions: {} });
-    router.push("/product");
+    const c = catalogueToCurrent(p);
+    update({ scan: c, portions: {} });
+    router.push(destinationAfterFind(c, update));
   }
   function pickGroup(g: ProductGroup) {
     if (g.variants.length === 1) choose(g.variants[0]);
