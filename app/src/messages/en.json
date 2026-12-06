@@ -819,6 +819,23 @@
     "knPending": "Kannada text is AI-translated and pending review by a native speaker.",
     "from": "From:",
     "total": "Bill total",
-    "dropped": "{n} AI sentence(s) were left out because they didn’t match the bill."
+    "dropped": "{n} AI sentence(s) were left out because they didn’t match the bill.",
+    "share": "Share as a picture",
+    "making": "Making the picture…",
+    "shareTitle": "Bill nutrition summary",
+    "shareLive": "Pictures are made for live bills only.",
+    "card": {
+      "shared": "Opened your share options. You choose where it goes.",
+      "downloaded": "Picture saved to your downloads.",
+      "failed": "The picture couldn’t be made. Please try again."
+    }
+  },
+  "card": {
+    "subtitle": "{store} · bill nutrition summary",
+    "sugar": "Sugar per item (whole packs bought)",
+    "sodium": "Sodium per item (whole packs bought)",
+    "partial": "{n} item(s) had no nutrition information, so this is a partial summary.",
+    "declared": "Declared values from product records; not checked against each packet. Not medical advice.",
+    "simulated": "Simulated store demo — not a real till."
   }
 }

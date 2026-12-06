@@ -12,10 +12,34 @@ import type { Line } from "@/retail/basket";
 
 type State = { k: "idle" } | { k: "loading" } | { k: "done"; s: BillSummary };
 
-export function BillInsights({ lines, sample }: { lines: Line[]; sample: boolean }) {
+export function BillInsights({ lines, sample, store }: { lines: Line[]; sample: boolean; store: string }) {
   const facts = useMemo(() => billFacts(lines), [lines]);
   const [state, setState] = useState<State>({ k: "idle" });
   const [kn, setKn] = useState(false);
+  const [card, setCard] = useState<"idle" | "making" | "shared" | "downloaded" | "failed">("idle");
+
+  /** PNG summary card: the device's share sheet where files can be shared (the user picks the app), else a download. */
+  async function shareCard() {
+    setCard("making");
+    try {
+      const res = await fetch("/api/bill-card", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ store, facts }) });
+      if (!res.ok) throw new Error("card");
+      const file = new File([await res.blob()], "rahasya-bill-summary.png", { type: "image/png" });
+      if (typeof navigator !== "undefined" && navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: t("bill.shareTitle") });
+        setCard("shared");
+      } else {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(file);
+        a.download = file.name;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        setCard("downloaded");
+      }
+    } catch (e) {
+      setCard((e as Error).name === "AbortError" ? "idle" : "failed"); // the user closed the share sheet
+    }
+  }
   const byId = new Map(facts.map((f) => [f.id, f]));
 
   async function run() {
@@ -77,6 +101,15 @@ export function BillInsights({ lines, sample }: { lines: Line[]; sample: boolean
             ))}
           </ul>
           {state.s.dropped.length > 0 && <p className="mt-2 text-[13px] text-ink-3">{t("bill.dropped", { n: state.s.dropped.length })}</p>}
+          <Button variant="secondary" className="mt-3" onClick={shareCard} disabled={card === "making" || sample}>
+            {t(card === "making" ? "bill.making" : "bill.share")}
+          </Button>
+          {sample && <p className="mt-1 text-[13px] text-ink-3">{t("bill.shareLive")}</p>}
+          {card !== "idle" && card !== "making" && (
+            <p role="status" className="mt-1 text-[14px] font-bold text-ink-2">
+              {t(`bill.card.${card}`)}
+            </p>
+          )}
         </div>
       )}
     </section>

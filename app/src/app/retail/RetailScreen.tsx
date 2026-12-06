@@ -277,7 +277,7 @@ export function RetailScreen() {
               ))}
             </ul>
 
-            <BillInsights lines={lines} sample={sample} />
+            <BillInsights lines={lines} sample={sample} store={STORE.name} />
 
             {step === "summary" && (
               <div className="mt-5 grid gap-2 sm:grid-cols-2">
