@@ -10,5 +10,7 @@ export const ITEM_MASTER: StoreItem[] = [
   // Not on Open Food Facts → demonstrates "Product information unavailable" + photograph fallback.
   { barcode: "8902579000738", name: "Frooti", category: "Beverage", pricePaise: 2000 },
   { barcode: "8901063139374", name: "Britannia Bourbon 60 g", category: "Biscuits", pricePaise: 2000 },
+  // Store-internal code (EAN-13 prefix 20–29, S3): accepted and found in the item master, never rejected as a typo.
+  { barcode: "2001000000050", name: "Store-packed groundnuts 500 g", category: "Loose / store-packed", pricePaise: 9000 },
   { barcode: "8901063093287", name: "Britannia Good Day Cashew 200 g", category: "Biscuits", pricePaise: 5000 },
 ];

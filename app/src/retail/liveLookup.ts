@@ -13,6 +13,7 @@ export async function liveRetailLookup(code: string): Promise<Lookup> {
       product: v.current.product,
       nutrients: v.current.nutrients,
       missing: v.current.missingEssentials ?? [],
+      ingredients: v.current.ingredients ?? null,
       source: v.current.product.dataSource === "catalogue" ? "catalogue" : "open_food_facts",
     };
   }

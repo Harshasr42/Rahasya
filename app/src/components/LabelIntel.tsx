@@ -13,6 +13,8 @@ import { DIET_TERMS_META } from "@/data/refs/dietTerms";
 
 const grams = (r: LensRow | undefined) => (r && r.kind === "calculated" && r.unit === "g" ? r.unrounded : null);
 
+const approx = (n: string) => (n.startsWith("less") ? t("intel.tspLess") : t("intel.tsp", { n }));
+
 /** "≈ 9 tsp total sugar" for the chosen portion. Added sugar, when declared, is a separate line. */
 export function SugarSpoons({ rows }: { rows: LensRow[] }) {
   const total = teaspoons(grams(rows.find((r) => r.nutrientId === "total_sugars")));
@@ -20,8 +22,8 @@ export function SugarSpoons({ rows }: { rows: LensRow[] }) {
   if (total === null) return null;
   return (
     <p className="mt-3 text-[15px] text-ink-2" data-testid="teaspoons">
-      <span className="font-bold text-ink">{t("intel.tsp", { n: total })}</span> {t("intel.tspTotal")}
-      {added !== null && <> · {t("intel.tspAdded", { n: added })}</>}
+      <span className="font-bold text-ink">{approx(total)}</span> {t("intel.tspTotal")}
+      {added !== null && <> · {t("intel.tspAddedLabel")} {approx(added)}</>}
       <span className="block text-[13px] text-ink-3">{t("intel.tspHow")}</span>
     </p>
   );

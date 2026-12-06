@@ -70,3 +70,50 @@ describe("simulated billing", () => {
     expect(peak).toBe(2);
   });
 });
+
+import { applyLookup, parseRupees, restoreBill, serializeBill, setManualName, statsCsv } from "./basket";
+import { ITEM_MASTER } from "./store";
+import { gtinValid } from "@/lib/productView";
+
+describe("Retail safeguards", () => {
+  it("S2: a late lookup for an old bill (or another session) never changes the current bill", () => {
+    const lines = addLine([], "8901063139374", master, "a");
+    const cur = { billId: "b2", sessionId: "s1", lines };
+    const late = applyLookup(cur, { billId: "b1", sessionId: "s1", barcode: "8901063139374" }, { k: "unidentified" });
+    expect(late).toBe(lines);
+    expect(applyLookup(cur, { billId: "b2", sessionId: "s0", barcode: "8901063139374" }, { k: "unidentified" })).toBe(lines);
+    expect(applyLookup(cur, { billId: "b2", sessionId: "s1", barcode: "8901063139374" }, { k: "unidentified" })[0].lookup.k).toBe("unidentified");
+  });
+  it("S2: out-of-order answers within a bill each land on their own line", () => {
+    let l = addLine(addLine([], "8901063139374", master, "a"), "8901234567890", master, "b");
+    const cur = () => ({ billId: "b", sessionId: "s", lines: l });
+    l = applyLookup(cur(), { billId: "b", sessionId: "s", barcode: "8901234567890" }, { k: "unidentified" });
+    l = applyLookup(cur(), { billId: "b", sessionId: "s", barcode: "8901063139374" }, { k: "failed", reason: "offline" });
+    expect(l.map((x) => x.lookup.k)).toEqual(["failed", "unidentified"]);
+  });
+  it("S1: the saved bill has no customer field; tampered data is refused; pending lookups are re-asked", () => {
+    const l = setManualName(addLine([], "8901234567890", master, "a"), "a", "Loose dal");
+    const raw = serializeBill("b1", l);
+    expect(raw).not.toMatch(/phone|consent|\+91|wa\.me/i);
+    expect(restoreBill(raw)).toEqual({ billId: "b1", lines: l });
+    expect(restoreBill('{"v":1,"billId":"x","lines":[{"barcode":"<script>"}]}')).toBeNull();
+    expect(restoreBill("not json")).toBeNull();
+  });
+  it("S5: prices are typed rupees with ≤ 2 decimals, or nothing", () => {
+    expect(parseRupees("25")).toBe(2500);
+    expect(parseRupees("25.5")).toBe(2550);
+    expect(parseRupees("0.1")).toBe(10);
+    for (const bad of ["", "0", "-3", "2.555", "1e3", "abc", "₹20"]) expect(parseRupees(bad)).toBeNull();
+  });
+  it("S3: the store-internal code (prefix 20–29) is a valid symbology and is in the item master", () => {
+    const code = ITEM_MASTER.find((m) => m.barcode.startsWith("20"))!.barcode;
+    expect(gtinValid(code)).toBe(true);
+    expect(addLine([], code, ITEM_MASTER, "a")[0].item?.pricePaise).toBe(9000);
+  });
+  it("dashboard CSV has counts only", () => {
+    const csv = statsCsv({ bills: 2, processed: 5, identified: 4, missing: 1, summaries: 2, consents: 1 }, "2026-12-06");
+    expect(csv.split("\n")[0]).toBe("date,metric,count");
+    expect(csv).toContain("2026-12-06,summaries_shared_with_consent,1");
+    expect(csv).not.toMatch(/\d{10}/);
+  });
+});

@@ -14,8 +14,8 @@ Status words: **working** · **partial** · **UI-only** · **broken** · **unrel
 | Compare (alternatives) | partial | Works; **no "Why this?" panel**; broad OFF categories give odd matches (Boost → Gits Khatta Dhokla) — Phase B |
 | Family Lens | partial | Product-centred only; profiles/log/dashboard are Phase C |
 | Saved | working | IndexedDB snapshots, offline reopen, clear all; PWA shell (Phase B) |
-| Retail Connect | partial | Simulated; plain-text summary; Phase D |
-| Rahasya Connect | partial | Draft + portal link; Phase D |
+| Retail Connect | working (simulated) | Checklist + S1/S2/S3/S5 tested (Phase D); not a real POS — `docs/retail-scope.md` |
+| Rahasya Connect | working (AI fixture-tested) | Evidence photos on device, guarded draft (template fallback), copy, official portal; live AI call not made |
 | Kannada | broken/removed | Phase D |
 
 ## Known flaws
@@ -34,8 +34,10 @@ Status words: **working** · **partial** · **UI-only** · **broken** · **unrel
 | Compare gives no reason / cold compare slow | B | Open |
 | Saved items are identifiers only | B | **Fixed** (snapshots, SV-02, PWA-02) |
 | Family Lens only partial | C | Open |
-| Bill summary is plain text | D | Open |
+| Bill summary is plain text | D | **Fixed** (insights + PNG card + private link API; link needs migration 0004) |
 | Kannada removed | D | Open |
 | Search catalogue empty; migrations not run; live photo untested | E | Open (needs approval / data) |
 | Deploy host: service-role key, `fn_hit_ip`, Turnstile hostname, extraction keys | E | **Not reproducible locally** (all work here); check on Vercel at go-live |
 | OFF base URL defaults to staging (`world.openfoodfacts.net`) | E | Staging returns real India data; set production explicitly at go-live |
+| Bottom navigation covered sheet buttons on phones (sheet inside the page stacking context) | D | **Fixed** — Sheet portalled to `<body>` (E2E RC-01) |
+| Retail status chip overlapped quantity buttons at 360 px | D | **Fixed** (visual QA) |

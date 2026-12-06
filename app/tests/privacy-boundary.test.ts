@@ -53,3 +53,19 @@ describe("service worker (public/sw.js) caches only the app shell and static fil
     expect(has(sw, ["rahasya-family", "rahasya-saved", "indexedDB", "localStorage", "sessionStorage", "@/family/"])).toBe(false);
   });
 });
+
+describe("S1 — customer phone numbers never persist", () => {
+  const retail = files.filter((f) => /(^|\/)(retail\/|app\/retail\/)/.test(rel(f)) && !f.endsWith(".test.ts"));
+  it("retail code never logs, and never sends or stores the phone", () => {
+    expect(retail.length).toBeGreaterThan(3);
+    for (const f of retail) {
+      const s = src(f);
+      expect(s, rel(f)).not.toContain("console.");
+      // the phone state may only reach the wa.me link the customer opens themselves
+      for (const line of s.split("\n").filter((l) => /phone|e164/i.test(l))) expect(line, `${rel(f)}: ${line}`).not.toMatch(/localStorage|sessionStorage|indexedDB|fetch\(|api<|setItem/);
+    }
+  });
+  it("the AI and card routes receive bill facts only", () => {
+    for (const r of ["app/api/ai/bill-summary/route.ts", "app/api/bill-card/route.tsx"]) expect(src(join(ROOT, r))).not.toMatch(/phone|e164|wa\.me/i);
+  });
+});

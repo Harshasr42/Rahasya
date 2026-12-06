@@ -3,6 +3,7 @@
 // insight is validated (src/retail/billInsights.ts). If the AI is unavailable or fails validation, the deterministic
 // template is shown and labelled. Kannada AI text is marked "pending native review".
 import { useMemo, useState } from "react";
+import { makeLink, type LinkResult } from "@/lib/shareLinksClient";
 import { Button, Skeleton, StatusPill } from "./ui";
 import { IconCheck } from "./icons";
 import { t } from "@/lib/i18n";
@@ -17,6 +18,7 @@ export function BillInsights({ lines, sample, store }: { lines: Line[]; sample: 
   const [state, setState] = useState<State>({ k: "idle" });
   const [kn, setKn] = useState(false);
   const [card, setCard] = useState<"idle" | "making" | "shared" | "downloaded" | "failed">("idle");
+  const [link, setLink] = useState<LinkResult | null>(null);
 
   /** PNG summary card: the device's share sheet where files can be shared (the user picks the app), else a download. */
   async function shareCard() {
@@ -109,6 +111,31 @@ export function BillInsights({ lines, sample, store }: { lines: Line[]; sample: 
             <p role="status" className="mt-1 text-[14px] font-bold text-ink-2">
               {t(`bill.card.${card}`)}
             </p>
+          )}
+          {!sample && (card === "downloaded" || card === "failed") && (
+            <div className="mt-2">
+              <Button
+                variant="secondary"
+                onClick={async () => {
+                  const r = await makeLink({ store, facts }, store);
+                  if (r.ok) await navigator.clipboard?.writeText(r.url).catch(() => undefined);
+                  setLink(r);
+                }}
+              >
+                {t("bill.link")}
+              </Button>
+              {link && (
+                <p role="status" className="mt-1 break-all text-[14px]">
+                  {link.ok ? (
+                    <>
+                      {t("bill.linkMade")} <a className="font-bold text-primary-ink underline" href={link.url}>{link.url}</a>
+                    </>
+                  ) : (
+                    t(`bill.linkFail.${link.reason}`)
+                  )}
+                </p>
+              )}
+            </div>
           )}
         </div>
       )}

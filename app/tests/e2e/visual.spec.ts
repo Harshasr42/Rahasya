@@ -87,3 +87,25 @@ test.describe("@visual S6 baseline", () => {
     await audit(page, "scan-recovery", info.project.name);
   });
 });
+
+test.describe("@visual Phase D", () => {
+  test("retail bill with lines, consent form; Rahasya Connect summary step", async ({ page }, info) => {
+    await page.goto("/retail?fixture=retail");
+    for (const code of ["8909106018327", "2001000000050", "8901234567890"]) {
+      await page.getByPlaceholder("Scan or type barcode").fill(code);
+      await page.getByRole("button", { name: "Add", exact: true }).click();
+    }
+    await expect(page.getByText("Looking up…")).toHaveCount(0, { timeout: 10_000 });
+    await audit(page, "retail-bill", info.project.name);
+    await page.getByRole("button", { name: "Finish billing" }).click();
+    await page.getByRole("button", { name: "Hand to customer to share" }).click();
+    await audit(page, "retail-consent", info.project.name);
+    await openSampleBoost(page);
+    await page.getByRole("button", { name: "Report a concern" }).first().click();
+    await page.getByRole("button", { name: "I suspect something is wrong" }).click();
+    await page.getByRole("button", { name: /misleading nutrition/ }).click();
+    await page.getByRole("button", { name: "Next" }).click();
+    await page.getByRole("button", { name: "Next" }).click();
+    await audit(page, "rahasya-connect", info.project.name);
+  });
+});

@@ -6,12 +6,14 @@ import { Button, EmptyState, Header, Page, Toast } from "@/components/ui";
 import { IconBookmark } from "@/components/icons";
 import { t } from "@/lib/i18n";
 import { clearSaved, useRecents } from "@/lib/recents";
+import { revokeLink, useMyLinks } from "@/lib/shareLinksClient";
 
 // Saved tab: products you starred (full snapshots in IndexedDB, so they open offline), then everything you checked
 // recently (identifiers only). Both live on this device only.
 export default function SavedPage() {
   const anySaved = useRecents().some((r) => r.saved);
   const [toast, setToast] = useState<string | null>(null);
+  const links = useMyLinks();
   return (
     <>
       <Header sample={false} />
@@ -50,6 +52,26 @@ export default function SavedPage() {
           </h2>
           <RecentList />
         </section>
+        {links.length > 0 && (
+          <section aria-labelledby="links-h" className="mt-8">
+            <h2 id="links-h" className="text-lg font-extrabold">
+              {t("savedHub.links")}
+            </h2>
+            <ul className="mt-2 divide-y divide-line rounded-2xl border border-line bg-surface">
+              {links.map((l) => (
+                <li key={l.path} className="flex items-center justify-between gap-2 px-4 py-2">
+                  <span className="min-w-0">
+                    <span className="block truncate font-bold">{l.label}</span>
+                    <span className="block text-[13px] text-ink-3">{t("savedHub.linkUntil", { date: l.expiresAt.slice(0, 10) })}</span>
+                  </span>
+                  <Button variant="secondary" onClick={async () => setToast(t((await revokeLink(l.path)) ? "savedHub.linkOffDone" : "savedHub.linkOffFail"))}>
+                    {t("savedHub.linkOff")}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         <p className="mt-6 text-[14px] text-ink-3">
           {t("savedHub.device")}{" "}
           <Link href="/about#privacy" className="font-bold text-primary">

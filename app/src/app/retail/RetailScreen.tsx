@@ -5,14 +5,23 @@
 // Session-only: nothing about the customer is stored or sent to a server.
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { BillInsights } from "@/components/BillInsights";
 import { Button, Wordmark } from "@/components/ui";
 import { IconBarcode, IconCheck, IconClose, IconExternal, IconMinus, IconPlus } from "@/components/icons";
 import { t } from "@/lib/i18n";
 import { cleanBarcode, displayName, gtinValid } from "@/lib/productView";
+import { checkSanity } from "@/nutrition/sanity";
 import {
   addLine,
+  applyLookup,
+  parseRupees,
+  restoreBill,
+  serializeBill,
+  setManualName,
+  statsCsv,
+  type LookupTicket,
+  type StoreStats,
   basketSummary,
   billTotal,
   buildMessage,
@@ -21,7 +30,6 @@ import {
   removeLine,
   rupees,
   runQueue,
-  setLookup,
   setManualPrice,
   setQty,
   unitPrice,
@@ -42,10 +50,39 @@ export function RetailScreen() {
   const [step, setStep] = useState<Step>("bill");
   const [code, setCode] = useState("");
   const [err, setErr] = useState<string | null>(null);
-  const [stats, setStats] = useState({ bills: 0, processed: 0, identified: 0, missing: 0, summaries: 0, consents: 0 });
+  const [stats, setStats] = useState<StoreStats>({ bills: 0, processed: 0, identified: 0, missing: 0, summaries: 0, consents: 0 });
+  const [removed, setRemoved] = useState<{ line: Line; index: number } | null>(null);
+  const [resumed, setResumed] = useState(false);
   const seq = useRef(0);
-  const queue = useRef<string[]>([]);
+  const queue = useRef<LookupTicket[]>([]);
   const running = useRef(false);
+  // S2: every lookup carries this bill's id and this page session's id; answers for another bill are dropped.
+  const session = useRef(`s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`);
+  const billId = useRef(`b${Date.now().toString(36)}`);
+  const live = useRef({ billId: billId.current, sessionId: session.current, lines });
+  live.current = { billId: billId.current, sessionId: session.current, lines };
+  const STORE_KEY = `rahasya.retail.bill.v1${sample ? ".sample" : ""}`;
+
+  // A refresh keeps the bill (this tab only); the customer's number lives only in the consent form's memory.
+  useEffect(() => {
+    const r = restoreBill(sessionStorage.getItem(STORE_KEY));
+    if (!r || r.lines.length === 0) return;
+    billId.current = r.billId;
+    seq.current = r.lines.length + 1;
+    setLines(r.lines); // eslint-disable-line react-hooks/set-state-in-effect -- one-time restore from this tab's storage
+    setResumed(true);
+    for (const l of r.lines) if (l.lookup.k === "pending") queue.current.push({ billId: r.billId, sessionId: session.current, barcode: l.barcode });
+    pump();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    try {
+      if (lines.length) sessionStorage.setItem(STORE_KEY, serializeBill(billId.current, lines));
+      else sessionStorage.removeItem(STORE_KEY);
+    } catch {
+      /* storage blocked: the bill lives for this page only */
+    }
+  }, [lines, STORE_KEY]);
 
   async function resolve(barcode: string): Promise<Lookup> {
     if (sample) {
@@ -60,9 +97,10 @@ export function RetailScreen() {
     if (running.current) return;
     running.current = true;
     const batch = queue.current.splice(0);
-    runQueue(batch, async (b) => {
-      const lk = await resolve(b).catch((): Lookup => ({ k: "failed", reason: "unavailable" }));
-      setLines((ls) => setLookup(ls, b, lk));
+    runQueue(batch, async (ticket) => {
+      if (ticket.billId !== live.current.billId) return; // the bill changed before this lookup started
+      const lk = await resolve(ticket.barcode).catch((): Lookup => ({ k: "failed", reason: "unavailable" }));
+      setLines((ls) => applyLookup({ ...live.current, lines: ls }, ticket, lk));
     }).finally(() => {
       running.current = false;
       if (queue.current.length) pump();
@@ -76,7 +114,7 @@ export function RetailScreen() {
     const isNew = !lines.some((l) => l.barcode === c);
     setLines((ls) => addLine(ls, c, ITEM_MASTER, `l${++seq.current}`));
     if (isNew) {
-      queue.current.push(c);
+      queue.current.push({ billId: billId.current, sessionId: session.current, barcode: c });
       pump();
     }
   }
@@ -96,8 +134,28 @@ export function RetailScreen() {
     setStep("summary");
   }
   function newBill() {
+    billId.current = `b${Date.now().toString(36)}${seq.current}`;
+    queue.current = [];
     setLines([]);
+    setRemoved(null);
+    setResumed(false);
     setStep("bill");
+  }
+  function remove(l: Line) {
+    setRemoved({ line: l, index: lines.indexOf(l) });
+    setLines((ls) => removeLine(ls, l.id));
+  }
+  function undo() {
+    if (!removed) return;
+    setLines((ls) => (ls.some((x) => x.barcode === removed.line.barcode) ? ls : [...ls.slice(0, removed.index), removed.line, ...ls.slice(removed.index)]));
+    setRemoved(null);
+  }
+  function downloadCsv() {
+    const day = new Date().toISOString().slice(0, 10);
+    const url = URL.createObjectURL(new Blob([statsCsv(stats, day)], { type: "text/csv" }));
+    const a = Object.assign(document.createElement("a"), { href: url, download: `rahasya-store-counts-${day}.csv` });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   return (
@@ -134,9 +192,19 @@ export function RetailScreen() {
             </div>
           ))}
         </section>
-        <p className="mt-1 text-[12px] text-ink-3">
-          {STORE.name}, {STORE.city} · {t("retail.dashboardNote")}
+        <p className="mt-1 flex flex-wrap items-center gap-x-3 text-[12px] text-ink-3">
+          <span>
+            {STORE.name}, {STORE.city} · {t("retail.dashboardNote")}
+          </span>
+          <button type="button" onClick={downloadCsv} className="min-h-11 font-bold text-primary-ink underline">
+            {t("retail.csv")}
+          </button>
         </p>
+        {resumed && (
+          <p role="status" className="mt-2 rounded-xl bg-info-wash px-3 py-2 text-[14px]">
+            {t("retail.resumed")}
+          </p>
+        )}
 
         {step === "bill" && (
           <section className="mt-5">
@@ -184,11 +252,24 @@ export function RetailScreen() {
                 return (
                   <li key={l.id} className="rise grid grid-cols-[1fr_auto] gap-2 px-4 py-3">
                     <div className="min-w-0">
-                      <div className="truncate font-bold">{l.lookup.k === "nutrition" ? displayName(l.lookup.product.brand, l.lookup.product.name) || l.item?.name : (l.item?.name ?? `${t("retail.unknownItem")} ${l.barcode}`)}</div>
+                      <div className="truncate font-bold">{l.lookup.k === "nutrition" ? displayName(l.lookup.product.brand, l.lookup.product.name) || l.item?.name || l.manualName : (l.item?.name ?? l.manualName ?? `${t("retail.unknownItem")} ${l.barcode}`)}</div>
                       <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[12px]">
                         <StatusChip lookup={l.lookup} />
                         <span className="text-ink-3">{l.item?.category ?? t("retail.notInMaster")}</span>
+                        {/^2\d{12}$/.test(l.barcode) && <span className="text-ink-3">{t("retail.storeCode")}</span>}
+                        {!l.item && l.manualName && <span className="text-ink-3">{t("retail.namedByHand")}</span>}
                       </div>
+                      {!l.item && (
+                        <label className="mt-1.5 flex items-center gap-1.5 text-[13px] font-bold">
+                          {t("retail.manualName")}
+                          <input
+                            maxLength={60}
+                            defaultValue={l.manualName ?? ""}
+                            className="min-w-0 flex-1 rounded-lg border border-line-strong bg-bg px-2 py-1"
+                            onBlur={(e) => setLines((ls) => setManualName(ls, l.id, e.target.value))}
+                          />
+                        </label>
+                      )}
                       {!p && (
                         <label className="mt-1.5 flex items-center gap-1.5 text-[13px] font-bold">
                           {t("retail.manualPrice")} ₹
@@ -196,8 +277,11 @@ export function RetailScreen() {
                             inputMode="decimal"
                             className="w-20 rounded-lg border border-line-strong bg-bg px-2 py-1"
                             onBlur={(e) => {
-                              const v = Number(e.target.value);
-                              if (Number.isFinite(v) && v > 0) setLines((ls) => setManualPrice(ls, l.id, Math.round(v * 100)));
+                              if (!e.target.value.trim()) return;
+                              const paise = parseRupees(e.target.value);
+                              if (paise === null) return setErr(t("retail.priceInvalid"));
+                              setErr(null);
+                              setLines((ls) => setManualPrice(ls, l.id, paise));
                             }}
                           />
                         </label>
@@ -214,7 +298,7 @@ export function RetailScreen() {
                         <button type="button" aria-label={t("product.more")} disabled={l.qty >= 99} onClick={() => setLines((ls) => setQty(ls, l.id, l.qty + 1))} className="pressable grid size-9 place-items-center rounded-lg border border-line-strong disabled:opacity-40">
                           <IconPlus size={14} />
                         </button>
-                        <button type="button" aria-label={t("retail.remove")} onClick={() => setLines((ls) => removeLine(ls, l.id))} className="pressable grid size-9 place-items-center rounded-lg text-ink-3">
+                        <button type="button" aria-label={t("retail.remove")} onClick={() => remove(l)} className="pressable grid size-9 place-items-center rounded-lg text-ink-3">
                           <IconClose size={14} />
                         </button>
                       </div>
@@ -223,6 +307,14 @@ export function RetailScreen() {
                 );
               })}
             </ul>
+            {removed && (
+              <p role="status" className="mt-2 flex items-center justify-between gap-2 rounded-xl border border-line bg-surface px-3 py-1">
+                {t("retail.removed", { name: removed.line.item?.name ?? removed.line.manualName ?? removed.line.barcode })}
+                <button type="button" onClick={undo} className="min-h-11 px-2 font-bold text-primary-ink underline">
+                  {t("retail.undo")}
+                </button>
+              </p>
+            )}
             <div className="mt-3 flex items-center justify-between rounded-2xl border border-line bg-ink px-4 py-3 text-bg">
               <span className="font-bold">
                 {t("retail.total")}
@@ -254,6 +346,9 @@ export function RetailScreen() {
                     </div>
                     <StatusChip lookup={lines[i].lookup} />
                   </div>
+                  {lines[i].lookup.k === "nutrition" && checkSanity((lines[i].lookup as Extract<Lookup, { k: "nutrition" }>).nutrients, (lines[i].lookup as Extract<Lookup, { k: "nutrition" }>).ingredients ?? null).state === "suspicious" && (
+                    <p className="mt-1 text-[13px] font-bold text-danger">{t("retail.suspicious")}</p>
+                  )}
                   {p.status === "nutrition" ? (
                     <>
                       <div className="mt-2 grid grid-cols-5 gap-1 text-center">
@@ -317,7 +412,7 @@ function StatusChip({ lookup }: { lookup: Lookup }) {
   const m = map[lookup.k];
   const src = lookup.k === "nutrition" ? (lookup.source === "open_food_facts" ? t("retail.src.off") : lookup.source === "sample" ? t("retail.src.sample") : t("retail.src.catalogue")) : null;
   return (
-    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-bold ${m.cls}`}>
+    <span className={`inline-flex max-w-full items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-bold ${m.cls}`}>
       {lookup.k === "nutrition" && <IconCheck size={11} />}
       {t(m.key)}
       {src && ` · ${src}`}
@@ -331,6 +426,13 @@ function Consent({ lines, onOpened, onCancel, opened, onNewBill }: { lines: Line
   const [prices, setPrices] = useState(false);
   const [phone, setPhone] = useState("");
   const [confirmed, setConfirmed] = useState(false);
+  // S1: the number exists only in this component's memory. Cleared on share, cancel and new bill (unmount), and when
+  // the page is hidden for unload or the back-forward cache.
+  useEffect(() => {
+    const wipe = () => (setPhone(""), setConfirmed(false));
+    window.addEventListener("pagehide", wipe);
+    return () => window.removeEventListener("pagehide", wipe);
+  }, []);
   const e164 = normalisePhone(phone);
   const appUrl = typeof window !== "undefined" ? window.location.origin : "";
   const message = buildMessage(lines, { includePrices: prices, storeName: STORE.name, appUrl });
@@ -390,7 +492,11 @@ function Consent({ lines, onOpened, onCancel, opened, onNewBill }: { lines: Line
           target="_blank"
           rel="noopener noreferrer"
           onClick={(e) => {
-            if (!(agree && e164 && confirmed)) return e.preventDefault();
+            e.preventDefault();
+            if (!(agree && e164 && confirmed)) return;
+            window.open(waLink(e164, message), "_blank", "noopener,noreferrer");
+            setPhone("");
+            setConfirmed(false);
             onOpened();
           }}
           className={`pressable flex min-h-14 items-center justify-center gap-2 rounded-xl border px-4 text-lg font-extrabold ${agree && e164 && confirmed ? "border-primary bg-primary text-bg" : "cursor-not-allowed border-line bg-muted text-ink-3"}`}

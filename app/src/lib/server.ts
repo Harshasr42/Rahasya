@@ -28,8 +28,9 @@ function userClient(token: string): SupabaseClient {
 }
 
 /**
- * Service-role client: ONLY for (a) the per-IP / shared rate limits and (b) the external product cache table
- * (public community data, no user data). RLS does not apply, so it must never read household data.
+ * Service-role client: ONLY for (a) the per-IP / shared rate limits, (b) the external product cache table (public
+ * community data, no user data) and (c) share links (0004: bill facts only, owner checked in the route). RLS does not
+ * apply, so it must never read household data.
  */
 export function serviceClient(): SupabaseClient | null {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;

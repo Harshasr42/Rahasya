@@ -345,7 +345,16 @@
     "variant": "Variant",
     "brand": "Brand",
     "title": "Rahasya Connect",
-    "progress": "Step {n} of {total}"
+    "progress": "Step {n} of {total}",
+    "photos": "Photos of the packet (optional)",
+    "photosNote": "Photos stay on this phone — nothing is uploaded. Attach them yourself on the portal.",
+    "photoRemove": "Remove photo {n}",
+    "draftMake": "Write a draft for me",
+    "draftMaking": "Writing…",
+    "draftLabel": "Your message — edit it freely",
+    "draftAi": "Drafted by AI from your facts only, then checked. Read and edit before you send.",
+    "draftTemplate": "Standard draft (AI not available). Read and edit before you send.",
+    "copyDraft": "Copy message"
   },
   "product": {
     "reopening": "Opening your saved product…",
@@ -515,7 +524,16 @@
       "service_unavailable": "database down",
       "offline": "offline",
       "unavailable": "try again"
-    }
+    },
+    "manualName": "Name",
+    "namedByHand": "named by hand",
+    "priceInvalid": "Enter a price like 25 or 25.50.",
+    "removed": "Removed {name}.",
+    "undo": "Undo",
+    "csv": "Download counts (CSV)",
+    "resumed": "Bill restored after a refresh. The customer's number is never kept.",
+    "suspicious": "Values look inconsistent — check the packet",
+    "storeCode": "Store code"
   },
   "tabs": {
     "label": "Main sections",
@@ -571,7 +589,12 @@
     "privacyLink": "What stays on your device",
     "clearAll": "Clear all saved",
     "clearConfirm": "Remove every starred product and its offline copy from this device? Your history stays.",
-    "cleared": "Saved products cleared."
+    "cleared": "Saved products cleared.",
+    "links": "Links you shared",
+    "linkUntil": "Works until {date}",
+    "linkOff": "Turn off",
+    "linkOffDone": "Link turned off.",
+    "linkOffFail": "Couldn't turn the link off. Try again."
   },
   "moreHub": {
     "title": "More",
@@ -838,6 +861,14 @@
       "shared": "Opened your share options. You choose where it goes.",
       "downloaded": "Picture saved to your downloads.",
       "failed": "The picture couldn’t be made. Please try again."
+    },
+    "link": "Make a private link (7 days)",
+    "linkMade": "Private link ready — copied. It stops working in 7 days, or when you turn it off in Saved.",
+    "linkCopy": "Copy link",
+    "linkFail": {
+      "not_enabled": "Private links aren't switched on yet (needs a database update).",
+      "sign_in": "Private links need you to be signed in first.",
+      "failed": "Couldn't make a link. Try again."
     }
   },
   "card": {
@@ -887,7 +918,6 @@
   "intel": {
     "tsp": "≈ {n} tsp",
     "tspTotal": "total sugar in this portion",
-    "tspAdded": "added sugar ≈ {n} tsp",
     "tspHow": "Approximate: total sugars ÷ 4 g per teaspoon. Total sugar includes sugar that is naturally there.",
     "title": "Allergens, diet and ingredients",
     "allergens": "Allergens",
@@ -907,6 +937,8 @@
     "sugarNames": "Sugar names in the ingredients: {n} ({names})",
     "insLine": "INS {ins} · {name}: {fn}",
     "fnLine": "{fn}",
-    "sources": "Sources:"
+    "sources": "Sources:",
+    "tspAddedLabel": "added sugar",
+    "tspLess": "under ½ tsp"
   }
 }

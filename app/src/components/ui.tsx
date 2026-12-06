@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { t } from "@/lib/i18n";
@@ -434,7 +435,8 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
     else el.style.transform = "";
   };
 
-  return (
+  // Portalled to <body>: inside the page's stacking context the bottom navigation would cover the sheet's buttons.
+  return createPortal(
     <div
       className={`fixed inset-0 z-50 flex items-end justify-center bg-ink/40 transition-opacity duration-300 [@starting-style]:opacity-0 ${closing ? "opacity-0" : ""}`}
       role="dialog"
@@ -457,7 +459,8 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

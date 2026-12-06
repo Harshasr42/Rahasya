@@ -39,3 +39,14 @@ E2E = `tests/e2e/*.spec.ts` (Playwright, production build, 360 / 412 / 1366 px).
 | PWA-01 | App | Manifest standalone, 192/512 icons | E2E `@pwa` | Pass |
 | PWA-02 | App | Network OFF → Saved page + saved product open; caches hold no /api | E2E `@pwa` | Pass |
 | — | Label claims | Claim-threshold check | — | **Not shipped**: thresholds not yet verified clause-by-clause against FSSAI Claims 2018 |
+| RT-03 | Retail | Remove → Undo | E2E `@retail` | Pass |
+| RT-04 | Retail | Unknown item: Price unavailable + partial total (S5); bad price refused; named + priced by hand, labelled | E2E + unit | Pass |
+| RT-05 | Retail | S3 store-internal code 2001000000050 accepted, priced from item master | E2E + unit | Pass |
+| RT-06 | Retail | S2 late answer for the previous bill never changes the next bill; out-of-order within a bill | E2E + unit | Pass |
+| RT-07 | Retail | S1 consent unticked, invalid number, confirm, preview, wa.me opens, number cleared, never in storage; refresh keeps bill not number; CSV counts only | E2E + unit + static grep | Pass |
+| SL-01 | Share links | Token 32 B base64url, SHA-256 stored, malformed/unknown/expired/revoked → 404 | unit `shareTokens.test.ts` | Pass |
+| SL-02 | Share links | S4: no token / forged token → 401; revoke owner-filtered; extra fields (phone) → 400 | unit `share-routes.test.ts` (Supabase mocked) | Pass |
+| SL-03 | Share links | 0004 on PGlite: applies, re-runs, RLS, anon/authenticated denied, hash/expiry/personal-key checks, rollback | `supabase/checks/pglite-0004.mjs` 16/16 + static SQL tests | Pass (**not run on Supabase**) |
+| RC-01 | Rahasya Connect | Photo stays on device (no upload), draft labelled + editable, copy, official portal, never "submitted" | E2E `@rahasya` (AI stubbed) | Pass |
+| RC-02 | Rahasya Connect | AI draft guard: timeout / invalid JSON / invented number / submission wording → template; bad body 400 | unit `concern-route.test.ts`, `concernDraft.test.ts` | Pass |
+| — | Rahasya Connect / bill AI | Live Gemini call | — | **Blocked**: needs your OK (cost) |
