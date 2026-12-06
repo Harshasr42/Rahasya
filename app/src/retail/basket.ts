@@ -20,7 +20,7 @@ export interface StoreItem {
 
 export type Lookup =
   | { k: "pending" }
-  | { k: "nutrition"; product: ProductInfo; nutrients: NutrientRecord[]; missing: NutrientId[]; source: "open_food_facts" | "catalogue" | "sample"; ingredients?: string | null }
+  | { k: "nutrition"; product: ProductInfo; nutrients: NutrientRecord[]; missing: NutrientId[]; source: "open_food_facts" | "catalogue" | "sample"; ingredients?: string | null; byName?: boolean }
   | { k: "no_nutrition"; product: ProductInfo | null }
   | { k: "unidentified" }
   | { k: "failed"; reason: "rate_limited" | "service_unavailable" | "offline" | "unavailable" };
@@ -38,6 +38,9 @@ export interface Line {
 }
 
 export const BarcodeZ = z.string().regex(/^\d{8,14}$/);
+/** Key of a line read from a bill photo (no barcode printed on the bill). */
+export const BillKeyZ = z.string().regex(/^bill-\d{1,6}$/);
+export const isBillLine = (l: Pick<Line, "barcode">) => BillKeyZ.safeParse(l.barcode).success;
 export const QtyZ = z.number().int().min(1).max(99);
 
 export function addLine(lines: Line[], barcode: string, master: StoreItem[], id: string): Line[] {
@@ -45,6 +48,32 @@ export function addLine(lines: Line[], barcode: string, master: StoreItem[], id:
   const same = lines.find((l) => l.barcode === code);
   if (same) return lines.map((l) => (l === same ? { ...l, qty: Math.min(99, l.qty + 1) } : l));
   return [...lines, { id, barcode: code, qty: 1, item: master.find((m) => m.barcode === code) ?? null, manualPricePaise: null, lookup: { k: "pending" } }];
+}
+/** Lines confirmed from a bill photo: name and price as printed (labelled "from bill"), nutrition looked up by name. */
+export function addBillLines(lines: Line[], items: { name: string; qty: number; pricePaise: number | null }[], nextSeq: () => number): Line[] {
+  const added = items.map((it): Line => {
+    const n = nextSeq();
+    return {
+      id: `l${n}`,
+      barcode: `bill-${n}`,
+      qty: QtyZ.parse(it.qty),
+      item: null,
+      manualName: z.string().trim().min(1).max(60).parse(it.name),
+      manualPricePaise: it.pricePaise === null ? null : z.number().int().min(1).max(10_000_000).parse(it.pricePaise),
+      lookup: { k: "pending" },
+    };
+  });
+  return [...lines, ...added];
+}
+/** A bill line gets its real barcode (scanned at the counter): keeps the bill's name and price, looks the code up. */
+export function linkBarcode(lines: Line[], id: string, barcode: string, master: StoreItem[]): Line[] {
+  const code = BarcodeZ.parse(barcode);
+  const line = lines.find((l) => l.id === id);
+  if (!line) return lines;
+  const same = lines.find((l) => l.barcode === code);
+  if (same) return lines.filter((l) => l.id !== id).map((l) => (l === same ? { ...l, qty: Math.min(99, l.qty + line.qty) } : l));
+  // The price printed on the bill is what the customer paid: the store's item master only fills in a missing price.
+  return lines.map((l) => (l.id === id ? { ...l, barcode: code, item: l.manualPricePaise === null ? (master.find((m) => m.barcode === code) ?? null) : null, lookup: { k: "pending" } } : l));
 }
 export const setQty = (lines: Line[], id: string, qty: number) => lines.map((l) => (l.id === id ? { ...l, qty: QtyZ.parse(qty) } : l));
 export const removeLine = (lines: Line[], id: string) => lines.filter((l) => l.id !== id);
@@ -77,7 +106,7 @@ export function applyLookup(current: { billId: string; sessionId: string; lines:
 // ---- refresh mid-bill: the bill survives in this tab; the customer's number never does (S1) ----
 const SavedLineZ = z.object({
   id: z.string().max(20),
-  barcode: BarcodeZ,
+  barcode: BarcodeZ.or(BillKeyZ),
   qty: QtyZ,
   item: z.object({ barcode: z.string(), name: z.string().max(80), category: z.string().max(40), pricePaise: z.number().int() }).nullable(),
   manualPricePaise: z.number().int().min(1).max(10_000_000).nullable(),
@@ -172,7 +201,7 @@ export function productSummary(l: Line): ProductSummary {
     name,
     qty: l.qty,
     status: "nutrition",
-    source: l.lookup.source,
+    source: l.lookup.byName ? "catalogue_by_name" : l.lookup.source,
     rows,
     basisUnit: basis === "per_100ml" ? "ml" : basis === "per_100g" ? "g" : null,
     netQty: product.netQty && product.netUnit ? `${product.netQty} ${product.netUnit}` : null,
@@ -220,7 +249,7 @@ export function buildMessage(lines: Line[], opts: { includePrices: boolean; stor
       const vals = p.rows.filter((r) => r.per100).map((r) => `${NAME[r.nutrientId]} ${r.per100}`);
       out.push(`   Per 100 ${p.basisUnit ?? "g"}: ${vals.join(", ")}`);
       if (p.missing.length) out.push(`   Not available: ${p.missing.map((m) => NAME[m]).join(", ")}`);
-      out.push(`   Source: ${p.source === "open_food_facts" ? "Open Food Facts community data — check the packet" : p.source === "sample" ? "sample data" : "RAHASYA catalogue"}`);
+      out.push(`   Source: ${p.source === "open_food_facts" ? "Open Food Facts community data — check the packet" : p.source === "sample" ? "sample data" : p.source === "catalogue_by_name" ? "RAHASYA catalogue, matched by the bill's item name — check the packet" : "RAHASYA catalogue"}`);
     } else {
       out.push(`   Nutrition information unavailable — please check the packet label.`);
     }

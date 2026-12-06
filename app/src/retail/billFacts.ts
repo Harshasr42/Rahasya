@@ -42,7 +42,7 @@ function perPackGrams(l: Line, id: FactNutrient): Decimal | null {
 }
 
 export const itemName = (l: Line) =>
-  (l.lookup.k === "nutrition" ? displayName(l.lookup.product.brand, l.lookup.product.name) : "") || l.item?.name || `Item ${l.barcode}`;
+  (l.lookup.k === "nutrition" ? displayName(l.lookup.product.brand, l.lookup.product.name) : "") || l.item?.name || l.manualName || `Item ${l.barcode}`;
 
 export function billFacts(lines: Line[]): BillFact[] {
   const facts: BillFact[] = [];

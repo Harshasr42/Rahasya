@@ -7,6 +7,10 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BillInsights } from "@/components/BillInsights";
+import { BillPhotoImport, type ConfirmedItem } from "@/components/BillPhotoImport";
+import { catalogueToCurrent } from "@/lib/productView";
+import { searchCatalogue } from "@/lib/products";
+import { matchByName, searchWord } from "@/retail/nameMatch";
 import { Button, Wordmark } from "@/components/ui";
 import { IconBarcode, IconCheck, IconClose, IconExternal, IconMinus, IconPlus } from "@/components/icons";
 import { t } from "@/lib/i18n";
@@ -15,6 +19,9 @@ import { knownLabel } from "@/lib/productName";
 import { checkSanity } from "@/nutrition/sanity";
 import {
   addLine,
+  addBillLines,
+  isBillLine,
+  linkBarcode,
   applyLookup,
   parseRupees,
   restoreBill,
@@ -86,12 +93,49 @@ export function RetailScreen() {
   }, [lines, STORE_KEY]);
 
   async function resolve(barcode: string): Promise<Lookup> {
+    if (isBillLine({ barcode })) return resolveByName(live.current.lines.find((l) => l.barcode === barcode)?.manualName ?? "");
     if (sample) {
       const { sampleRetailLookup } = await import("@/fixtures/sampleRetail");
       await new Promise((r) => setTimeout(r, 350)); // visible "pending" state even offline
       return sampleRetailLookup(barcode);
     }
     return liveRetailLookup(barcode);
+  }
+  /** A bill line has no barcode: one clear catalogue match by name, or nothing (never a guess). */
+  async function resolveByName(name: string): Promise<Lookup> {
+    const word = searchWord(name);
+    if (word.length < 2) return { k: "unidentified" };
+    let products;
+    if (sample) products = (await import("@/fixtures")).SAMPLE_CATALOGUE;
+    else {
+      const r = await searchCatalogue({ q: word });
+      if (!r.ok) return { k: "failed", reason: r.message === "lookup.rateLimited" ? "rate_limited" : r.message === "app.offline" ? "offline" : "unavailable" };
+      products = r.products;
+    }
+    const hit = matchByName(name, products);
+    if (!hit) return { k: "unidentified" };
+    const c = catalogueToCurrent(hit);
+    if (!c.nutrients.some((n) => n.declaredValue !== null)) return { k: "no_nutrition", product: c.product };
+    return { k: "nutrition", product: c.product, nutrients: c.nutrients, missing: c.missingEssentials ?? [], ingredients: c.ingredients ?? null, source: sample ? "sample" : "catalogue", byName: true };
+  }
+  function addFromBill(items: ConfirmedItem[]) {
+    const start = seq.current;
+    const next = addBillLines(lines, items, () => ++seq.current);
+    setLines(next);
+    live.current = { ...live.current, lines: next }; // the queue reads names before the next render
+    for (const l of next.slice(lines.length)) queue.current.push({ billId: billId.current, sessionId: session.current, barcode: l.barcode });
+    if (seq.current > start) pump();
+  }
+  function link(l: Line, raw: string) {
+    const c = cleanBarcode(raw);
+    if (!gtinValid(c)) return setErr(t("barcode.invalid"));
+    setErr(null);
+    const isNew = !lines.some((x) => x.barcode === c);
+    setLines((ls) => linkBarcode(ls, l.id, c, ITEM_MASTER));
+    if (isNew) {
+      queue.current.push({ billId: billId.current, sessionId: session.current, barcode: c });
+      pump();
+    }
   }
   // Bounded queue (2 at a time). Adding items and finishing the bill never wait on it.
   function pump() {
@@ -245,6 +289,7 @@ export function RetailScreen() {
                 </button>
               ))}
             </div>
+            <BillPhotoImport onAdd={addFromBill} />
 
             <ul className="mt-4 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
               {lines.length === 0 && <li className="px-4 py-6 text-center text-ink-3">{t("retail.empty")}</li>}
@@ -258,9 +303,26 @@ export function RetailScreen() {
                         <StatusChip lookup={l.lookup} />
                         <span className="text-ink-3">{l.item?.category ?? t("retail.notInMaster")}</span>
                         {/^2\d{12}$/.test(l.barcode) && <span className="text-ink-3">{t("retail.storeCode")}</span>}
-                        {!l.item && l.manualName && <span className="text-ink-3">{t("retail.namedByHand")}</span>}
+                        {!l.item && l.manualName && <span className="text-ink-3">{t(isBillLine(l) ? "retail.fromBill" : "retail.namedByHand")}</span>}
                       </div>
-                      {!l.item && (
+                      {isBillLine(l) && (l.lookup.k === "unidentified" || l.lookup.k === "no_nutrition") && (
+                        <form
+                          className="mt-1.5"
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            link(l, String(new FormData(e.currentTarget).get("code") ?? ""));
+                          }}
+                        >
+                          <p className="text-[13px] text-ink-2">{t("retail.billNoMatch")}</p>
+                          <div className="mt-1 flex gap-1.5">
+                            <input name="code" inputMode="numeric" aria-label={t("retail.linkBarcodeFor", { name: l.manualName ?? "" })} placeholder={t("retail.scanLabel")} className="min-w-0 flex-1 rounded-lg border border-line-strong bg-bg px-2 py-1 text-[14px]" />
+                            <button type="submit" className="pressable min-h-9 rounded-lg border border-line-strong px-2 text-[13px] font-bold">
+                              {t("retail.linkBarcode")}
+                            </button>
+                          </div>
+                        </form>
+                      )}
+                      {!l.item && !isBillLine(l) && (
                         <label className="mt-1.5 flex items-center gap-1.5 text-[13px] font-bold">
                           {t("retail.manualName")}
                           <input
@@ -417,6 +479,7 @@ function StatusChip({ lookup }: { lookup: Lookup }) {
       {lookup.k === "nutrition" && <IconCheck size={11} />}
       {t(m.key)}
       {src && ` · ${src}`}
+      {lookup.k === "nutrition" && lookup.byName && ` · ${t("retail.byName")}`}
       {lookup.k === "failed" && ` · ${t(`retail.fail.${lookup.reason}`)}`}
     </span>
   );
