@@ -26,8 +26,8 @@ export function CommunityCompare({ scan, sample, title }: { scan: CurrentProduct
   const [state, setState] = useState<State>({ k: "loading" });
   const [pick, setPick] = useState(0);
   const code = scan.product.barcode ?? "";
-  const resolved = useResolvedProduct(scan.product)!;
-  const { name: rName, brand: rBrand, variant: rVariant } = resolved;
+  const ident = useResolvedProduct(scan.product)!;
+  const { name: rName, brand: rBrand, variant: rVariant } = ident;
 
   useEffect(() => {
     if (!goal || !code) return;
@@ -63,7 +63,7 @@ export function CommunityCompare({ scan, sample, title }: { scan: CurrentProduct
     };
   }, [goal, code, sample, scan.product, scan.nutrients, rName, rBrand, rVariant]);
 
-  const label = resolved.label;
+  const label = ident.label;
   const r = state.k === "done" ? state.r : null;
   const ok = r && r.status === "ok" && r.candidates.length > 0;
   const idx = ok ? Math.min(pick, r.candidates.length - 1) : 0;
@@ -102,7 +102,7 @@ export function CommunityCompare({ scan, sample, title }: { scan: CurrentProduct
         {r && (
           <div className="order-3 mt-6">
             {ok && <EvidenceStamp status="external_community" />}
-            {cov && <DataBasis cov={cov} category={tagLabel(cov.categoryTag)} resolved={resolved} match={scan.match} />}
+            {cov && <DataBasis cov={cov} category={tagLabel(cov.categoryTag)} ident={ident} match={scan.match} />}
           </div>
         )}
         {best && r && goal && (

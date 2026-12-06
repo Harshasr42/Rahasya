@@ -16,7 +16,7 @@ const FOUND: Record<MatchInfo["status"], string | null> = {
   NOT_CHECKED: null,
 };
 
-export function DataBasis({ cov, category, resolved, match }: { cov: Coverage; category: string; resolved: ResolvedProduct; match?: MatchInfo }) {
+export function DataBasis({ cov, category, ident, match }: { cov: Coverage; category: string; ident: ResolvedProduct; match?: MatchInfo }) {
   const found = match ? FOUND[match.status] : null;
   return (
     <section aria-label={t("basis.title")} className="mt-3 max-w-[60ch] rounded-2xl border border-line bg-surface/80 p-4 text-[14px] leading-relaxed text-ink-2">
@@ -25,7 +25,7 @@ export function DataBasis({ cov, category, resolved, match }: { cov: Coverage; c
         <li>{t("basis.searched", { fetched: cov.fetched, total: cov.totalMatchingRecords, category })}</li>
         <li>{t("basis.valid", { eligible: cov.eligible })}{(cov.suspicious ?? 0) > 0 && ` ${t("why.suspicious", { n: cov.suspicious })}`}</li>
         {found && <li>{t(found)}</li>}
-        <li>{t(`basis.values_${resolved.valuesSource}`)}</li>
+        <li>{t(`basis.values_${ident.valuesSource}`)}</li>
         <li>{t("basis.notChecked")}</li>
       </ul>
     </section>
