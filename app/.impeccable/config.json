@@ -10,7 +10,7 @@
           "src/app/scan/ScanScreen.tsx"
         ],
         "createdAt": "2026-12-05T10:58:01.906Z",
-        "reason": "builder decided: L-shaped camera viewfinder corner brackets (two borders meeting at a rounded corner by design)"
+        "reason": "Claude triage: Viewfinder corner brackets (rounded corner + two 4px sides) intentionally draw camera-frame L-brackets; not an accent-bordered card"
       },
       {
         "rule": "border-accent-on-rounded",

@@ -13,7 +13,7 @@
 | `primary` (+ `-ink`, `-wash`) | #1F7A4D (#17603C, #E7F2EA) | Main actions, active tab, selected chip. **Text on primary is always white** (enforced in CSS) |
 | `accent` (+ `-ink`, `-wash`) | #F28C28 (#94500C, #FDEEDC) | Highlights only: sample badge, scan line |
 | `info` / `danger` (+ `-wash`) | #2B5C8A / #B3261E | Notes / errors and "needs review" |
-| `ok` / `caution` / `over` (+ `-wash`) | #2E7D4F / #9A5B00 / #B3261E | **Family Lens only**: progress against a member's own reference, always with icon + words + % |
+| `ok` / `caution` / `over` (+ `-wash`) | #256B43 / #8A5100 / #B3261E | **Family Lens only**: progress against a member's own reference, always with icon + words + % |
 
 Type: Bricolage Grotesque (headings, every number, tabular lining figures) + Atkinson Hyperlegible Next (body, 17px). Radii: 12px controls, 16px cards, 24px sheets, pills for chips. Targets ≥ 44px; actions 48px.
 

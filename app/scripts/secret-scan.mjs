@@ -25,6 +25,11 @@ for (const name of SERVER_ONLY) {
   }
 }
 const patterns = [/sk-ant-[A-Za-z0-9_-]{10,}/, /AIza[0-9A-Za-z_-]{30,}/, /eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]*?InNlcnZpY2Vfcm9sZSI/];
-for (const f of files) for (const p of patterns) if (p.test(readFileSync(f, "utf8"))) (leaks++, console.log(`PATTERN ${p.source.slice(0, 12)}… in ${f}`));
+for (const f of files)
+  for (const p of patterns)
+    if (p.test(readFileSync(f, "utf8"))) {
+      leaks++;
+      console.log(`PATTERN ${p.source.slice(0, 12)}… in ${f}`);
+    }
 console.log(leaks ? `secret scan FAILED (${leaks})` : `secret scan OK: ${files.length} files, ${SERVER_ONLY.filter((n) => env[n]).length} server-only values checked`);
 process.exit(leaks ? 1 : 0);

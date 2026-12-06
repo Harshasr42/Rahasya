@@ -21,6 +21,7 @@ export default function MorePage() {
         <div className="mt-5 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface shadow-[var(--shadow-soft)]">
           <NavRow href="/retail" icon={<IconBasket size={22} />} title={t("moreHub.retail")} note={t("moreHub.retailNote")} />
           <NavRow href="/product" icon={<IconFlag size={22} />} title={t("moreHub.concern")} note={t("moreHub.concernNote")} />
+          <NavRow href="/more/privacy" icon={<IconInfo size={22} />} title={t("moreHub.privacy")} note={t("moreHub.privacyNote")} />
           <NavRow href="/about" icon={<IconInfo size={22} />} title={t("moreHub.about")} note={t("moreHub.aboutNote")} />
           <NavRow href="/journey" icon={<IconClock size={22} />} title={t("moreHub.journey")} note={t("moreHub.journeyNote")} />
         </div>

@@ -55,11 +55,25 @@ test.describe("@visual S6 baseline", () => {
     await audit(page, "compare-alternatives", info.project.name);
   });
 
-  test("family (sample Boost)", async ({ page }, info) => {
+  test("family dashboard, member day, who-is-this-for", async ({ page }, info) => {
+    await page.goto("/family");
+    await page.getByRole("button", { name: "Add a family member" }).click();
+    const sheet = page.getByRole("dialog");
+    await audit(page, "family-add-member", info.project.name);
+    await sheet.getByLabel("Name or nickname").fill("Asha");
+    await sheet.getByLabel("This is me").check();
+    await sheet.getByRole("button", { name: "Save" }).click();
     await openSampleBoost(page);
-    await page.getByRole("link", { name: /family/i }).first().click();
-    await expect(page).toHaveURL(/\/family/);
-    await audit(page, "family-lens", info.project.name);
+    await page.locator("#who").scrollIntoViewIfNeeded();
+    await audit(page, "scan-who-is-this-for", info.project.name);
+    await page.locator("#who").getByRole("button", { name: "Add to Asha’s today" }).click();
+    await expect(page.locator("#who").getByText("Added to today")).toBeVisible();
+    await page.goto("/family");
+    await audit(page, "family-dashboard", info.project.name);
+    await page.getByRole("link", { name: /Asha/ }).click();
+    await audit(page, "family-member-day", info.project.name);
+    await page.goto("/more/privacy");
+    await audit(page, "privacy", info.project.name);
   });
 
   test("barcode recovery (unknown code, API stubbed)", async ({ page }, info) => {

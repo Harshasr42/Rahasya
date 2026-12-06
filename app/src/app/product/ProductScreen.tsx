@@ -10,6 +10,7 @@ import { ConcernLink } from "@/components/ConcernLink";
 import { LensRowView } from "@/components/LensRowView";
 import { RahasyaConnect } from "@/components/RahasyaConnect";
 import { TrustPanel } from "@/components/TrustPanel";
+import { WhoIsThisFor } from "@/components/WhoIsThisFor";
 import { Alert, AnimatedNumber, Button, EvidenceStamp, Expander, Header, Page, StatusPill, Toast } from "@/components/ui";
 import { IconBarcode, IconCamera, IconChevron, IconExternal, IconMinus, IconPencil, IconPlus, IconSearch, IconStar, IconUsers } from "@/components/icons";
 import { api, liveConfigured } from "@/lib/browser";
@@ -299,9 +300,9 @@ export function ProductScreen() {
           </Link>
         )}
         {actions.family && (
-          <Link href="/family" className="pressable flex min-h-14 items-center justify-center gap-2 rounded-xl border border-line-strong bg-surface px-4 font-bold hover:bg-muted">
+          <a href="#who" className="pressable flex min-h-14 items-center justify-center gap-2 rounded-xl border border-line-strong bg-surface px-4 font-bold hover:bg-muted">
             <IconUsers size={20} /> {t("product.family")}
-          </Link>
+          </a>
         )}
         {ref && (
           <Button
@@ -316,6 +317,16 @@ export function ProductScreen() {
           </Button>
         )}
       </section>
+
+      {actions.family && chips.length > 0 && (
+        <WhoIsThisFor
+          records={scan.nutrients}
+          productLabel={[label, scan.product.variant].filter(Boolean).join(" · ")}
+          productRef={scan.scanId}
+          sourceLabel={t(`product.source.${src}`)}
+          sample={sample}
+        />
+      )}
 
       {/* Progressive disclosure */}
       <Expander label={t("product.allValues")} className="mt-6" tone="panel">

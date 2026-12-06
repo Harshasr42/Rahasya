@@ -383,7 +383,7 @@
     "amountsTitle": "In {portion}:",
     "noEssentials": "No key nutrition values are available for this product.",
     "compare": "Compare alternatives",
-    "family": "Family Lens",
+    "family": "Who is this for?",
     "save": "Save on this device",
     "savedLabel": "Saved on this device",
     "saved": "Saved on this device.",
@@ -574,7 +574,9 @@
     "about": "About and sources",
     "aboutNote": "Where the numbers come from, and what we never claim.",
     "journey": "Since Round 1",
-    "journeyNote": "What we built and how it works."
+    "journeyNote": "What we built and how it works.",
+    "privacy": "Privacy and your data",
+    "privacyNote": "Export or delete everything kept on this device."
   },
   "about": {
     "title": "About and sources",
@@ -607,5 +609,186 @@
         "Label photos are sent only to read the values, and are not kept."
       ]
     }
+  },
+  "fam": {
+    "title": "Family",
+    "lead": "Each person’s day, measured against their own limits — added only when you choose.",
+    "add": "Add",
+    "addFirst": "Add a family member",
+    "emptyTitle": "Add the people you shop for",
+    "emptyBody": "Add yourself and your family. Then, on any product, choose who it’s for and add it to their day.",
+    "itemsToday": "{n} item(s) today",
+    "nothingToday": "Nothing added today",
+    "pill": {
+      "over": "{n} over their limit",
+      "caution": "{n} near their limit",
+      "incomplete": "{n} incomplete",
+      "ok": "Within their limits"
+    },
+    "colourNote": "Colours show progress against this person’s own reference — not whether a food is good or bad.",
+    "notMedical": "Reference values, not medical advice.",
+    "deviceOnly": "Saved on this device. Nothing about your family is sent anywhere.",
+    "memoryOnly": "This browser won’t let us save on the device, so this is kept only until the tab closes.",
+    "privacyLink": "Export or delete your family data",
+    "memberGone": "This person is no longer in your family list.",
+    "backToFamily": "Back to Family",
+    "avoids": "avoids {list}",
+    "today": "Today",
+    "entriesTitle": "Added today",
+    "addFood": "Add food",
+    "noEntries": "Nothing added for today yet. Open a product and choose “Who is this for?”.",
+    "removeEntry": "Remove {name} from today",
+    "entryRemoved": "Removed from today",
+    "undo": "Undo",
+    "weekTitle": "Last 7 days",
+    "weekNoRefs": "Set a limit for this person to see their week.",
+    "nutrient": "Nutrient",
+    "weekKey": "Green: under half · Amber: half to full (~) · Red: over (!) · Hatched: incomplete (?) · Blue: towards a target · Grey: nothing added.",
+    "deleteTitle": "Remove {name}?",
+    "deleteBody": "This removes only this person and what was added for them, from this device. It can’t be undone.",
+    "deleteConfirm": "Remove",
+    "notDeclared": "not declared",
+    "atLeast": "at least {amount}",
+    "status": {
+      "ok": "Under half of the limit",
+      "caution": "Half to full limit",
+      "over": "Over the limit",
+      "progress": "Towards the target",
+      "reached": "Target reached",
+      "neutral": "Part of the estimate",
+      "incomplete": "Incomplete — {n} item(s) have no value for this",
+      "no_reference": "No reference set",
+      "none_logged": "Nothing added yet"
+    },
+    "refLabel": {
+      "who": "WHO adult limit (< 2 g sodium a day)",
+      "who_derived": "WHO limit from this person’s energy figure",
+      "your_limit": "Your limit",
+      "your_target": "Your target",
+      "your_estimate": "Your estimate (≈)"
+    },
+    "refType": {
+      "personal_limit": "limit",
+      "recommended_intake": "target",
+      "estimated_requirement": "estimate"
+    },
+    "origin": {
+      "self": "Numbers I chose",
+      "doctor": "Numbers a doctor gave me"
+    },
+    "unit": {
+      "mgDay": "mg a day",
+      "gDay": "g a day",
+      "kcalDay": "kcal a day"
+    },
+    "age": {
+      "child_1_3": "1–3 years",
+      "child_4_8": "4–8 years",
+      "child_9_13": "9–13 years",
+      "teen_14_17": "14–17 years",
+      "adult": "Adult",
+      "older_adult": "60+ years"
+    },
+    "sex": {
+      "female": "Female",
+      "male": "Male",
+      "unspecified": "Prefer not to say"
+    },
+    "diet": {
+      "unspecified": "Not set",
+      "veg": "Vegetarian",
+      "egg": "Eggetarian",
+      "nonveg": "Non-vegetarian",
+      "jain": "Jain",
+      "vegan": "Vegan"
+    },
+    "allergen": {
+      "milk": "Milk",
+      "egg": "Egg",
+      "peanut": "Peanut",
+      "tree_nut": "Tree nuts",
+      "wheat_gluten": "Wheat / gluten",
+      "soy": "Soy",
+      "fish": "Fish",
+      "crustacean": "Shellfish",
+      "sesame": "Sesame",
+      "mustard": "Mustard",
+      "sulphite": "Sulphite"
+    },
+    "note": {
+      "watching_sugar": "Watching sugar",
+      "watching_salt": "Watching salt",
+      "watching_fat": "Watching fat",
+      "building_protein": "Building protein"
+    },
+    "form": {
+      "addTitle": "Add a family member",
+      "editTitle": "Edit",
+      "name": "Name or nickname",
+      "nameHint": "Only shown on this device.",
+      "isSelf": "This is me",
+      "ageBand": "Age",
+      "sex": "Sex",
+      "diet": "Diet",
+      "allergens": "Avoids",
+      "notes": "Health notes",
+      "refsTitle": "Limits and targets (optional)",
+      "refsNoteAdult": "Sodium uses the WHO adult limit unless you set your own. Other numbers are only used if you enter them.",
+      "refsNoteChild": "We don’t apply adult numbers to children. Enter a limit your doctor gave you, or leave it empty.",
+      "origin": "Where these numbers come from",
+      "suggested": "suggested by a health note",
+      "thisPerson": "this person",
+      "consent": "{name} agreed to have their name and these details kept on this device.",
+      "save": "Save",
+      "delete": "Remove this person",
+      "nameNeeded": "Add a name or nickname.",
+      "consentNeeded": "Please confirm that this adult agreed to be added.",
+      "badNumber": "Check the number for {nutrient}.",
+      "saveFailed": "That didn’t save. Please try again."
+    },
+    "obs": {
+      "nothing": "Nothing was added in the last 7 days.",
+      "logged": "Something was added on {n} of the last {total} days.",
+      "over": "{nutrient} was over the limit on {n} day(s).",
+      "incomplete": "{nutrient} is incomplete on {n} day(s): some items don’t declare it.",
+      "noRef": "No reference set for: {list}. Add a limit if you want to follow it."
+    },
+    "noRefsYet": "No limits set for this person yet, so nothing is coloured. Their amounts are below.",
+    "otherAmounts": "Other amounts today (no limit set)",
+    "setLimit": "Set a limit or target"
+  },
+  "who": {
+    "title": "Who is this for?",
+    "noMembers": "Add your family to see what this portion means for each person.",
+    "addFamily": "Add your family",
+    "pick": "Choose a family member",
+    "portionFor": "Portion for {name}",
+    "noRef": "No reference set for this person.",
+    "incomplete": "Today would be incomplete: some items have no value for this.",
+    "after": "With this, today: {status} ({pct}%)",
+    "addToToday": "Add to {name}’s today",
+    "added": "Added to {name}’s today",
+    "addedShort": "Added to today",
+    "seeDay": "See {name}’s day",
+    "noValues": "This product has no values we can use for a portion.",
+    "never": "Looking at a product never records anything. Only “Add to today” does."
+  },
+  "privacy": {
+    "title": "Privacy and your data",
+    "lead": "Your family’s details and what you add for them stay on this device.",
+    "onDevice": "Kept on this device",
+    "counts": "{members} family member(s) and {entries} added item(s).",
+    "rules": [
+      "Names, ages, diets, allergies, health notes, limits and the daily log stay on this device.",
+      "They are never sent to AI, never written to logs, and never cached by the app’s offline files.",
+      "Server backup is off until you choose to turn it on."
+    ],
+    "export": "Export as a file (JSON)",
+    "deleteAll": "Delete all family data",
+    "deleteTitle": "Delete all family data?",
+    "deleteBody": "This removes every family member and everything added for them from this device. It can’t be undone. Export first if you want a copy.",
+    "deleteConfirm": "Delete everything",
+    "deleted": "All family data deleted from this device",
+    "sync": "Sync status: saved on this device only."
   }
 }

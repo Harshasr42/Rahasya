@@ -158,12 +158,10 @@ test.describe("@journey Compare, Family, Saved, More", () => {
     await expect(page).toHaveURL(/\/barcode/);
   });
 
-  test("FM-01 Family with no product → empty state; with a product → Family Lens", async ({ page }) => {
+  test("FM-00 Family with no members → empty state with one action", async ({ page }) => {
     await page.goto("/family");
-    await expect(page.getByText("Pick a product first")).toBeVisible();
-    await openSampleBoost(page);
-    await page.getByRole("link", { name: /Family Lens/ }).click();
-    await expect(page).toHaveURL(/\/family/);
+    await expect(page.getByText("Add the people you shop for")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Add a family member" })).toBeVisible();
   });
 
   test("SV-01 save a product → it appears under Saved → remove it", async ({ page }) => {
