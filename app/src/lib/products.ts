@@ -17,20 +17,29 @@ export async function lookupBarcodeClient(code: string, signal?: AbortSignal): P
   }
 }
 
-export type SearchResult = { ok: true; products: CatalogueProduct[] } | { ok: false; message: string };
+export type SearchResult =
+  /** hasMore: the server found more matches than it returned (explicit, not guessed from the count). */
+  | { ok: true; products: CatalogueProduct[]; hasMore: boolean }
+  | { ok: false; message: string; retry: boolean };
 
-export async function searchCatalogue(params: { q: string } | { id: string }, signal?: AbortSignal): Promise<SearchResult> {
-  if (isOffline()) return { ok: false, message: LOOKUP_ERROR.offline.message };
+export const SEARCH_TIMEOUT_MS = 8000;
+
+/** Catalogue search. A user cancel rejects with AbortError; a slow server is reported as a retryable timeout. */
+export async function searchCatalogue(params: { q: string } | { id: string }, signal?: AbortSignal, timeoutMs = SEARCH_TIMEOUT_MS): Promise<SearchResult> {
+  if (isOffline()) return { ok: false, ...LOOKUP_ERROR.offline };
   const qs = "q" in params ? `q=${encodeURIComponent(params.q)}` : `id=${encodeURIComponent(params.id)}`;
+  const timeout = AbortSignal.timeout(timeoutMs);
   try {
-    const res = await fetch(`/api/products/search?${qs}`, { signal, cache: "no-store" });
-    const body = (await res.json().catch(() => null)) as { products?: CatalogueProduct[]; error?: { code: string } } | null;
-    if (res.ok && body?.products) return { ok: true, products: body.products };
-    if (res.status === 429) return { ok: false, message: "lookup.rateLimited" };
-    if (res.status === 404) return { ok: true, products: [] };
-    return { ok: false, message: "search.failed" };
+    const res = await fetch(`/api/products/search?${qs}`, { signal: signal ? AbortSignal.any([signal, timeout]) : timeout, cache: "no-store" });
+    const body = (await res.json().catch(() => null)) as { products?: CatalogueProduct[]; hasMore?: boolean; error?: { code: string } } | null;
+    if (res.ok && body?.products) return { ok: true, products: body.products, hasMore: body.hasMore === true };
+    if (res.status === 429) return { ok: false, message: "lookup.rateLimited", retry: true };
+    if (res.status === 404) return { ok: true, products: [], hasMore: false };
+    if (res.status === 503 && body?.error?.code === "not_configured") return { ok: false, message: "search.notConfigured", retry: false };
+    return { ok: false, message: "search.failed", retry: true };
   } catch (e) {
-    if ((e as Error).name === "AbortError") throw e;
-    return { ok: false, message: LOOKUP_ERROR.offline.message };
+    if (signal?.aborted) throw e; // the user (or a newer query) cancelled
+    if (timeout.aborted) return { ok: false, message: "search.timeout", retry: true };
+    return { ok: false, ...LOOKUP_ERROR.offline };
   }
 }

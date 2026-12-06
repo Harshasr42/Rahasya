@@ -63,3 +63,87 @@ export function checkUpload(b: Uint8Array): UploadCheck {
   if (dims.width > MAX_DIM || dims.height > MAX_DIM) return { ok: false, status: 400, code: "bad_dimensions" };
   return { ok: true, type, ...dims };
 }
+
+// ───────── Client-side pre-decode inspection (phones: a decoded bitmap costs width × height × 4 bytes of RAM) ─────────
+
+/**
+ * Most pixels we will ever decode on the device. 4096² = 16.7 MP (≈ 64 MB as RGBA): normal 12 MP phone photos pass,
+ * 48–50 MP "high-res" captures do not. A conservative STARTING value: raise it only from recorded device tests.
+ */
+export const MAX_DECODE_PIXELS = 4096 * 4096;
+/** Hard cap on the original file we will even read (anything larger is refused before a single byte is decoded). */
+export const MAX_ORIGINAL_BYTES = 25 * 1024 * 1024;
+/** How much of the file's start is read to learn its type and dimensions. */
+export const HEADER_BYTES = 256 * 1024;
+
+const HEIF_BRANDS = new Set(["heic", "heix", "hevc", "heim", "heis", "mif1", "msf1"]);
+export const isHeif = (b: Uint8Array) => b.length >= 12 && ascii(b, 4, 4) === "ftyp" && HEIF_BRANDS.has(ascii(b, 8, 4));
+
+/**
+ * Width/height of a HEIC/HEIF from its `ispe` property boxes (meta → iprp → ipco → ispe), largest one wins (grid and
+ * tiled images list the tiles too). Reads only the given bytes; any inconsistency returns null (never throws, never loops).
+ */
+export function readHeifDimensions(b: Uint8Array): { width: number; height: number } | null {
+  let budget = 4000; // total boxes visited: bounds the walk whatever the file claims
+  const box = (at: number, end: number): { type: string; start: number; end: number; body: number } | null => {
+    if (at + 8 > end) return null;
+    let size = u32be(b, at);
+    let body = at + 8;
+    if (size === 1) {
+      if (at + 16 > end) return null;
+      if (u32be(b, at + 8) !== 0) return null; // > 4 GiB boxes are not a phone photo
+      size = u32be(b, at + 12);
+      body = at + 16;
+    } else if (size === 0) size = end - at;
+    if (size < body - at || at + size > end) return null;
+    return { type: ascii(b, at + 4, 4), start: at, end: at + size, body };
+  };
+  const children = (from: number, end: number, want: string): { start: number; end: number; body: number } | null => {
+    for (let at = from; at < end && budget-- > 0; ) {
+      const bx = box(at, end);
+      if (!bx) return null;
+      if (bx.type === want) return bx;
+      at = bx.end;
+    }
+    return null;
+  };
+  const meta = children(0, b.length, "meta");
+  if (!meta) return null;
+  const iprp = children(meta.body + 4, meta.end, "iprp"); // `meta` is a FullBox: 4 bytes version/flags first
+  const ipco = iprp && children(iprp.body, iprp.end, "ipco");
+  if (!ipco) return null;
+  let width = 0;
+  let height = 0;
+  for (let at = ipco.body; at < ipco.end && budget-- > 0; ) {
+    const bx = box(at, ipco.end);
+    if (!bx) return null;
+    if (bx.type === "ispe" && bx.end - bx.body >= 12) {
+      const w = u32be(b, bx.body + 4);
+      const h = u32be(b, bx.body + 8);
+      if (w * h > width * height) {
+        width = w;
+        height = h;
+      }
+    }
+    at = bx.end;
+  }
+  return width > 0 && height > 0 ? { width, height } : null;
+}
+
+export type HeaderCheck =
+  | { ok: true; type: ImageType | "image/heic"; width: number; height: number }
+  | { ok: false; reason: "unsupported_type" | "corrupt" | "unverifiable_dimensions" | "too_many_pixels" };
+
+/**
+ * Decide from the file's first bytes ONLY (never from file.type) whether it may be decoded. HEIC cannot skip the size
+ * check: no readable dimensions means rejection, not a blind decode.
+ */
+export function inspectImageHeader(b: Uint8Array): HeaderCheck {
+  let type: ImageType | "image/heic" | null = sniffType(b);
+  if (!type && isHeif(b)) type = "image/heic";
+  if (!type) return { ok: false, reason: "unsupported_type" };
+  const dims = type === "image/heic" ? readHeifDimensions(b) : readDimensions(b, type);
+  if (!dims || dims.width < 1 || dims.height < 1) return { ok: false, reason: type === "image/heic" ? "unverifiable_dimensions" : "corrupt" };
+  if (dims.width > MAX_DIM || dims.height > MAX_DIM || dims.width * dims.height > MAX_DECODE_PIXELS) return { ok: false, reason: "too_many_pixels" };
+  return { ok: true, type, ...dims };
+}

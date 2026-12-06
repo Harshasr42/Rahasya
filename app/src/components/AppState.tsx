@@ -3,7 +3,7 @@
 // in live mode the server is the source of truth; fixture state is sample data.
 // useSyncExternalStore reads it without a hydration mismatch (server snapshot = INITIAL) without setState-in-effect.
 import { createContext, useCallback, useContext, useMemo, useSyncExternalStore, type ReactNode } from "react";
-import type { ProductInfo } from "@/contracts";
+import type { ProductEntry, ProductInfo } from "@/contracts";
 import type { FixtureName } from "@/fixtures";
 import type { NutrientId, NutrientRecord, Portion } from "@/types/nutrition";
 import type { LensTarget } from "@/nutrition/familyLens";
@@ -70,6 +70,8 @@ export interface AppData {
   pickingSlot: "a" | "b" | null;
   /** The database record being checked against a packet photo (kept while the photo is taken). */
   verifyRef: CurrentProduct | null;
+  /** How the current product was entered (barcode / photo / search) and the evidence of that input. Metadata only. */
+  entry: ProductEntry | null;
 }
 
 const KEY = "rahasya.state.v1";
@@ -88,6 +90,7 @@ export const INITIAL: AppData = {
   compare: { a: null, b: null },
   pickingSlot: null,
   verifyRef: null,
+  entry: null,
 };
 
 // ---- external store ----

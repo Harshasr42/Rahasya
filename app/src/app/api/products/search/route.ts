@@ -3,6 +3,8 @@
 import { fail, json, publicRoute, anonClient } from "@/lib/server";
 import { CATALOGUE_SELECT, rowToCatalogue, type CatalogueRow } from "@/lib/catalogueRows";
 
+const PAGE = 30;
+
 export const GET = publicRoute("search_ip", 60, async (req) => {
   const url = new URL(req.url);
   const id = url.searchParams.get("id");
@@ -21,7 +23,9 @@ export const GET = publicRoute("search_ip", 60, async (req) => {
   const safe = q.replace(/[^\p{L}\p{N} \-&]/gu, " ").replace(/\s+/g, " ").trim();
   if (!safe) return json({ products: [] });
   const pat = `%${safe}%`;
-  const r = await db.from("catalogue_products").select(CATALOGUE_SELECT).or(`name.ilike.${pat},brand.ilike.${pat},variant.ilike.${pat}`).limit(30);
+  // Ask for one more than we return: that extra row is the explicit "there are more matches" signal.
+  const r = await db.from("catalogue_products").select(CATALOGUE_SELECT).or(`name.ilike.${pat},brand.ilike.${pat},variant.ilike.${pat}`).limit(PAGE + 1);
   if (r.error) return fail(500, "db_error", "Could not search the catalogue.");
-  return json({ products: (r.data as unknown as CatalogueRow[]).map(rowToCatalogue) });
+  const rows = r.data as unknown as CatalogueRow[];
+  return json({ products: rows.slice(0, PAGE).map(rowToCatalogue), hasMore: rows.length > PAGE });
 });

@@ -125,7 +125,7 @@ test.describe("@journey Scan", () => {
     await page.addInitScript(() => Object.defineProperty(navigator, "mediaDevices", { value: undefined, configurable: true }));
     await page.goto("/barcode");
     await page.getByRole("button", { name: "Start camera" }).click();
-    await expect(page.getByText(/can’t read barcodes with the camera/)).toBeVisible();
+    await expect(page.getByText(/doesn’t give websites camera access/)).toBeVisible();
     await expect(page.getByLabel(/type the barcode/i)).toBeEnabled();
   });
 
@@ -138,7 +138,7 @@ test.describe("@journey Scan", () => {
     });
     await page.goto("/barcode");
     await page.getByRole("button", { name: "Start camera" }).click();
-    await expect(page.getByText(/Camera permission was not given/)).toBeVisible();
+    await expect(page.getByText(/permission request may have been dismissed/)).toBeVisible();
   });
 });
 

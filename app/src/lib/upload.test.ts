@@ -36,3 +36,56 @@ describe("upload validation", () => {
     expect(checkUpload(new Uint8Array([0xff, 0xd8, 0xff]))).toMatchObject({ ok: false });
   });
 });
+
+import { HEADER_BYTES, inspectImageHeader, MAX_DECODE_PIXELS, readHeifDimensions } from "./upload";
+
+// ---- synthetic ISO-BMFF (HEIC) headers ----
+const u32 = (n: number) => [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
+const tag = (s: string) => [...s].map((c) => c.charCodeAt(0));
+const mk = (type: string, ...body: number[][]) => {
+  const inner = body.flat();
+  return [...u32(8 + inner.length), ...tag(type), ...inner];
+};
+const ispe = (w: number, h: number) => mk("ispe", [0, 0, 0, 0], u32(w), u32(h));
+const heic = (...ispes: number[][]) => {
+  const ftyp = mk("ftyp", tag("heic"), u32(0), tag("mif1"));
+  const meta = mk("meta", [0, 0, 0, 0], mk("hdlr", [0, 0, 0, 0]), mk("iprp", mk("ipco", ...ispes)));
+  return new Uint8Array([...ftyp, ...meta]);
+};
+
+describe("readHeifDimensions", () => {
+  it("reads a minimal HEIF header", () => expect(readHeifDimensions(heic(ispe(4032, 3024)))).toEqual({ width: 4032, height: 3024 }));
+  it("with several ispe boxes (grid tiles) the largest wins", () => {
+    expect(readHeifDimensions(heic(ispe(512, 512), ispe(4032, 3024), ispe(160, 120)))).toEqual({ width: 4032, height: 3024 });
+  });
+  it("returns null for no ispe, truncation, an oversized box length and a zero-length box loop — never throws", () => {
+    expect(readHeifDimensions(heic())).toBeNull();
+    const ok = heic(ispe(4000, 3000));
+    expect(readHeifDimensions(ok.subarray(0, ok.length - 6))).toBeNull();
+    const bad = new Uint8Array(ok);
+    bad[ok.length - 28 + 3] = 0xff; // corrupt a box size
+    expect(() => readHeifDimensions(bad)).not.toThrow();
+    expect(readHeifDimensions(new Uint8Array(64))).toBeNull(); // zeros: size 0 boxes
+    expect(readHeifDimensions(new Uint8Array([0, 0, 0, 8, ...tag("meta")]))).toBeNull();
+  });
+});
+
+describe("inspectImageHeader (decides before any decode)", () => {
+  const jpeg = (w: number, h: number) => new Uint8Array([0xff, 0xd8, 0xff, 0xc0, 0, 11, 8, (h >> 8) & 255, h & 255, (w >> 8) & 255, w & 255, 3, 0, 0, 0, 0, 0, 0]);
+  it("accepts a 12 MP phone photo", () => expect(inspectImageHeader(jpeg(4032, 3024))).toMatchObject({ ok: true, type: "image/jpeg", width: 4032, height: 3024 }));
+  it("rejects a 48 MP photo and anything over 8000 px", () => {
+    expect(inspectImageHeader(jpeg(8000, 6000))).toEqual({ ok: false, reason: "too_many_pixels" });
+    expect(inspectImageHeader(jpeg(8001, 100))).toEqual({ ok: false, reason: "too_many_pixels" });
+    expect(4032 * 3024).toBeLessThan(MAX_DECODE_PIXELS);
+  });
+  it("rejects unknown bytes, whatever the file claims to be", () => {
+    expect(inspectImageHeader(new TextEncoder().encode("hello, I am not an image at all"))).toEqual({ ok: false, reason: "unsupported_type" });
+  });
+  it("HEIC with readable dimensions passes; without them it is unverifiable, never decoded blind", () => {
+    expect(inspectImageHeader(heic(ispe(4032, 3024)))).toMatchObject({ ok: true, type: "image/heic" });
+    expect(inspectImageHeader(heic())).toEqual({ ok: false, reason: "unverifiable_dimensions" });
+    expect(inspectImageHeader(heic(ispe(8000, 6000)))).toEqual({ ok: false, reason: "too_many_pixels" });
+  });
+  it("a corrupt JPEG header is 'corrupt'", () => expect(inspectImageHeader(new Uint8Array([0xff, 0xd8, 0xff, 0x00, 0, 0, 0, 0, 0, 0, 0, 0]))).toEqual({ ok: false, reason: "corrupt" }));
+  it("reads at most HEADER_BYTES", () => expect(HEADER_BYTES).toBe(262144));
+});

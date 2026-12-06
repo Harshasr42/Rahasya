@@ -2,7 +2,7 @@
 // fixture, so the two genuinely differ). Only differing fields are shown up front; the database record is preserved;
 // an unresolved conflict is held out of the maths; the result keeps its sources.
 import { test, expect } from "@playwright/test";
-import { expectNoOverflow, openSampleBoost, watchErrors } from "./helpers";
+import { expectNoOverflow, openSampleBoost, photographLabelInSampleMode, watchErrors } from "./helpers";
 
 const BAD = /undefined|NaN|\[object|verify\.|USER_VERIFICATION|NEEDS_REVIEW/;
 
@@ -11,7 +11,7 @@ test("@verify database vs packet: statuses, choices, result keeps sources", asyn
   await openSampleBoost(page);
   await page.getByRole("button", { name: "Photograph the label to check" }).click();
   await expect(page).toHaveURL(/\/scan\?.*verify=1/);
-  await page.getByRole("button", { name: /Photograph the label|Take a photo|label/i }).first().click();
+  await photographLabelInSampleMode(page);
 
   const panel = page.getByRole("region", { name: "Your packet vs the database" });
   await expect(panel).toBeVisible();

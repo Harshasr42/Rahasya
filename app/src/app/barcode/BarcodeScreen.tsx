@@ -12,9 +12,11 @@ import { Button, ErrorState, Header, NavRow, Page, Skeleton } from "@/components
 import { IconBarcode, IconCamera, IconPencil, IconSearch } from "@/components/icons";
 import { t } from "@/lib/i18n";
 import { lookupBarcodeClient } from "@/lib/products";
-import { cameraAvailable, createFrameReader } from "@/lib/barcodeReader";
+import { CameraStatus } from "@/components/CameraStatus";
+import { isProblem, useBarcodeCamera, type Detection } from "@/lib/useBarcodeCamera";
 import { catalogueToCurrent, type BarcodeView, type Current } from "@/lib/productView";
 import { checkBarcode, cleanCode } from "@/products/barcode";
+import { buildBarcodeEntry, type BarcodeEntry } from "@/contracts";
 import { SAMPLE_BARCODE, sampleBarcodeView } from "@/fixtures";
 import type { CatalogueProduct } from "@/types/catalogue";
 
@@ -24,8 +26,6 @@ type Phase =
   | { k: "variants"; products: CatalogueProduct[] }
   | { k: "not_found"; code: string; storeInternal: boolean }
   | { k: "error"; message: string; retry: boolean; code: string };
-
-type Cam = { k: "off" } | { k: "starting" } | { k: "on"; reader: "native" | "zxing" } | { k: "unsupported" } | { k: "insecure" } | { k: "denied" };
 
 /** Message key for a typed code that cannot be looked up (S3: store codes are accepted, never errors). */
 export function typedCodeError(raw: string): string | null {
@@ -41,40 +41,33 @@ export function BarcodeScreen() {
   const { data, update, reset, ready } = useApp();
   const sample = params.get("fixture") === "barcode";
   const [phase, setPhase] = useState<Phase>({ k: "idle" });
-  const [cam, setCam] = useState<Cam>({ k: "off" });
   const [inputError, setInputError] = useState<string | null>(null);
-  const video = useRef<HTMLVideoElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  const stream = useRef<MediaStream | null>(null);
-  const timer = useRef<number | null>(null);
   const abort = useRef<AbortController | null>(null);
   const mounted = useRef(true);
   /** One lookup at a time: a second detection of the same packet while a lookup runs is ignored. */
   const inFlight = useRef<string | null>(null);
+  /** How the code being looked up was entered (camera with its detector, or typed): handed on with the product. */
+  const entryRef = useRef<BarcodeEntry | null>(null);
   const draft = data.barcodeDraft;
 
-  const stopCamera = useCallback(() => {
-    if (timer.current) window.clearTimeout(timer.current);
-    timer.current = null;
-    stream.current?.getTracks().forEach((tr) => tr.stop());
-    stream.current = null;
-    if (video.current) video.current.srcObject = null;
-  }, []);
+  // The camera session (stream, reader, watchdogs, release on leaving) lives in the shared hook.
+  const scanned = useRef<(code: string, d: Detection) => void>(() => undefined);
+  const { state: camState, facing, hint, videoRef, start: startCamera, stop: stopCamera, chooseAvailableCamera } = useBarcodeCamera({ onCode: (code, d) => scanned.current(code, d) });
   useEffect(() => {
     mounted.current = true;
     return () => {
       mounted.current = false;
       abort.current?.abort();
-      stopCamera(); // the camera is always released when leaving the screen
     };
-  }, [stopCamera]);
+  }, []);
 
   const show = useCallback(
     (v: BarcodeView, code: string) => {
       if (!mounted.current) return;
       if (v.k === "product") {
         reset(sample ? { kind: "fixture", name: "barcode" } : { kind: "live" });
-        update({ scan: v.current, portions: {}, barcodeDraft: code });
+        update({ scan: v.current, portions: {}, barcodeDraft: code, entry: entryRef.current });
         router.push(destinationAfterFind(v.current, update));
       } else if (v.k === "variants") setPhase({ k: "variants", products: v.products });
       else if (v.k === "not_found") setPhase({ k: "not_found", code, storeInternal: !!v.storeInternal });
@@ -84,7 +77,7 @@ export function BarcodeScreen() {
   );
 
   const lookup = useCallback(
-    async (raw: string) => {
+    async (raw: string, detection?: Detection) => {
       const code = cleanCode(raw);
       if (inFlight.current === code) return; // duplicate scan while the same lookup is running
       update({ barcodeDraft: code });
@@ -94,8 +87,9 @@ export function BarcodeScreen() {
         return;
       }
       setInputError(null);
+      const prev = entryRef.current;
+      entryRef.current = prev && prev.code === code ? prev : buildBarcodeEntry(code, detection ? "camera" : "typed", detection);
       stopCamera();
-      setCam({ k: "off" });
       setPhase({ k: "looking", code });
       if (sample) return show(sampleBarcodeView(code), code);
       abort.current?.abort();
@@ -112,55 +106,20 @@ export function BarcodeScreen() {
     },
     [update, stopCamera, show, sample],
   );
-
-  async function startCamera() {
-    if (typeof window !== "undefined" && !window.isSecureContext) return setCam({ k: "insecure" });
-    if (!cameraAvailable()) return setCam({ k: "unsupported" });
-    setCam({ k: "starting" });
-    const reader = await createFrameReader();
-    if (!mounted.current) return;
-    if (!reader) return setCam({ k: "unsupported" });
-    let s: MediaStream;
-    try {
-      s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1280 } }, audio: false });
-    } catch (e) {
-      if (!mounted.current) return;
-      return setCam({ k: (e as DOMException)?.name === "NotAllowedError" ? "denied" : "unsupported" });
-    }
-    // The user may have left while permission was being asked: release the camera at once.
-    if (!mounted.current) {
-      s.getTracks().forEach((tr) => tr.stop());
-      return;
-    }
-    stream.current = s;
-    if (video.current) {
-      video.current.srcObject = s;
-      await video.current.play().catch(() => undefined);
-    }
-    setCam({ k: "on", reader: reader.kind });
-    const tick = async () => {
-      if (!stream.current || !video.current) return;
-      if (video.current.readyState >= 2 && !inFlight.current) {
-        const codes = (await reader.read(video.current)).map(cleanCode);
-        const code = codes.find((c) => checkBarcode(c).kind === "gtin");
-        if (code) return void lookup(code);
-      }
-      if (stream.current) timer.current = window.setTimeout(tick, reader.kind === "native" ? 250 : 400);
-    };
-    void tick();
-  }
+  useEffect(() => {
+    scanned.current = (code, d) => void lookup(code, d);
+  }, [lookup]);
 
   function pickVariant(p: CatalogueProduct) {
     const c: Current = catalogueToCurrent(p);
     reset({ kind: "live" });
-    update({ scan: c, portions: {} });
+    update({ scan: c, portions: {}, entry: entryRef.current });
     router.push(destinationAfterFind(c, update));
   }
 
   if (!ready) return null;
   const looking = phase.k === "looking";
-  const camOn = cam.k === "on";
-  const camMessage = cam.k === "unsupported" ? "barcode.noDetector" : cam.k === "denied" ? "barcode.cameraDenied" : cam.k === "insecure" ? "barcode.insecure" : null;
+  const camOn = camState === "on";
 
   return (
     <>
@@ -171,7 +130,7 @@ export function BarcodeScreen() {
 
         {/* Camera */}
         <div className="relative mt-4 grid aspect-[4/3] w-full place-items-center overflow-hidden rounded-2xl bg-black text-white">
-          <video ref={video} playsInline muted className={`absolute inset-0 size-full object-cover ${camOn ? "" : "hidden"}`} aria-label={t("barcode.cameraLabel")} />
+          <video ref={videoRef} playsInline muted className={`absolute inset-0 size-full object-cover ${camOn ? "" : "hidden"}`} aria-label={t("barcode.cameraLabel")} />
           {camOn && (
             <>
               <span aria-hidden="true" className="corner absolute inset-[18%_12%] rounded-xl border-2 border-white/80" />
@@ -179,6 +138,14 @@ export function BarcodeScreen() {
               <p role="status" className="absolute inset-x-0 top-3 text-center text-[14px] font-bold text-white drop-shadow">
                 {t("barcode.pointAt")}
               </p>
+              {facing !== "environment" && (
+                <p className="absolute inset-x-0 top-9 text-center text-[13px] font-bold text-white drop-shadow">{t(facing === "user" ? "barcode.facingUser" : "barcode.facingUnknown")}</p>
+              )}
+              {hint && (
+                <p role="status" className="absolute inset-x-3 bottom-16 rounded-lg bg-black/60 px-3 py-2 text-center text-[14px] font-bold text-white">
+                  {t("barcode.noCodeHint")}
+                </p>
+              )}
             </>
           )}
           {!camOn && (
@@ -188,11 +155,11 @@ export function BarcodeScreen() {
               </span>
               {sample ? (
                 <p className="text-[15px] text-white/90">{t("barcode.sampleHint", { code: SAMPLE_BARCODE })}</p>
-              ) : camMessage ? (
-                <p className="max-w-[36ch] text-[15px] text-white/90">{t(camMessage)}</p>
+              ) : isProblem(camState) ? (
+                <CameraStatus state={camState} onRetry={() => void startCamera(true)} onUseAvailable={() => void chooseAvailableCamera()} />
               ) : (
-                <Button onClick={startCamera} disabled={cam.k === "starting" || looking}>
-                  <IconCamera size={20} /> {t(cam.k === "starting" ? "barcode.starting" : "barcode.startCamera")}
+                <Button onClick={() => void startCamera(true)} disabled={camState === "starting" || looking}>
+                  <IconCamera size={20} /> {t(camState === "starting" ? "barcode.starting" : "barcode.startCamera")}
                 </Button>
               )}
             </div>
@@ -200,10 +167,7 @@ export function BarcodeScreen() {
           {camOn && (
             <button
               type="button"
-              onClick={() => {
-                stopCamera();
-                setCam({ k: "off" });
-              }}
+              onClick={() => stopCamera()}
               className="pressable absolute bottom-3 right-3 z-10 min-h-11 rounded-full bg-black/60 px-4 font-bold text-white"
             >
               {t("barcode.stopCamera")}

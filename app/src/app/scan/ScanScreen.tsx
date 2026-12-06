@@ -10,9 +10,13 @@ import { NutrientRow, type Correction } from "@/components/NutrientRow";
 import { RahasyaConnect } from "@/components/RahasyaConnect";
 import { Turnstile, type TurnstileHandle } from "@/components/Turnstile";
 import { Alert, Button, ErrorState, Expander, Header, Page } from "@/components/ui";
-import { IconCamera, IconCheck, IconChevron, IconPencil, IconUpload } from "@/components/icons";
+import { IconCheck, IconChevron, IconPencil } from "@/components/icons";
+import { PhotoSlots, type SlotView } from "@/components/PhotoSlots";
 import { api, ApiError, hasSession, liveConfigured, signInAnonymously } from "@/lib/browser";
-import { prepareImage } from "@/lib/camera";
+import { prepareImage, type PrepareFailure } from "@/lib/camera";
+import * as photos from "@/lib/photoSession";
+import { PHOTO_SLOTS, type PhotoSlot } from "@/lib/photoTypes";
+import { buildPhotoEntry, type PhotoEntry } from "@/contracts";
 import { t } from "@/lib/i18n";
 import { QUALITY_V1, type QualityIssue } from "@/lib/quality";
 import { FIXTURES, isFixtureName } from "@/fixtures";
@@ -28,7 +32,6 @@ import { LabelVerification } from "@/components/LabelVerification";
 
 type Phase =
   | { k: "idle" }
-  | { k: "checking" }
   | { k: "retake"; hint: string | null }
   | { k: "extracting" }
   | { k: "failed"; message: string }
@@ -75,9 +78,29 @@ export function ScanScreen() {
   const [signedIn, setSignedIn] = useState(false);
   const [turnstileError, setTurnstileError] = useState(false);
   const [concernOpen, setConcernOpen] = useState(false);
-  const fileInput = useRef<HTMLInputElement>(null);
+  const cameraInput = useRef<HTMLInputElement>(null);
+  const galleryInput = useRef<HTMLInputElement>(null);
+  const targetSlot = useRef<PhotoSlot>("nutrition");
+  const mounted = useRef(true);
+  const entryRef = useRef<PhotoEntry | null>(null);
+  const [slots, setSlots] = useState<Partial<Record<PhotoSlot, SlotView>>>({});
+  const [slotErrors, setSlotErrors] = useState<Partial<Record<PhotoSlot, PrepareFailure>>>({});
+  const [busySlot, setBusySlot] = useState<PhotoSlot | null>(null);
   const turnstile = useRef<TurnstileHandle>(null);
   const abort = useRef<AbortController | null>(null);
+
+  // The photos live in memory for this screen only: leaving (or hiding) the page releases them and cancels any upload.
+  useEffect(() => {
+    mounted.current = true;
+    const hide = () => photos.clear();
+    window.addEventListener("pagehide", hide);
+    return () => {
+      mounted.current = false;
+      window.removeEventListener("pagehide", hide);
+      abort.current?.abort();
+      photos.clear();
+    };
+  }, []);
 
   // Mode follows the URL: ?fixture= → sample data; otherwise live.
   useEffect(() => {
@@ -137,6 +160,7 @@ export function ScanScreen() {
       return;
     }
     setScan(r as ScanPayload);
+    update({ entry: entryRef.current });
     setPhase({ k: "rows" });
   }
 
@@ -145,40 +169,99 @@ export function ScanScreen() {
     applyResult(structuredClone(FIXTURES[fixture]));
   }
 
-  async function onFile(file: File | undefined) {
+  function openPicker(slot: PhotoSlot, how: "camera" | "gallery") {
+    targetSlot.current = slot;
+    (how === "camera" ? cameraInput : galleryInput).current?.click();
+  }
+
+  /** A photo was chosen for a slot: checked from its header, prepared, previewed. A refused file never replaces the current one. */
+  async function onPick(file: File | undefined, slot: PhotoSlot) {
     if (!file) return;
-    setPhase({ k: "checking" });
-    let prepared;
-    try {
-      prepared = await prepareImage(file);
-    } catch {
-      setPhase({ k: "retake", hint: null });
+    setBusySlot(slot);
+    setSlotErrors((e) => ({ ...e, [slot]: undefined }));
+    const r = await prepareImage(file);
+    if (!mounted.current) return;
+    setBusySlot(null);
+    if (!r.ok) {
+      setSlotErrors((e) => ({ ...e, [slot]: r.reason }));
       return;
     }
-    if (prepared.issues.length) {
-      update((d) => ({ retakes: d.retakes + 1 }));
-      setPhase({ k: "retake", hint: hintFor(prepared.issues) });
+    const ref = photos.put(slot, file, r.blob);
+    const url = photos.previewUrl(ref);
+    if (!url) return;
+    setSlots((s) => ({ ...s, [slot]: { ref, url, width: r.width, height: r.height, warnings: r.warnings, accepted: false } }));
+    if (phase.k === "retake" || phase.k === "failed") setPhase({ k: "idle" });
+  }
+  function removePhoto(slot: PhotoSlot) {
+    const v = slots[slot];
+    if (v) photos.remove(v.ref);
+    setSlots((s) => ({ ...s, [slot]: undefined }));
+    setSlotErrors((e) => ({ ...e, [slot]: undefined }));
+  }
+  function resetPhotos() {
+    photos.clear();
+    setSlots({});
+    setSlotErrors({});
+    entryRef.current = null;
+  }
+
+  const photoSlots = PHOTO_SLOTS.filter((s) => slots[s]);
+  const warningsPending = photoSlots.some((s) => slots[s]!.warnings.length > 0 && !slots[s]!.accepted);
+  const canUsePhotos = !!slots.nutrition && !warningsPending && busySlot === null;
+
+  /** "Use these photos": only now is anything sent. The entry (how the product came in) is recorded with the result. */
+  async function submitPhotos() {
+    const nut = slots.nutrition;
+    const blob = nut ? photos.getPrepared(nut.ref) : null;
+    if (!nut || !blob) {
+      setPhase({ k: "failed", message: t("scan.photoGone") }); // e.g. the page was restored and the in-memory photo is gone
+      setSlots({});
       return;
     }
+    const entry = buildPhotoEntry(
+      photoSlots.map((slot) => {
+        const v = slots[slot]!;
+        const original = photos.getOriginal(v.ref);
+        const prepared = photos.getPrepared(v.ref);
+        return {
+          slot,
+          localRef: v.ref,
+          original: { type: (original?.type || "unknown").slice(0, 40), bytes: original?.size ?? 0 },
+          prepared: { type: "image/jpeg" as const, bytes: prepared?.size ?? 0, width: v.width, height: v.height },
+          qualityVersion: QUALITY_V1.version,
+          warnings: v.warnings,
+          userAcceptedWarnings: v.accepted,
+        };
+      }),
+      linkedBarcode,
+    );
+    if (!entry) {
+      setPhase({ k: "failed", message: t("scan.photoInvalid") });
+      return;
+    }
+    entryRef.current = entry;
+    if (fixture) return loadFixture(); // sample mode: nothing is read or sent; the recorded sample label is shown, labelled as a sample
     if (!token) {
-      setPhase({ k: "failed", message: t("scan.extractFailed") });
+      setPhase({ k: "failed", message: t("scan.notReadyYet") }); // the human check is still loading: not an extraction failure
       return;
     }
     setPhase({ k: "extracting" });
     abort.current = new AbortController();
     const form = new FormData();
-    form.set("image", prepared.blob, "label.jpg");
+    form.set("image", blob, "label.jpg");
     form.set("turnstileToken", token);
     form.set("idempotencyKey", crypto.randomUUID());
     form.set("qualityVersion", QUALITY_V1.version);
     try {
       const r = await api<ExtractResult>("/api/extract", { method: "POST", body: form, signal: abort.current.signal });
-      applyResult(r);
+      if (mounted.current) applyResult(r);
     } catch (e) {
-      if ((e as Error).name === "AbortError") setPhase({ k: "idle" });
-      else {
+      if ((e as Error).name === "AbortError") {
+        if (mounted.current) setPhase({ k: "idle" });
+      } else if (mounted.current) {
         update((d) => ({ retakes: d.retakes + 1 }));
-        setPhase({ k: "failed", message: e instanceof ApiError && e.status === 429 ? e.message : t("scan.extractFailed") });
+        // The photos stay on screen: retrying never needs them taken again.
+        setPhase({ k: "failed", message: e instanceof ApiError && e.status === 429 ? e.message : typeof navigator !== "undefined" && navigator.onLine === false ? t("app.offline") : t("scan.extractFailed") });
       }
     } finally {
       turnstile.current?.reset();
@@ -265,7 +348,6 @@ export function ScanScreen() {
   }
 
   const liveUnavailable = !fixture && !liveConfigured();
-  const repeated = data.retakes >= 2;
 
   return (
     <>
@@ -308,29 +390,22 @@ export function ScanScreen() {
                 <p>{phase.message}</p>
               </Alert>
             )}
-            {!fixture && <input ref={fileInput} type="file" accept="image/*" capture="environment" className="sr-only" aria-label={t("scan.camera")} tabIndex={-1} onChange={(e) => onFile(e.target.files?.[0])} />}
-            <button
-              type="button"
-              disabled={!fixture && (!signedIn || !token)}
-              onClick={() => (fixture ? loadFixture() : fileInput.current?.click())}
-              className="pressable group relative grid aspect-[4/3] w-full place-items-center overflow-hidden rounded-2xl border border-line bg-black text-white disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              <Viewfinder />
-              <span className="relative z-10 flex flex-col items-center gap-3 px-6 text-center">
-                <span className="grid size-20 place-items-center rounded-full bg-primary shadow-[var(--shadow-lift)] transition-transform duration-200 group-hover:scale-105">
-                  <IconCamera size={36} />
-                </span>
-                <span className="text-xl font-extrabold">{phase.k === "retake" ? t("scan.retake") : phase.k === "failed" ? t("scan.retry") : t("scan.camera")}</span>
-                <span className="text-[15px] text-white/80">{!fixture && (!signedIn || !token) && !turnstileError && !liveUnavailable ? t("scan.gettingReady") : t("scan.overlay")}</span>
-              </span>
-            </button>
-            <div className="grid gap-2 sm:grid-cols-2">
-              {repeated && !fixture && (
-                <Button variant="secondary" onClick={() => fileInput.current?.click()} disabled={!token}>
-                  <IconUpload size={18} />
-                  {t("scan.upload")}
+            {(fixture || (!liveUnavailable && !turnstileError)) && (
+              <>
+                {/* Two inputs: the camera one forces the camera; the gallery one must NOT (a phone would reopen the camera). */}
+                <input ref={cameraInput} type="file" accept="image/*" capture="environment" className="sr-only" aria-label={t("scan.takePhoto")} tabIndex={-1} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; void onPick(f, targetSlot.current); }} />
+                <input ref={galleryInput} type="file" accept="image/*" className="sr-only" aria-label={t("scan.chooseGallery")} tabIndex={-1} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; void onPick(f, targetSlot.current); }} />
+                <p className="text-[15px] text-ink-2">{t("scan.slotsIntro")}</p>
+                {fixture && <p className="text-[14px] font-bold text-ink-2">{t("scan.sampleNote")}</p>}
+                <PhotoSlots slots={slots} errors={slotErrors} busy={busySlot} onPick={openPicker} onRemove={removePhoto} onAccept={(slot) => setSlots((s) => (s[slot] ? { ...s, [slot]: { ...s[slot]!, accepted: true } } : s))} />
+                <Button className="w-full" disabled={!canUsePhotos || (!fixture && (!signedIn || !token))} onClick={() => void submitPhotos()}>
+                  <IconCheck size={18} /> {t(!fixture && (!signedIn || !token) ? "scan.gettingReady" : "scan.usePhotos")}
                 </Button>
-              )}
+                {!slots.nutrition && <p className="text-[14px] text-ink-3">{t("scan.nutritionNeeded")}</p>}
+                {warningsPending && <p className="text-[14px] text-ink-3">{t("scan.decideWarnings")}</p>}
+              </>
+            )}
+            <div className="grid gap-2 sm:grid-cols-2">
               <Button variant="secondary" onClick={() => setPhase({ k: "manual" })}>
                 <IconPencil size={18} />
                 {t("scan.enterManually")}
@@ -340,7 +415,7 @@ export function ScanScreen() {
           </section>
         )}
 
-        {(phase.k === "checking" || phase.k === "extracting") && (
+        {phase.k === "extracting" && (
           <section className="mt-4 space-y-4" aria-live="polite">
             <div className="relative grid aspect-[4/3] w-full place-items-center overflow-hidden rounded-2xl bg-black text-white">
               <Viewfinder />
@@ -352,11 +427,9 @@ export function ScanScreen() {
                 <div key={i} className="skeleton h-12 rounded-xl" style={{ animationDelay: `${i * 120}ms` }} />
               ))}
             </div>
-            {phase.k === "extracting" && (
-              <Button variant="secondary" onClick={() => abort.current?.abort()} className="w-full">
-                {t("scan.cancel")}
-              </Button>
-            )}
+            <Button variant="secondary" onClick={() => abort.current?.abort()} className="w-full">
+              {t("scan.cancel")}
+            </Button>
           </section>
         )}
 
@@ -370,6 +443,7 @@ export function ScanScreen() {
                 label={review}
                 onConfirm={(rows) => confirm(rows)}
                 onRetake={() => {
+                  resetPhotos();
                   update({ scan: null });
                   setPhase({ k: "idle" });
                 }}
@@ -422,6 +496,7 @@ export function ScanScreen() {
               variant="ghost"
               className="mt-2"
               onClick={() => {
+                resetPhotos();
                 update({ scan: null });
                 setPhase({ k: "idle" });
               }}

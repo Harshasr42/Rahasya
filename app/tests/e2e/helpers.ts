@@ -25,3 +25,31 @@ export async function openSampleBoost(page: Page) {
   await expect(page).toHaveURL(/\/product$/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText(/Boost/);
 }
+
+/** A real, decodable, sharp JPEG (noise) made in the page: passes the photo checks without any warning. */
+export async function makePhoto(page: Page): Promise<{ name: string; mimeType: string; buffer: Buffer }> {
+  const b64 = await page.evaluate(() => {
+    const c = document.createElement("canvas");
+    c.width = 1000;
+    c.height = 800;
+    const ctx = c.getContext("2d")!;
+    const d = ctx.createImageData(c.width, c.height);
+    for (let i = 0; i < d.data.length; i += 4) {
+      d.data[i] = d.data[i + 1] = d.data[i + 2] = 40 + Math.floor(Math.random() * 170);
+      d.data[i + 3] = 255;
+    }
+    ctx.putImageData(d, 0, 0);
+    return c.toDataURL("image/jpeg", 0.9).split(",")[1];
+  });
+  return { name: "label.jpg", mimeType: "image/jpeg", buffer: Buffer.from(b64, "base64") };
+}
+
+/** Sample-mode label photo flow: choose a photo for the nutrition panel, then "Use these photos". */
+export async function photographLabelInSampleMode(page: Page) {
+  const photo = await makePhoto(page);
+  const nut = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Nutrition information panel" }) });
+  const [fc] = await Promise.all([page.waitForEvent("filechooser"), nut.getByRole("button", { name: "Choose from gallery" }).click()]);
+  await fc.setFiles(photo);
+  await expect(nut.getByRole("img")).toBeVisible();
+  await page.getByRole("button", { name: "Use these photos" }).click();
+}
