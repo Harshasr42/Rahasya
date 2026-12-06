@@ -1,3 +1,4 @@
+"use client";
 import { Card, Header, Page } from "@/components/ui";
 import { t, tList } from "@/lib/i18n";
 

@@ -576,7 +576,9 @@
     "journey": "Since Round 1",
     "journeyNote": "What we built and how it works.",
     "privacy": "Privacy and your data",
-    "privacyNote": "Export or delete everything kept on this device."
+    "privacyNote": "Export or delete everything kept on this device.",
+    "language": "Language",
+    "languageNote": "Kannada text is pending review by a native speaker."
   },
   "about": {
     "title": "About and sources",
@@ -837,5 +839,9 @@
     "partial": "{n} item(s) had no nutrition information, so this is a partial summary.",
     "declared": "Declared values from product records; not checked against each packet. Not medical advice.",
     "simulated": "Simulated store demo — not a real till."
+  },
+  "lang": {
+    "en": "English",
+    "kn": "ಕನ್ನಡ"
   }
 }

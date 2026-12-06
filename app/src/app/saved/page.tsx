@@ -1,3 +1,4 @@
+"use client";
 import Link from "next/link";
 import { RecentList } from "@/components/RecentList";
 import { EmptyState, Header, Page } from "@/components/ui";

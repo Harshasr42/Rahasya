@@ -3,6 +3,7 @@ import { ViewTransition } from "react";
 import { Atkinson_Hyperlegible_Next, Bricolage_Grotesque } from "next/font/google";
 import { AppStateProvider } from "@/components/AppState";
 import { BottomNav } from "@/components/ui";
+import { LanguageRoot } from "@/components/LanguageRoot";
 import "./globals.css";
 
 const display = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-bricolage", display: "swap" });
@@ -20,11 +21,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${display.variable} ${body.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
         <AppStateProvider>
-          {/* Page changes cross-fade (Next 16 navigations are transitions); reduced motion disables it in CSS. */}
-          <ViewTransition default="page">
-            <div className="flex flex-1 flex-col">{children}</div>
-          </ViewTransition>
-          <BottomNav />
+          <LanguageRoot>
+            {/* Page changes cross-fade (Next 16 navigations are transitions); reduced motion disables it in CSS. */}
+            <ViewTransition default="page">
+              <div className="flex flex-1 flex-col">{children}</div>
+            </ViewTransition>
+            <BottomNav />
+          </LanguageRoot>
         </AppStateProvider>
       </body>
     </html>
