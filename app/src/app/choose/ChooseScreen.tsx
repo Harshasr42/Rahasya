@@ -137,9 +137,12 @@ export function ChooseScreen() {
     return (
       <>
         <Header sample={sample} step={3} />
-        <main className="page-in mx-auto w-full max-w-xl px-4 pb-[calc(var(--nav-h)+2rem)] pt-5">
-          <h1 className="text-3xl font-semibold sm:text-4xl">{t("choose.title")}</h1>
-          <CommunityCompare scan={scan} sample={sample} />
+        <main className="page-in mx-auto w-full max-w-xl px-4 pb-[calc(var(--nav-h)+2rem)] pt-5 lg:max-w-6xl lg:px-8 lg:pt-14">
+          <CommunityCompare
+            scan={scan}
+            sample={sample}
+            title={<h1 className="text-[2.75rem] leading-[1.02] sm:text-5xl lg:text-[4.5rem]">{t("choose.title")}</h1>}
+          />
         </main>
       </>
     );

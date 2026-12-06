@@ -58,10 +58,10 @@ export function Wordmark() {
  * Sticky top bar: wordmark, an optional back link and the sample badge. `step` is accepted for older call sites and
  * ignored: the bottom navigation now says where you are.
  */
-export function Header({ sample, note, back }: { sample: boolean; step?: 1 | 2 | 3; note?: string; back?: { href: string; label: string } }) {
+export function Header({ note, back }: { sample: boolean; step?: 1 | 2 | 3; note?: string; back?: { href: string; label: string } }) {
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur-md">
-      <div className="mx-auto flex max-w-xl items-center justify-between gap-3 px-4 py-2.5 lg:max-w-3xl">
+    <header className="sticky top-0 z-30 border-b border-line/70 bg-bg/75 backdrop-blur-md">
+      <div className="mx-auto flex min-h-[3.75rem] max-w-xl items-center justify-between gap-3 px-4 py-2.5 lg:max-w-6xl lg:px-8 lg:pr-[34rem]">
         {back ? (
           <Link href={back.href} className="pressable -ml-2 inline-flex min-h-11 items-center gap-1 rounded-xl px-2 font-bold text-ink-2">
             <IconChevron size={18} className="rotate-180" />
@@ -72,7 +72,6 @@ export function Header({ sample, note, back }: { sample: boolean; step?: 1 | 2 |
             <Wordmark />
           </Link>
         )}
-        {sample && <SampleBadge />}
       </div>
       {note && (
         <p role="note" className="border-t border-line bg-info-wash px-4 py-2 text-center text-[14px] font-bold leading-snug text-info">
@@ -101,8 +100,8 @@ export function BottomNav() {
   const pathname = usePathname() ?? "/";
   const active = activeTab(pathname);
   return (
-    <nav aria-label={t("tabs.label")} className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(var(--inset-b)+0.625rem)]">
-      <ul className="pointer-events-auto mx-auto grid max-w-md grid-cols-5 gap-1 rounded-full border border-line-strong/70 bg-surface/85 p-1.5 shadow-[var(--shadow-lift)] backdrop-blur-xl">
+    <nav aria-label={t("tabs.label")} className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(var(--inset-b)+0.625rem)] lg:bottom-auto lg:left-auto lg:right-[max(1rem,calc((100vw-72rem)/2+2rem))] lg:top-1.5 lg:px-0 lg:pb-0">
+      <ul className="pointer-events-auto mx-auto grid max-w-md grid-cols-5 gap-1 rounded-full border border-line-strong/70 bg-surface/85 p-1.5 shadow-[var(--shadow-lift)] backdrop-blur-xl lg:flex lg:max-w-none lg:p-1 lg:shadow-[var(--shadow-soft)]">
         {TABS.map(({ href, key, icon: Icon }) => {
           const on = active === href;
           return (
@@ -110,9 +109,9 @@ export function BottomNav() {
               <Link
                 href={href}
                 aria-current={on ? "page" : undefined}
-                className={`pressable flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-full text-[12px] font-bold transition-colors duration-200 ${on ? "bg-primary text-on-primary" : "text-ink-3 hover:text-ink"}`}
+                className={`pressable flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-full text-[12px] font-bold lg:min-h-10 lg:flex-row lg:gap-1.5 lg:px-4 lg:text-[14px] transition-colors duration-200 ${on ? "bg-primary text-on-primary" : "text-ink-3 hover:text-ink"}`}
               >
-                <span className="grid h-6 place-items-center">
+                <span className="grid h-6 place-items-center lg:h-5">
                   <Icon size={21} />
                 </span>
                 {t(key)}
@@ -129,7 +128,7 @@ export function BottomNav() {
 
 /** Standard screen body: 16-px gutter, room for the bottom navigation, a calm entrance. */
 export function Page({ children, className = "", wide = false }: { children: ReactNode; className?: string; wide?: boolean }) {
-  return <main className={`page-in mx-auto w-full ${wide ? "max-w-xl lg:max-w-5xl" : "max-w-xl lg:max-w-3xl"} px-4 pb-[calc(var(--nav-h)+2rem)] pt-5 ${className}`}>{children}</main>;
+  return <main className={`page-in mx-auto w-full ${wide ? "max-w-xl lg:max-w-6xl lg:px-8" : "max-w-xl lg:max-w-3xl"} px-4 pb-[calc(var(--nav-h)+2rem)] pt-5 ${className}`}>{children}</main>;
 }
 
 export function Card({ children, className = "", as: As = "div" }: { children: ReactNode; className?: string; as?: "div" | "section" | "article" | "li" }) {
@@ -438,7 +437,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   // Portalled to <body>: inside the page's stacking context the bottom navigation would cover the sheet's buttons.
   return createPortal(
     <div
-      className={`fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-[2px] transition-opacity duration-300 [@starting-style]:opacity-0 ${closing ? "opacity-0" : ""}`}
+      className={`fixed inset-0 z-50 flex items-end justify-center bg-ink/45 backdrop-blur-[2px] transition-opacity duration-300 [@starting-style]:opacity-0 ${closing ? "opacity-0" : ""}`}
       role="dialog"
       aria-modal="true"
       aria-label={title}

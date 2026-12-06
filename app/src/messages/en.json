@@ -33,6 +33,11 @@
     "findTitle": "Find a product",
     "scanBarcode": "Scan barcode",
     "scanBarcodeNote": "Fastest way to look up a packet.",
+    "eyebrow": "Food labels, decoded",
+    "heroA": "Know what’s in",
+    "heroB": "your food.",
+    "heroNote": "Scan any packet and see what it means for your portion. Every number traceable.",
+    "exploreTitle": "Everything in one place",
     "quick": "Quick",
     "photoLabel": "Photograph nutrition label",
     "photoLabelNote": "Use when the product can’t be matched or its data needs checking.",
@@ -641,7 +646,9 @@
     "judges": "Judges’ requirements",
     "judgesNote": "Each requirement, where it is in the app, and its honest status.",
     "whatsapp": "WhatsApp voice assistant (Kannada)",
-    "whatsappNote": "Fixture-tested — not yet live. Needs the Meta and Sarvam keys."
+    "whatsappNote": "Fixture-tested — not yet live. Needs the Meta and Sarvam keys.",
+    "buildTitle": "About this build",
+    "buildNote": "Notes for reviewers, and sample data for trying the app without a packet."
   },
   "about": {
     "title": "About and sources",

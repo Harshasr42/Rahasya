@@ -57,7 +57,7 @@ export const Turnstile = forwardRef<TurnstileHandle, { onToken: (t: string | nul
         if (cancelled || !el.current || !window.turnstile) return;
         id.current = window.turnstile.render(el.current, {
           sitekey: turnstileSiteKey(),
-          theme: "dark",
+          theme: "light",
           callback: (t: string) => cb.current.onToken(t),
           "expired-callback": () => cb.current.onToken(null),
           "error-callback": () => cb.current.onError?.(),

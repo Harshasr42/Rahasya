@@ -53,7 +53,7 @@ export function CompareHub() {
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block break-words text-lg font-extrabold">{t("compareHub.alternativesFor", { name: nameOf(scan) })}</span>
-                <span className="block text-[15px] text-on-primary/80">{t("compareHub.alternativesNote")}</span>
+                <span className="block text-[15px] text-on-primary">{t("compareHub.alternativesNote")}</span>
               </span>
               <IconChevron size={20} className="shrink-0" />
             </Link>
@@ -152,24 +152,24 @@ function AbResult({ a, b }: { a: CurrentProduct; b: CurrentProduct }) {
           <Alert>{t("ab.suspicious", { name: r.suspicious.map((s) => (s === "a" ? A : B)).join(", ") })}</Alert>
         </div>
       )}
-      <table className="mt-3 w-full text-[15px]">
+      <table className="mt-3 w-full table-fixed text-[15px]">
         <thead>
           <tr className="border-b border-line text-left text-[13px] text-ink-3">
-            <th scope="col" className="py-2 font-bold">
+            <th scope="col" className="w-[36%] py-2 font-bold">
               <span className="sr-only">{t("fam.nutrient")}</span>
             </th>
             <th scope="col" className="py-2 text-right font-bold">
-              <span className="line-clamp-2 break-words">{A}</span>
+              <span className="line-clamp-2 [overflow-wrap:anywhere]">{A}</span>
             </th>
             <th scope="col" className="py-2 pl-3 text-right font-bold">
-              <span className="line-clamp-2 break-words">{B}</span>
+              <span className="line-clamp-2 [overflow-wrap:anywhere]">{B}</span>
             </th>
           </tr>
         </thead>
         <tbody>
           {r.rows.map((row) => (
             <tr key={row.nutrientId} className="border-b border-line last:border-0">
-              <th scope="row" className="py-2 text-left font-bold">
+              <th scope="row" className="py-2 text-left font-bold [overflow-wrap:anywhere]">
                 {t(`nutrient.${row.nutrientId}`)}
               </th>
               {row.k === "both" ? (
@@ -201,7 +201,7 @@ function AbResult({ a, b }: { a: CurrentProduct; b: CurrentProduct }) {
         <p className="mt-2 text-[14px] text-ink-3">{t("ab.allergensUnknown")}</p>
       )}
       <div className="mt-3">
-        <StatusPill>{t("ab.noWinner")}</StatusPill>
+        <StatusPill wrap>{t("ab.noWinner")}</StatusPill>
       </div>
     </section>
   );

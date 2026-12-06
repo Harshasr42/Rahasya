@@ -4,38 +4,38 @@
    saffron highlight used sparingly. ok / caution / over exist ONLY for Family Lens progress against a member's own
    reference (never food quality). Contrast: every text pairing below is ≥ 4.5:1 (see DESIGN.md). */
 @theme {
-  /* Evening kitchen: roasted-cocoa ground, raised surfaces one step lighter, ghee-white ink, one saffron action.
-     ok / caution / over are Family Lens only. Every text pairing ≥ 4.5:1 on bg, surface and muted. */
-  --color-bg: #15110e;
-  --color-muted: #241d18;
-  --color-surface: #1d1713;
-  --color-ink: #f5ece1;
-  --color-ink-2: #d6c8b8;
-  --color-ink-3: #ad9d8b;
-  --color-line: #3a3029;
-  --color-line-strong: #574a40;
+  /* Peach paper: a warm peach ground under retro doodles, cream surfaces, cocoa ink, one terracotta action and a
+     honey highlight. ok / caution / over are Family Lens only. Every text pairing ≥ 4.5:1 on bg, surface and muted. */
+  --color-bg: #fbe9dc;
+  --color-muted: #f6dccb;
+  --color-surface: #fff6ee;
+  --color-ink: #3a2a22;
+  --color-ink-2: #5e463a;
+  --color-ink-3: #6f5446;
+  --color-line: #efd3bf;
+  --color-line-strong: #ddb79c;
 
-  --color-primary: #f0a04b;
-  --color-primary-ink: #f6b977;
-  --color-primary-wash: #33251a;
-  --color-on-primary: #1b120b;
+  --color-primary: #bd5338; /* #c4583c nudged so white text on it passes 4.5:1 */
+  --color-primary-ink: #9c4128;
+  --color-primary-wash: #fbe0d4;
+  --color-on-primary: #ffffff;
 
-  --color-accent: #e9c46a;
-  --color-accent-ink: #efd28e;
-  --color-accent-wash: #322a17;
+  --color-accent: #e3a13f;
+  --color-accent-ink: #8a5208;
+  --color-accent-wash: #fcebcf;
 
-  --color-info: #9cc3e6;
-  --color-info-wash: #1b2631;
-  --color-danger: #ff9a8f;
-  --color-danger-wash: #3a1d1a;
+  --color-info: #2b5c8a;
+  --color-info-wash: #e4eef7;
+  --color-danger: #a8321f;
+  --color-danger-wash: #fbe1da;
 
   /* Family Lens only. */
-  --color-ok: #8fd6a6;
-  --color-ok-wash: #18301f;
-  --color-caution: #f3c46e;
-  --color-caution-wash: #352915;
-  --color-over: #ff9a8f;
-  --color-over-wash: #3a1d1a;
+  --color-ok: #1f6b3f;
+  --color-ok-wash: #e1f1e4;
+  --color-caution: #8a5208;
+  --color-caution-wash: #fcebcf;
+  --color-over: #a8321f;
+  --color-over-wash: #fbe1da;
 
   /* Dusk scene palette (illustrations only). */
   --color-dusk-1: #f4a261;
@@ -45,11 +45,11 @@
   --color-dusk-forest: #3f5a47;
   --color-dusk-sky: #f6d2a9;
 
-  --font-display: var(--font-fraunces), Georgia, serif;
-  --font-sans: var(--font-atkinson), system-ui, sans-serif;
+  --font-display: var(--font-serif), Georgia, serif;
+  --font-sans: var(--font-sans-dm), system-ui, sans-serif;
 
-  --shadow-soft: 0 1px 0 rgb(255 240 220 / 0.04) inset, 0 6px 18px -10px rgb(0 0 0 / 0.6);
-  --shadow-lift: 0 1px 0 rgb(255 240 220 / 0.06) inset, 0 18px 40px -16px rgb(0 0 0 / 0.75);
+  --shadow-soft: 0 1px 2px rgb(90 50 30 / 0.06), 0 10px 24px -14px rgb(140 70 40 / 0.28);
+  --shadow-lift: 0 2px 4px rgb(90 50 30 / 0.06), 0 22px 44px -18px rgb(140 70 40 / 0.42);
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
@@ -59,24 +59,36 @@
 :root {
   --background: var(--color-bg);
   --foreground: var(--color-ink);
-  color-scheme: dark;
+  color-scheme: light;
   /* Height of the fixed bottom navigation, so content and toasts never sit under it. */
   --inset-b: env(safe-area-inset-bottom);
   --nav-h: calc(5.25rem + var(--inset-b));
+}
+/* Desktop: the capsule nav sits in the header row, so nothing needs to clear the bottom of the screen. */
+@media (min-width: 1024px) {
+  :root {
+    --nav-h: 0px;
+  }
 }
 
 html {
   -webkit-text-size-adjust: 100%;
 }
 
+/* The page sits on the retro doodle paper, multiplied into the peach ground so the drawings read as a faint print. */
 body {
   background-color: var(--color-bg);
+  background-image: url("/bg/doodles.jpg");
+  background-size: 460px auto;
+  background-repeat: repeat;
+  background-blend-mode: multiply;
   color: var(--color-ink);
   font-family: var(--font-sans);
   font-size: 1.0625rem;
   line-height: 1.5;
   font-feature-settings: "tnum" 1, "lnum" 1;
   caret-color: var(--color-primary);
+  font-synthesis-weight: none;
 }
 
 ::selection {
@@ -104,10 +116,19 @@ h1,
 h2,
 h3 {
   font-family: var(--font-display);
-  font-variation-settings: "SOFT" 60, "opsz" 72;
-  font-weight: 600;
+  /* DM Serif Display has one weight: never let a bold class fake a heavier cut. */
+  font-weight: 400 !important;
   text-wrap: balance;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
+}
+
+/* Small tracked labels above sections: sans, even when the element is a heading. */
+.eyebrow {
+  font-family: var(--font-sans);
+  font-weight: 500 !important;
+  font-size: 12px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
 }
 
 /* Signature shape: the arched doorway (top fully rounded), used for photo cards and the hero only. */
@@ -138,7 +159,7 @@ h3 {
 }
 /* Legibility over a photo: a tone shift into the page colour, never a hue gradient. */
 .scrim-b {
-  background: linear-gradient(to top, var(--color-bg) 8%, rgb(21 17 14 / 0.82) 42%, rgb(21 17 14 / 0.1) 78%);
+  background: linear-gradient(to top, var(--color-bg) 34%, rgb(251 233 220 / 0.9) 56%, rgb(251 233 220 / 0.1) 88%);
 }
 .reveal > * {
   animation: rise 640ms var(--ease-out) both;
@@ -147,7 +168,12 @@ h3 {
 .reveal > *:nth-child(3) { animation-delay: 130ms; }
 .reveal > *:nth-child(4) { animation-delay: 180ms; }
 
-/* Text on a green fill is always white (charcoal on green would fall below 4.5:1). Unlayered on purpose: it wins
+/* Terracotta as TEXT uses the deeper shade (the bright one is 3.9:1 on peach); icons get it too, which reads the same. */
+.text-primary {
+  color: var(--color-primary-ink);
+}
+
+/* Text on a terracotta fill is always white (cocoa on terracotta would fall below 4.5:1). Unlayered on purpose: it wins
    over any text-* utility on the same element. */
 .bg-primary {
   color: var(--color-on-primary);
@@ -167,7 +193,7 @@ h3 {
   letter-spacing: -0.01em;
 }
 
-/* Kept for older markup: a plain white card with a soft shadow (the bronze glass is gone). */
+/* Kept for older markup: a plain cream card with a soft shadow (the bronze glass is gone). */
 .glass {
   background: var(--color-surface);
   border: 1px solid var(--color-line);
@@ -218,7 +244,7 @@ h3 {
   position: absolute;
   inset-inline: 0;
   height: 3rem;
-  background: linear-gradient(to bottom, transparent, rgb(240 160 75 / 0.18) 75%, var(--color-accent) 97%, transparent);
+  background: linear-gradient(to bottom, transparent, rgb(227 161 63 / 0.22) 75%, var(--color-accent) 97%, transparent);
   animation: beam 1.8s var(--ease-in-out) infinite alternate;
   pointer-events: none;
 }
@@ -229,7 +255,7 @@ h3 {
 
 /* Skeletons sized by the caller to the real content. */
 .skeleton {
-  background: linear-gradient(90deg, var(--color-muted) 0%, #2e251f 50%, var(--color-muted) 100%);
+  background: linear-gradient(90deg, var(--color-muted) 0%, #fdf0e6 50%, var(--color-muted) 100%);
   background-size: 200% 100%;
   animation: shimmer 1.3s linear infinite;
   border-radius: 10px;
