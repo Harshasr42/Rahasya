@@ -92,7 +92,8 @@ export function validateInsights(raw: unknown, facts: BillFact[]): BillSummary {
       dropped.push({ kind: ins.kind, reason: "unsupported_name" });
       continue;
     }
-    kept.push(ins);
+    // Kannada is only kept when it really is Kannada script (a model sometimes copies the English).
+    kept.push({ ...ins, text_kn: ins.text_kn && /[ಀ-೿]/.test(ins.text_kn) ? ins.text_kn : null });
   }
   if (kept.length < 2) return { ...templateSummary(facts, "too_few_valid"), dropped };
   return { source: "ai", templateReason: null, insights: kept, dropped };

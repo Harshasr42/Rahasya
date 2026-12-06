@@ -11,6 +11,11 @@ Tested against the real services from this laptop:
   SANITY_V1 flag (Glucon-D), sugar in teaspoons, allergen / diet states, ingredient decoder.
 - Compare alternatives from OFF with "Why this?" (source, date, counts, rank reason); two-product A/B compare.
 - Retail Connect PNG bill card (deterministic `next/og`), share sheet or download.
+- AI bill insights (Gemini `gemini-3.5-flash-lite`, 2026-12-06, 2 live calls via `tests/e2e/live-ai.spec.ts`,
+  `LIVE_AI=1`): all insights passed the validation chain (schema → fact ids → kind truth → number guard → names).
+  The first call showed raw ids and copied English into the Kannada field; the prompt and fact wording were fixed and
+  non-Kannada "Kannada" text is now dropped. Template fallback is still used whenever the AI fails a check.
+- AI complaint draft (Gemini, 1 live call): passed the guard (no invented numbers, no "submitted"/verdict wording).
 
 Working on the device (no server involved):
 - Family Lens: profiles (children never get adult values), per-member limits, daily log, green / amber / red day,
@@ -22,9 +27,8 @@ Working on the device (no server involved):
 - Rahasya Connect: evidence photos kept in memory, editable draft, copy, official FSSAI portal link.
 
 ## 2. Fixture-tested (recorded data / mocks — not yet against the live service)
-- AI bill insights (Gemini): validation chain (schema → fact ids → kind truth → number guard → names), template
-  fallback. **No live Gemini call has been made** (needs your OK for cost).
-- AI complaint draft (Gemini) with guard and template fallback — same.
+- AI failure paths (timeout, invalid JSON, invented numbers, wrong "top" item, submission wording) → template:
+  unit-tested with recorded/mocked answers.
 - WhatsApp Kannada voice assistant: webhook signature, 24-hour window, per-number rate limit, Sarvam STT/TTS,
   intents, no audio stored — **"Fixture-tested — not yet live"**.
 - Share links: token/hash logic and routes (S4 tests with mocked Supabase); migration 0004 PGlite dry run 16/16.
@@ -33,7 +37,6 @@ Working on the device (no server involved):
 
 ## 3. Waiting on credentials
 - Sarvam API key; Meta WhatsApp test number, token, app secret and verify token.
-- Your OK for live Gemini calls.
 - Approval to apply migrations 0002 → 0003 → 0004 (saved list on server, discovery tables, share links). Until
   0004 is applied, private links show "needs a database update".
 - Vercel production deploy (then add the Turnstile hostname, set the production OFF base URL); merge to `main`.

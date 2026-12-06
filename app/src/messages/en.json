@@ -981,7 +981,8 @@
       "fixture": "Fixture-tested — not yet live",
       "creds": "Needs credentials",
       "db": "Needs a database update",
-      "review": "Pending native review"
+      "review": "Pending native review",
+      "liveai": "AI tested live (Gemini)"
     },
     "items": {
       "r1": {
@@ -998,10 +999,10 @@
         "where": "More → Bill summary for shops → finish a bill → Summarise this bill → Share as a picture → hand to customer → WhatsApp",
         "href": "/retail",
         "status": [
-          "fixture",
+          "liveai",
           "db"
         ],
-        "note": "The AI insights are checked against the bill’s facts before they are shown; if the AI is unavailable or fails a check, a labelled standard summary is shown. The live AI call has not been tested yet. The picture card and the WhatsApp hand-off work now. Private links need a database update. Simulated store, not a real POS."
+        "note": "Tested live with Gemini on 2026-12-06: every AI insight is checked against the bill’s facts (numbers, item names, which item is really highest) before it is shown; if the AI is unavailable or fails a check, a labelled standard summary is shown. The picture card and the WhatsApp hand-off work now. Private links need a database update. Simulated store, not a real POS."
       },
       "r3": {
         "title": "3. Compare: why and where from, plus scan-to-scan",

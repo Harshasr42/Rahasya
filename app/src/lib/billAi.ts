@@ -14,6 +14,7 @@ Rules — follow every one:
 - Never name a product that is not in a cited fact.
 - No health claims and no judging words: never say safe, unsafe, healthy, unhealthy, healthier, good, bad, avoid, verified.
 - kind must truthfully describe the cited facts: top_sugar_source / top_sodium_source / top_saturated_fat_source must cite the item with the highest amount for that nutrient; missing_data cites a missing fact; suspicious_record cites an inconsistent-record fact; basket_total cites a bill-total fact (and must say it is partial when items are missing).
+- Write natural, friendly sentences for a shopper: never copy fact ids, underscores or the fact wording; say "sugar", "sodium", "saturated fat".
 - Write 2 to 4 insights, each one sentence under 25 words. text_en in simple English; text_kn the same sentence in simple Kannada (keep numbers and units exactly as in English).`;
 
 const SCHEMA = {

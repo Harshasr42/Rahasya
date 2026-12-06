@@ -47,6 +47,11 @@ describe("billFacts (deterministic)", () => {
 const good = (text: string, kind: string, ids: string[]) => ({ kind, text_en: text, text_kn: null, fact_ids: ids });
 
 describe("validateInsights — the AI can't invent", () => {
+  it("a 'Kannada' field that is not Kannada script is dropped (English copy), real Kannada kept", () => {
+    const en = `Most sugar comes from ${top.item}: ${top.display}.`;
+    const s = validateInsights({ insights: [{ ...good(en, "top_sugar_source", [top.id]), text_kn: en }, { ...good(`${missing.item} has no nutrition data.`, "missing_data", [missing.id]), text_kn: "ಮಾಹಿತಿ ಇಲ್ಲ" }] }, facts);
+    expect(s.insights.map((i) => i.text_kn)).toEqual([null, "ಮಾಹಿತಿ ಇಲ್ಲ"]);
+  });
   it("valid insights are kept (≥ 2 → AI summary)", () => {
     const s = validateInsights({ insights: [good(`Most sugar comes from ${top.item}: ${top.display}.`, "top_sugar_source", [top.id]), good(`${missing.item} has no nutrition data.`, "missing_data", [missing.id])] }, facts);
     expect(s.source).toBe("ai");

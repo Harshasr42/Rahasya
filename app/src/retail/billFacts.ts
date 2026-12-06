@@ -79,14 +79,16 @@ export function billFacts(lines: Line[]): BillFact[] {
 }
 
 /** One line per fact, as sent to the AI (no customer data, no prices). */
+const WORD: Record<string, string> = { total_sugars: "total sugar", sodium: "sodium", saturated_fat: "saturated fat" };
+const word = (id: string) => WORD[id] ?? id.replace(/_/g, " ");
 export function factLine(f: BillFact): string {
   switch (f.kind) {
     case "item_amount":
-      return `${f.id}: ${f.item} × ${f.qty} — ${f.nutrientId} ${f.display} in total`;
+      return `${f.id}: ${f.item} × ${f.qty} — ${word(f.nutrientId)} ${f.display} in total`;
     case "basket_total":
-      return `${f.id}: bill total ${f.nutrientId} ${f.display} (from ${f.knownItems} item(s); ${f.missingItems} item(s) without this value)`;
+      return `${f.id}: whole bill ${word(f.nutrientId)} ${f.display} (counted from ${f.knownItems} item(s); ${f.missingItems} item(s) have no value for it)`;
     case "missing":
-      return `${f.id}: ${f.item} — ${f.nutrientId ?? "nutrition values"} not available`;
+      return `${f.id}: ${f.item} — ${f.nutrientId ? word(f.nutrientId) : "nutrition values"} not available`;
     case "suspicious":
       return `${f.id}: ${f.item} — record looks internally inconsistent`;
   }
