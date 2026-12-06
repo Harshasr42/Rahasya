@@ -19,7 +19,16 @@ export function RecentList({ only, limit, empty }: { only?: "saved"; limit?: num
         const f = freshnessOf(r.checkedAt);
         return (
           <li key={keyOf(r)} className="flex items-stretch">
-            <Link href={`/product?open=${encodeURIComponent(keyOf(r))}`} className="pressable flex min-h-16 min-w-0 flex-1 items-center gap-3 px-4 py-2 hover:bg-muted">
+            <Link
+              href={`/product?open=${encodeURIComponent(keyOf(r))}`}
+              // Offline: a plain page load is served by the service worker; a client-side navigation would first try
+              // (and fail) to fetch the page data from the server.
+              onClick={(e) => {
+                if (navigator.onLine) return;
+                e.preventDefault();
+                location.assign(e.currentTarget.href);
+              }}
+              className="pressable flex min-h-16 min-w-0 flex-1 items-center gap-3 px-4 py-2 hover:bg-muted">
               {r.saved ? <IconStar size={20} filled className="shrink-0 text-accent-ink" /> : <IconClock size={20} className="shrink-0 text-ink-3" />}
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-bold">{r.label}</span>

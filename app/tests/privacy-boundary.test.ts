@@ -69,3 +69,9 @@ describe("S1 — customer phone numbers never persist", () => {
     for (const r of ["app/api/ai/bill-summary/route.ts", "app/api/bill-card/route.tsx"]) expect(src(join(ROOT, r))).not.toMatch(/phone|e164|wa\.me/i);
   });
 });
+
+describe("service worker script", () => {
+  it("parses (a syntax error would silently disable offline support)", () => {
+    expect(() => new Function(readFileSync(join(__dirname, "..", "public", "sw.js"), "utf8"))).not.toThrow();
+  });
+});
