@@ -815,6 +815,24 @@
       "your_target": "Your target",
       "your_estimate": "Your estimate (≈)"
     },
+    "help": {
+      "energy": "How much food energy this person needs in a day.",
+      "protein": "Helps build and repair the body. A simple guide is grams equal to body weight in kg × 0.8.",
+      "total_sugars": "All sugar in food, including sugar found naturally in milk and fruit.",
+      "added_sugars": "Sugar added during making: sugar, jaggery, glucose, honey, syrups.",
+      "saturated_fat": "Mostly from ghee, butter, palm oil, cheese and fried snacks.",
+      "trans_fat": "Found in some fried and bakery foods made with vanaspati or hydrogenated oil.",
+      "sodium": "Mostly comes from salt. 1 teaspoon of salt has about 2,000 mg sodium."
+    },
+    "guide": {
+      "energy": "Typical adult: about 1,800–2,400 kcal a day (depends on age, size and activity).",
+      "protein": "Typical adult: about 45–60 g a day.",
+      "total_sugars": "There is no official daily limit for total sugars; leave empty unless your doctor gave one.",
+      "added_sugars": "WHO guide for adults: under 50 g a day (about 12 teaspoons), ideally under 25 g.",
+      "saturated_fat": "WHO guide for adults: under about 20 g a day.",
+      "trans_fat": "WHO guide for adults: under 2 g a day — as little as possible.",
+      "sodium": "WHO guide for adults: under 2,000 mg a day (about 5 g, one teaspoon, of salt)."
+    },
     "refType": {
       "personal_limit": "limit",
       "recommended_intake": "target",
@@ -881,8 +899,8 @@
       "allergens": "Avoids",
       "notes": "Health notes",
       "refsTitle": "Limits and targets (optional)",
-      "refsNoteAdult": "Sodium uses the WHO adult limit unless you set your own. Other numbers are only used if you enter them.",
-      "refsNoteChild": "We don’t apply adult numbers to children. Enter a limit your doctor gave you, or leave it empty.",
+      "refsNoteAdult": "Not sure? Leave these empty: you will still see every product’s values. Sodium uses the WHO adult limit (2,000 mg a day) unless you set your own. Each box shows a typical adult guide you can use, or a number your doctor gave you.",
+      "refsNoteChild": "Children need different amounts from adults, so we don’t suggest adult numbers here. Enter a number your child’s doctor gave you, or leave it empty.",
       "origin": "Where these numbers come from",
       "suggested": "suggested by a health note",
       "thisPerson": "this person",
