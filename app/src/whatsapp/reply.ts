@@ -79,6 +79,10 @@ export const NOT_FOUND: Reply = {
   en: "No exact match for that barcode. Open the RAHASYA app and photograph the nutrition label.",
   kn: "ಆ ಬಾರ್‌ಕೋಡ್‌ಗೆ ನಿಖರ ಹೊಂದಾಣಿಕೆ ಸಿಗಲಿಲ್ಲ. RAHASYA ಆ್ಯಪ್‌ನಲ್ಲಿ ಪೋಷಕಾಂಶ ಲೇಬಲ್‌ನ ಫೋಟೋ ತೆಗೆಯಿರಿ.",
 };
+export const UNSURE: Reply = {
+  en: "A record exists for that barcode, but I can't be sure it is the same product as your packet. Open the RAHASYA app to check which product it is.",
+  kn: "ಆ ಬಾರ್‌ಕೋಡ್‌ಗೆ ದಾಖಲೆ ಇದೆ, ಆದರೆ ಅದು ನಿಮ್ಮ ಪ್ಯಾಕೆಟ್‌ನ ಉತ್ಪನ್ನವೇ ಎಂದು ಖಚಿತವಿಲ್ಲ. ಯಾವ ಉತ್ಪನ್ನ ಎಂದು ಪರಿಶೀಲಿಸಲು RAHASYA ಆ್ಯಪ್ ತೆರೆಯಿರಿ.",
+};
 export const UNAVAILABLE: Reply = {
   en: "The product database didn't answer. Please try again in a minute.",
   kn: "ಉತ್ಪನ್ನ ಮಾಹಿತಿ ಸಿಗಲಿಲ್ಲ. ಒಂದು ನಿಮಿಷದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",

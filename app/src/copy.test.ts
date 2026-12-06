@@ -46,14 +46,14 @@ describe("TC-COPY-01 banned words", () => {
   }
 });
 
-// Phase 1 (T8): every entry-flow key exists in Kannada, with the same {placeholders}.
+// Phase 1 + 2: every entry-flow and discovery/identity key exists in Kannada, with the same {placeholders}.
 describe("Phase 1 key parity (en ↔ kn)", () => {
   type Tree = { [k: string]: string | Tree };
   const load = (n: string): Tree => JSON.parse(fs.readFileSync(path.join(ROOT, "messages", n), "utf8"));
   const flat = (o: Tree, p = ""): [string, string][] =>
     Object.entries(o).flatMap(([k, v]) => (typeof v === "string" ? [[p + k, v] as [string, string]] : flat(v, `${p}${k}.`)));
   const kn = new Map(flat(load("kn.json")));
-  const scope = flat(load("en.json")).filter(([k]) => /^(barcode|scan|search|recovery|lookup)\./.test(k));
+  const scope = flat(load("en.json")).filter(([k]) => /^(barcode|scan|search|recovery|lookup|identity|manualId)\./.test(k));
   const holes = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort().join();
   it("has no missing keys", () => {
     expect(scope.filter(([k]) => !kn.has(k)).map(([k]) => k)).toEqual([]);

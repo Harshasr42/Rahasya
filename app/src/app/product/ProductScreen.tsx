@@ -18,7 +18,7 @@ import { api, liveConfigured } from "@/lib/browser";
 import { t } from "@/lib/i18n";
 import { portionLabel } from "@/lib/labels";
 import { lookupBarcodeClient, searchCatalogue } from "@/lib/products";
-import { catalogueToCurrent, displayName, essentialRows, quickActions, quickRows, quickSource, recentRef, type Current } from "@/lib/productView";
+import { asProduct, catalogueToCurrent, displayName, essentialRows, quickActions, quickRows, quickSource, recentRef, type Current } from "@/lib/productView";
 import { keyOf, recordRecent, setSaved, useRecents } from "@/lib/recents";
 import { getSnapshot, makeSnapshot, putSnapshot } from "@/lib/snapshots";
 import { isFixtureName, SAMPLE_CATALOGUE, sampleBarcodeView } from "@/fixtures";
@@ -81,7 +81,8 @@ export function ProductScreen() {
         if (snap) return done(snap.current, snap.sample ? (kind === "catalogue" ? "catalogue" : "barcode") : null, snap.savedAt);
         if (kind === "barcode") {
           const v = isSample ? sampleBarcodeView(ref) : await lookupBarcodeClient(ref, ctrl.signal);
-          if (v.k === "product") return done(v.current, isSample ? "barcode" : null);
+          const p = asProduct(v);
+          if (p) return done(p.current, isSample ? "barcode" : null);
           if (v.k === "error") return setLoad({ k: "error", message: v.message, retry: v.retry });
           return setLoad({ k: "gone" });
         }
@@ -196,6 +197,14 @@ export function ProductScreen() {
             {fresh.status === "stale" && ` · ${t("product.stale")}`}
           </span>
         </div>
+        {data.identity && data.identity.scannedBarcode && scan.product.barcode && (
+          <p className="mt-2 text-[14px] text-ink-2">
+            {t("identity.notMineLink")}{" "}
+            <Link href="/barcode?wrong=1" className="font-bold text-primary underline">
+              {t("identity.notMine")}
+            </Link>
+          </p>
+        )}
         {src === "open_food_facts" && (
           <p className="mt-2 text-[13px] text-ink-3">
             {t("lookup.attribution")}{" "}

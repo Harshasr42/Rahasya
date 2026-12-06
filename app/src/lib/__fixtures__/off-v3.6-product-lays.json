@@ -1,0 +1,198 @@
+{
+  "capturedAt": "2026-12-06T16:50:17.697Z",
+  "request": {
+    "method": "GET",
+    "url": "https://world.openfoodfacts.net/api/v3.6/product/8901491101837?fields=code,product_name,brands,quantity,product_quantity,product_quantity_unit,serving_size,nutrition,categories_tags,countries_tags,last_modified_t,ingredients_text,allergens_tags,traces_tags,schema_version,product_type,image_front_small_url",
+    "userAgent": "RAHASYA/0.1.0 (<redacted contact>)"
+  },
+  "status": 200,
+  "body": {
+    "code": "8901491101837",
+    "errors": [],
+    "product": {
+      "allergens_tags": [],
+      "brands": "Lay's",
+      "categories_tags": [
+        "en:plant-based-foods-and-beverages",
+        "en:plant-based-foods",
+        "en:snacks",
+        "en:cereals-and-potatoes",
+        "en:salty-snacks",
+        "en:appetizers",
+        "en:chips-and-fries",
+        "en:potatoes-and-their-products",
+        "en:crisps",
+        "en:salty-snacks-made-from-potato",
+        "en:potato-crisps"
+      ],
+      "code": "8901491101837",
+      "countries_tags": [
+        "en:india"
+      ],
+      "image_front_small_url": "https://images.openfoodfacts.net/images/products/890/149/110/1837/front_en.14.200.jpg",
+      "ingredients_text": "Potato, Edible Vegetable Oil (Palmolein Oil, Rice Bran Oil), Salt (1%).",
+      "last_modified_t": 1765634097,
+      "nutrition": {
+        "aggregated_set": {
+          "nutrients": {
+            "carbohydrates": {
+              "source": "packaging",
+              "source_index": 0,
+              "source_per": "100g",
+              "unit": "g",
+              "value": 51.7
+            },
+            "energy": {
+              "source": "packaging",
+              "source_index": 0,
+              "source_per": "100g",
+              "unit": "kJ",
+              "value": 2317
+            },
+            "energy-kcal": {
+              "source": "packaging",
+              "source_index": 0,
+              "source_per": "100g",
+              "unit": "kcal",
+              "value": 554
+            },
+            "fat": {
+              "source": "packaging",
+              "source_index": 0,
+              "source_per": "100g",
+              "unit": "g",
+              "value": 35.5
+            },
+            "fiber": {
+              "source": "packaging",
+              "source_index": 0,
+              "source_per": "100g",
+              "unit": "g",
+              "value": 0
+            },
+            "nova-group": {
+              "source": "packaging",
+              "source_index": 0,
+              "source_per": "100g",
+              "unit": "",
+              "value": 3
+            },
+            "proteins": {
+              "source": "packaging",
+              "source_index": 0,
+              "source_per": "100g",
+              "unit": "g",
+              "value": 7
+            },
+            "salt": {
+              "source": "packaging",
+              "source_index": 0,
+              "source_per": "100g",
+              "unit": "g",
+              "value": 0.51
+            },
+            "saturated-fat": {
+              "source": "packaging",
+              "source_index": 0,
+              "source_per": "100g",
+              "unit": "g",
+              "value": 14
+            },
+            "sodium": {
+              "source": "packaging",
+              "source_index": 0,
+              "source_per": "100g",
+              "unit": "g",
+              "value": 0.204
+            },
+            "sugars": {
+              "source": "packaging",
+              "source_index": 0,
+              "source_per": "100g",
+              "unit": "g",
+              "value": 2.6
+            }
+          },
+          "per": "100g",
+          "preparation": "as_sold"
+        },
+        "input_sets": [
+          {
+            "last_updated_t": 1796575818,
+            "nutrients": {
+              "carbohydrates": {
+                "unit": "g",
+                "value": 51.7,
+                "value_string": "51.7"
+              },
+              "energy-kcal": {
+                "unit": "kcal",
+                "value": 554,
+                "value_string": "554"
+              },
+              "fat": {
+                "unit": "g",
+                "value": 35.5,
+                "value_string": "35.5"
+              },
+              "fiber": {
+                "unit": "g",
+                "value": 0,
+                "value_string": "0"
+              },
+              "nova-group": {
+                "unit": "",
+                "value": 3,
+                "value_string": "3"
+              },
+              "proteins": {
+                "unit": "g",
+                "value": 7,
+                "value_string": "7"
+              },
+              "salt": {
+                "unit": "g",
+                "value": 0.51,
+                "value_string": "0.51"
+              },
+              "saturated-fat": {
+                "unit": "g",
+                "value": 14,
+                "value_string": "14"
+              },
+              "sodium": {
+                "unit": "g",
+                "value": 0.204,
+                "value_string": "0.204"
+              },
+              "sugars": {
+                "unit": "g",
+                "value": 2.6,
+                "value_string": "2.6"
+              }
+            },
+            "per": "100g",
+            "per_quantity": 100,
+            "per_unit": "g",
+            "preparation": "as_sold",
+            "source": "packaging"
+          }
+        ]
+      },
+      "product_name": "Lays Classics Salted 20rs",
+      "product_quantity": 50,
+      "product_quantity_unit": "g",
+      "product_type": "food",
+      "quantity": "50g",
+      "schema_version": 1004,
+      "traces_tags": []
+    },
+    "result": {
+      "id": "product_found",
+      "lc_name": "Product found",
+      "name": "Product found"
+    },
+    "status": "success",
+    "warnings": []
+  }
+}

@@ -548,7 +548,20 @@
     "clear": "Clear search",
     "minChars": "Type at least 2 characters.",
     "hasMore": "More products match. Add more words to narrow it down.",
-    "chooseFailed": "We couldn’t open that product. Search again and pick it from the list."
+    "chooseFailed": "We couldn’t open that product. Search again and pick it from the list.",
+    "needsName": "Add the product’s name or brand as well as the pack size.",
+    "badBarcode": "That number can’t be a barcode (barcodes have 8, 12, 13 or 14 digits).",
+    "looksLikeBarcode": "This looks like a barcode: {code}",
+    "lookupBarcode": "Look up this barcode",
+    "packDiffers": "different pack",
+    "fuzzy": "No exact spelling found. These are close matches — check the name on your packet.",
+    "moreTitle": "Not here? Search more sources",
+    "moreNote": "Searches Open Food Facts (community data). Results are possible matches only — pick one and we’ll look up its barcode.",
+    "moreButton": "Search more sources",
+    "moreNone": "Nothing found there either. Try the barcode, or photograph the label.",
+    "lookupThis": "Look up this product’s barcode",
+    "externalFailed": "The wider search didn’t answer. Try again in a moment.",
+    "externalNotConfigured": "Wider search isn’t set up here."
   },
   "verify": {
     "ctaTitle": "Check against your packet",
@@ -716,6 +729,87 @@
     "saved": "Saved",
     "more": "More"
   },
+  "identity": {
+    "noName": "Name not in record",
+    "noImage": "No picture",
+    "noVariant": "Variant not stated",
+    "pack": "Pack {pack}",
+    "barcode": "Barcode {code}",
+    "market": {
+      "INDIA": "Listed for India",
+      "OTHER": "Listed for another market",
+      "UNKNOWN": "Market not stated"
+    },
+    "source": {
+      "rahasya_catalogue": "RAHASYA checked catalogue",
+      "open_food_facts": "Open Food Facts",
+      "off_search": "Open Food Facts search"
+    },
+    "nutrition": {
+      "available": "Nutrition values in record",
+      "partial": "Some nutrition values in record",
+      "none": "No nutrition values in record",
+      "unreadable": "Nutrition values couldn’t be read"
+    },
+    "curatedNote": "From RAHASYA’s catalogue of transcribed labels. Check it against your packet.",
+    "communityNote": "Community-contributed record. Not checked by RAHASYA — nutrition is not verified.",
+    "alsoIn": "Also listed in: {sources}",
+    "imageCredit": "Picture: Open Food Facts contributors (CC BY-SA).",
+    "confirm": "Yes, this is my product",
+    "notMine": "This isn’t my product",
+    "notMineLink": "Not your product?",
+    "incomplete": "Some sources didn’t answer, so there may be other matches. You can try again.",
+    "photoNutrition": "Photograph the nutrition label",
+    "title": {
+      "likely": "Is this your product?",
+      "ambiguous": "More than one product could match",
+      "different_variant": "This looks like a different variant",
+      "different_pack": "This looks like a different pack size",
+      "different_market": "This record is for another market",
+      "insufficient": "A record exists, but it doesn’t say what the product is",
+      "foundNoNutrition": "We found your product, but not its nutrition"
+    },
+    "body": {
+      "likely": "This record matches your barcode, but some details are missing. Check it against your packet before you continue.",
+      "ambiguous": "These records share your barcode but don’t agree with each other. Choose the one that matches your packet.",
+      "different_variant": "The variant on this record differs from what you gave us. Only continue if it matches your packet.",
+      "different_pack": "The pack size on this record differs from what you gave us. Only continue if it matches your packet.",
+      "different_market": "This record is listed only for another country’s market. Ingredients and values can differ. Only continue if it matches your packet.",
+      "insufficient": "A database has this barcode but no product name or brand, so we can’t tell what it is. You can name it yourself or photograph the label."
+    },
+    "noNutrition": {
+      "none": "This record has no nutrition values. Photograph the nutrition panel on your packet to read them.",
+      "unreadable": "This record has nutrition values in a format we can’t read safely. Photograph the nutrition panel on your packet instead.",
+      "partial": "This record has only some nutrition values. Photograph the nutrition panel on your packet to fill the gaps.",
+      "available": "Photograph the nutrition panel on your packet to read its values."
+    },
+    "why": {
+      "sources_disagree_brand": "The sources name different brands.",
+      "sources_disagree_name": "The sources give different product names.",
+      "sources_disagree_variant": "The sources give different variants.",
+      "sources_disagree_pack": "The sources give different pack sizes.",
+      "market_differs": "The record is listed for a different market.",
+      "variant_differs": "The variant differs.",
+      "pack_differs": "The pack size differs.",
+      "brand_differs": "The brand differs.",
+      "name_differs": "The product name differs.",
+      "barcode_only_record": "The record has a barcode but no name or brand.",
+      "brand_missing": "The brand is missing from the record.",
+      "name_missing": "The product name is missing from the record."
+    }
+  },
+  "manualId": {
+    "title": "Tell us what this product is",
+    "lead": "You’re describing it in your own words. RAHASYA keeps this as your note — it is not a checked catalogue product, and it is not matched to any database record.",
+    "name": "Product name",
+    "nameRequired": "Please type the product’s name.",
+    "brand": "Brand (optional)",
+    "variant": "Variant or flavour (optional)",
+    "pack": "Pack size (optional)",
+    "packHint": "For example 200 g or 1 L",
+    "continue": "Continue to the nutrition label",
+    "badge": "Named by you"
+  },
   "recovery": {
     "title": "We couldn’t find an exact match yet. Let’s identify your product another way.",
     "body": "No product database we can reach has barcode {code}. Pick whichever is easiest — you don’t need to do all of them.",
@@ -727,7 +821,16 @@
     "retype": "Check the barcode digits",
     "retypeNote": "A single wrong digit finds nothing.",
     "manual": "Type the values from the packet",
-    "manualNote": "For when a photo isn’t possible."
+    "manualNote": "For when a photo isn’t possible.",
+    "rejected": "Okay. Barcode {code} stays saved. Choose how to find your product.",
+    "backToCandidates": "Look at the matches again",
+    "backToCandidatesNote": "Pick a different record for this barcode",
+    "retry": "Try this barcode again",
+    "retryNote": "Ask the product sources once more",
+    "manualIdentity": "Name the product yourself",
+    "manualIdentityNote": "Type its name, brand and pack size, then photograph the label",
+    "noNutritionPhoto": "Continue without a match",
+    "noNutritionPhotoNote": "Photograph the nutrition label; we won’t invent a product record"
   },
   "sanity": {
     "title": "Looks inconsistent — check the packet",

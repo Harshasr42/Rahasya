@@ -2,7 +2,7 @@
 // lookup, send), so the whole flow is fixture-tested. Rules: dedupe by message id (Meta retries), per-sender rate
 // limit, only reply inside the 24-hour window, audio is processed in memory and never stored, numbers never logged.
 import { parseIntent, withinWindow, type Inbound } from "./core";
-import { compareReply, DIDNT_HEAR, HELP, lookupReply, NOT_FOUND, SLOW_DOWN, UNAVAILABLE, type Reply, type WaProduct } from "./reply";
+import { compareReply, DIDNT_HEAR, HELP, lookupReply, NOT_FOUND, SLOW_DOWN, UNAVAILABLE, UNSURE, type Reply, type WaProduct } from "./reply";
 
 export interface WaDeps {
   now(): number;
@@ -12,7 +12,7 @@ export interface WaDeps {
   download(mediaId: string): Promise<{ bytes: Uint8Array; mime: string } | null>;
   stt(bytes: Uint8Array, mime: string): Promise<string | null>;
   tts(text: string): Promise<Uint8Array | null>;
-  lookup(barcode: string): Promise<WaProduct | "not_found" | "unavailable">;
+  lookup(barcode: string): Promise<WaProduct | "not_found" | "unavailable" | "unsure">;
   sendText(to: string, body: string): Promise<boolean>;
   sendVoice(to: string, ogg: Uint8Array): Promise<boolean>;
 }
@@ -47,10 +47,10 @@ export async function handleInbound(m: Inbound, d: WaDeps): Promise<{ outcome: O
   if (intent.k === "help") reply = HELP;
   else if (intent.k === "compare") {
     const [a, b] = await Promise.all([d.lookup(intent.a), d.lookup(intent.b)]);
-    reply = a === "unavailable" || b === "unavailable" ? UNAVAILABLE : a === "not_found" || b === "not_found" ? NOT_FOUND : compareReply(a, b);
+    reply = a === "unavailable" || b === "unavailable" ? UNAVAILABLE : a === "not_found" || b === "not_found" ? NOT_FOUND : a === "unsure" || b === "unsure" ? UNSURE : compareReply(a, b);
   } else {
     const p = await d.lookup(intent.barcode);
-    reply = p === "unavailable" ? UNAVAILABLE : p === "not_found" ? NOT_FOUND : lookupReply(p, intent.k === "portion" ? intent.grams : undefined);
+    reply = p === "unavailable" ? UNAVAILABLE : p === "not_found" ? NOT_FOUND : p === "unsure" ? UNSURE : lookupReply(p, intent.k === "portion" ? intent.grams : undefined);
   }
   const ok = await d.sendText(m.from, text(reply));
   // A voice note back when they spoke to us (Kannada audio of the same deterministic text). Text always goes first.

@@ -3,7 +3,8 @@
 // in live mode the server is the source of truth; fixture state is sample data.
 // useSyncExternalStore reads it without a hydration mismatch (server snapshot = INITIAL) without setState-in-effect.
 import { createContext, useCallback, useContext, useMemo, useSyncExternalStore, type ReactNode } from "react";
-import type { ProductEntry, ProductInfo } from "@/contracts";
+import type { IdentityHandoff, ProductEntry, ProductInfo } from "@/contracts";
+import type { RecoveryContext } from "@/products/recovery";
 import type { FixtureName } from "@/fixtures";
 import type { NutrientId, NutrientRecord, Portion } from "@/types/nutrition";
 import type { LensTarget } from "@/nutrition/familyLens";
@@ -72,6 +73,11 @@ export interface AppData {
   verifyRef: CurrentProduct | null;
   /** How the current product was entered (barcode / photo / search) and the evidence of that input. Metadata only. */
   entry: ProductEntry | null;
+  /** WHO the product is, as settled by discovery (+ the user's choice). Separate from `entry` (how it came in) and from
+   *  nutrition. Never a verification of any value. null = identity not established (label-only or sample). */
+  identity: IdentityHandoff | null;
+  /** What to keep when identification failed or was rejected (barcode, query, turned-down candidates, provider outcomes). */
+  recovery: RecoveryContext | null;
 }
 
 const KEY = "rahasya.state.v1";
@@ -91,6 +97,8 @@ export const INITIAL: AppData = {
   pickingSlot: null,
   verifyRef: null,
   entry: null,
+  identity: null,
+  recovery: null,
 };
 
 // ---- external store ----
@@ -141,7 +149,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }, []);
   // A new product resets the product state, but never the compare slots the user is building.
   const reset = useCallback<Ctx["reset"]>(
-    (mode) => write({ ...INITIAL, mode, barcodeDraft: load().barcodeDraft, searchDraft: load().searchDraft, compare: load().compare, pickingSlot: load().pickingSlot, verifyRef: load().verifyRef }),
+    (mode) => write({ ...INITIAL, mode, barcodeDraft: load().barcodeDraft, searchDraft: load().searchDraft, compare: load().compare, pickingSlot: load().pickingSlot, verifyRef: load().verifyRef, recovery: load().recovery }),
     [],
   );
   const value = useMemo(() => ({ data, update, reset, ready }), [data, update, reset, ready]);

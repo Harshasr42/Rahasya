@@ -92,4 +92,10 @@ describe("WhatsApp voice assistant (fixture-tested — not yet live)", () => {
     const nums = (s: string) => (s.match(/\d+(\.\d+)?/g) ?? []).sort();
     expect(nums(r.reply!.kn)).toEqual(nums(r.reply!.en.replace("In ", "")));
   });
+  it("an unsure identity is never read out: the user is sent to the app", async () => {
+    const { d, sent } = deps({ lookup: async () => "unsure" });
+    await handleInbound(textMsg("8909106018327"), d);
+    expect(sent[0].body).toContain("can't be sure");
+    expect(sent[0].body).not.toContain("Boost");
+  });
 });

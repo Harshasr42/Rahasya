@@ -62,8 +62,30 @@ describe("barcode lookup orchestration", () => {
     const b = structuredClone(found.body) as { product: { schema_version: number } };
     b.product.schema_version = 999;
     const { lookup, sets } = setup([json(200, b)]);
-    expect(await lookup("8901063139374")).toEqual({ kind: "unrecognised_schema" });
+    const r = await lookup("8901063139374");
+    expect(r.kind).toBe("unrecognised_schema");
+    // the product is still IDENTIFIED even though its nutrition cannot be read
+    expect(r).toMatchObject({ identity: { source: "open_food_facts", barcode: "8901063139374", brand: "Britannia" } });
     expect(sets).toEqual([]);
+  });
+  it("OFF answering with a different code → code_mismatch, never cached", async () => {
+    const b = structuredClone(found.body) as { product: { code: string } };
+    b.product.code = "8901063139381";
+    const { lookup, sets } = setup([json(200, b)]);
+    expect(await lookup("8901063139374")).toEqual({ kind: "code_mismatch", returned: "8901063139381" });
+    expect(sets).toEqual([]);
+  });
+  it("the same GTIN returned zero-padded is accepted", async () => {
+    const b = structuredClone(found.body) as { product: { code: string } };
+    b.product.code = "08901063139374";
+    const { lookup } = setup([json(200, b)]);
+    expect((await lookup("8901063139374")).kind).toBe("ok");
+  });
+  it("identity travels with the cached result", async () => {
+    const { lookup } = setup([json(200, found.body)]);
+    const a = await lookup("8901063139374");
+    expect(a.kind === "ok" && a.identity?.name).toBe("BOURBON");
+    expect(a.kind === "ok" && a.identity?.packQty).toBe("60");
   });
   it("concurrent lookups of one barcode make a single request", async () => {
     const { lookup, fetchMock } = setup([json(200, found.body)]);

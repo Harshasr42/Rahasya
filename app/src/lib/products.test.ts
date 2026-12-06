@@ -50,3 +50,25 @@ describe("normalizeQuery (client)", () => {
     expect(normalizeQuery("  Parle   G ")).toBe("Parle G");
   });
 });
+
+import { searchExternal } from "./products";
+describe("searchExternal (explicit 'search more sources')", () => {
+  const cand = { source: "off_search", sourceId: "8901719100956", sourceUrl: null, retrievedAt: null, barcode: "8901719100956", brand: "Parle-G", name: "Parle G", variant: null, packQty: "80", packUnit: "g", packCount: null, packText: "80g", manufacturer: null, market: "UNKNOWN", countriesTags: [], categoryTags: [], imageUrl: null, isSample: false, evidence: "community" };
+  const reply = (status: number, body: unknown) => vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(body), { status })));
+  it("validated candidates come back", async () => {
+    reply(200, { candidates: [cand] });
+    expect(await searchExternal("parle g")).toMatchObject({ ok: true, candidates: [{ barcode: "8901719100956" }] });
+  });
+  it("an invalid candidate is never shown; a non-empty answer with none valid is an error, not 'no results'", async () => {
+    reply(200, { candidates: [{ source: "x" }] });
+    expect(await searchExternal("parle g")).toMatchObject({ ok: false, message: "lookup.unrecognised" });
+  });
+  it("429 / 503 / not configured keep their own messages", async () => {
+    reply(429, {});
+    expect(await searchExternal("parle g")).toMatchObject({ ok: false, message: "lookup.rateLimited", retry: true });
+    reply(503, { error: { code: "not_configured" } });
+    expect(await searchExternal("parle g")).toMatchObject({ ok: false, message: "search.externalNotConfigured", retry: false });
+    reply(503, { error: { code: "service_unavailable" } });
+    expect(await searchExternal("parle g")).toMatchObject({ ok: false, message: "search.externalFailed", retry: true });
+  });
+});

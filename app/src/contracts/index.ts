@@ -101,3 +101,4 @@ export const TargetZ = z.object({
 export const ApiErrorZ = z.object({ error: z.object({ code: z.string(), message: z.string() }), requestId: z.string() });
 
 export * from "./entry";
+export * from "./candidate";

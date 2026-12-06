@@ -1,5 +1,7 @@
 // Product identity: is this record the product that was asked for? Deterministic. A different flavour, pack size or
 // market is never silently treated as the same product, and an unknown market stays UNKNOWN.
+import { canonicalGtin, normalizeText, sameGtin } from "@/products/normalise";
+
 export type IdentityStatus = "EXACT_MATCH" | "LIKELY_MATCH" | "AMBIGUOUS_MATCH" | "NO_MATCH" | "INSUFFICIENT_IDENTITY_DATA";
 export type Market = "INDIA" | "OTHER" | "UNKNOWN";
 
@@ -22,8 +24,10 @@ export function gtinValid(code: string | null | undefined): boolean {
   return (10 - (sum % 10)) % 10 === check;
 }
 
-const norm = (s: string | null | undefined) => (s ?? "").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, " ").trim();
-const sameGtin = (a: string, b: string) => a.replace(/^0+/, "") === b.replace(/^0+/, "");
+// Shared with search and the candidate contract: keeps Kannada letters and marks (the old ASCII-only rule emptied them).
+const norm = normalizeText;
+// Canonical GTIN equality (zero-padding, UPC-E); plain zero-stripped equality only for codes that are not valid GTINs.
+const sameCode = (a: string, b: string) => (canonicalGtin(a) && canonicalGtin(b) ? sameGtin(a, b) : a.replace(/^0+/, "") === b.replace(/^0+/, ""));
 
 export function marketOf(tags?: string[] | null): Market {
   if (!tags || !tags.length) return "UNKNOWN";
@@ -63,7 +67,7 @@ export function resolveIdentity(requested: IdentityInput, record: IdentityInput)
   const pEq = pKnown && Number(requested.packQty) === Number(record.packQty) && norm(requested.packUnit) === norm(record.packUnit);
 
   if (requested.barcode && record.barcode) {
-    if (!sameGtin(requested.barcode, record.barcode)) {
+    if (!sameCode(requested.barcode, record.barcode)) {
       return { status: "NO_MATCH", reasons: nameEq && brandEq ? ["barcode_differs", "same_name_different_barcode"] : ["barcode_differs"], market };
     }
     if (vKnown && !vEq) reasons.push("variant_differs");

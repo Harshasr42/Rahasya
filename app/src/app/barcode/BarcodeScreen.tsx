@@ -14,7 +14,14 @@ import { t } from "@/lib/i18n";
 import { lookupBarcodeClient } from "@/lib/products";
 import { CameraStatus } from "@/components/CameraStatus";
 import { isProblem, useBarcodeCamera, type Detection } from "@/lib/useBarcodeCamera";
-import { catalogueToCurrent, type BarcodeView, type Current } from "@/lib/productView";
+import { catalogueToCurrent, entryToCurrent, type BarcodeView, type Current } from "@/lib/productView";
+import { CandidateCard, IdentityCandidates } from "@/components/IdentityCandidates";
+import { buildHandoff, buildManualHandoff } from "@/products/handoff";
+import { buildRecovery } from "@/products/recovery";
+import { ManualIdentityForm } from "@/components/ManualIdentityForm";
+import { setUserName } from "@/products/userNames";
+import type { EntryView, IdentityBlock } from "@/products/response";
+import type { IdentityHandoff, ManualIdentity } from "@/contracts/candidate";
 import { checkBarcode, cleanCode } from "@/products/barcode";
 import { buildBarcodeEntry, type BarcodeEntry } from "@/contracts";
 import { SAMPLE_BARCODE, sampleBarcodeView } from "@/fixtures";
@@ -24,7 +31,11 @@ type Phase =
   | { k: "idle" }
   | { k: "looking"; code: string }
   | { k: "variants"; products: CatalogueProduct[] }
-  | { k: "not_found"; code: string; storeInternal: boolean }
+  /** Candidates that need the user's confirmation (likely / ambiguous / different variant, pack or market / no details). */
+  | { k: "confirm"; code: string; identity: IdentityBlock; entries: EntryView[] }
+  /** The product IS identified, but the record has no readable nutrition: continue by photographing the label. */
+  | { k: "identified_only"; code: string; entry: EntryView; handoff: IdentityHandoff }
+  | { k: "not_found"; code: string; storeInternal: boolean; /** candidates the user turned down, kept so they can go back */ rejected?: { identity: IdentityBlock; entries: EntryView[] } }
   | { k: "error"; message: string; retry: boolean; code: string };
 
 /** Message key for a typed code that cannot be looked up (S3: store codes are accepted, never errors). */
@@ -40,7 +51,9 @@ export function BarcodeScreen() {
   const router = useRouter();
   const { data, update, reset, ready } = useApp();
   const sample = params.get("fixture") === "barcode";
-  const [phase, setPhase] = useState<Phase>({ k: "idle" });
+  const [phaseState, setPhase] = useState<Phase>({ k: "idle" });
+  /** The "name the product yourself" sheet (open for this barcode, or none). */
+  const [manual, setManual] = useState<{ code: string | null } | null>(null);
   const [inputError, setInputError] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const abort = useRef<AbortController | null>(null);
@@ -54,6 +67,9 @@ export function BarcodeScreen() {
   // The camera session (stream, reader, watchdogs, release on leaving) lives in the shared hook.
   const scanned = useRef<(code: string, d: Detection) => void>(() => undefined);
   const { state: camState, facing, hint, videoRef, start: startCamera, stop: stopCamera, chooseAvailableCamera } = useBarcodeCamera({ onCode: (code, d) => scanned.current(code, d) });
+  // "This isn't my product" from Quick View: back here with the scanned code kept, straight to the recovery options.
+  const wrong = params.get("wrong") === "1";
+  const phase: Phase = phaseState.k === "idle" && wrong && draft ? { k: "not_found", code: draft, storeInternal: false } : phaseState;
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -62,6 +78,16 @@ export function BarcodeScreen() {
     };
   }, []);
 
+  /** Open Quick View for a product whose identity is settled; the identity handoff travels with it. */
+  const openProduct = useCallback(
+    (c: Current, code: string, identity: IdentityHandoff | null) => {
+      reset(sample ? { kind: "fixture", name: "barcode" } : { kind: "live" });
+      update({ scan: c, portions: {}, barcodeDraft: code, entry: entryRef.current, identity });
+      router.push(destinationAfterFind(c, update));
+    },
+    [reset, update, router, sample],
+  );
+
   const show = useCallback(
     (v: BarcodeView, code: string) => {
       if (!mounted.current) return;
@@ -69,11 +95,25 @@ export function BarcodeScreen() {
         reset(sample ? { kind: "fixture", name: "barcode" } : { kind: "live" });
         update({ scan: v.current, portions: {}, barcodeDraft: code, entry: entryRef.current });
         router.push(destinationAfterFind(v.current, update));
+      } else if (v.k === "identified") {
+        const lead = v.entries[v.identity.groups[0].lead];
+        if (v.identity.verdict === "exact") {
+          const handoff = buildHandoff({ identity: v.identity, entry: lead, confirmedBy: "auto" });
+          const p = entryToCurrent(lead);
+          if (p && handoff) openProduct(p.current, code, handoff);
+          else if (handoff) setPhase({ k: "identified_only", code, entry: lead, handoff });
+          else setPhase({ k: "error", message: "lookup.unrecognised", retry: false, code });
+        } else setPhase({ k: "confirm", code, identity: v.identity, entries: v.entries });
       } else if (v.k === "variants") setPhase({ k: "variants", products: v.products });
-      else if (v.k === "not_found") setPhase({ k: "not_found", code, storeInternal: !!v.storeInternal });
-      else setPhase({ k: "error", message: v.message, retry: v.retry, code });
+      else if (v.k === "not_found") {
+        update((d) => ({ recovery: buildRecovery({ reason: "no_match", barcode: code, query: d.searchDraft, providers: v.providers, entry: d.entry }) }));
+        setPhase({ k: "not_found", code, storeInternal: !!v.storeInternal });
+      } else {
+        update((d) => ({ recovery: buildRecovery({ reason: "unavailable", barcode: code, query: d.searchDraft, entry: d.entry }) }));
+        setPhase({ k: "error", message: v.message, retry: v.retry, code });
+      }
     },
-    [reset, update, router, sample],
+    [reset, update, router, sample, openProduct],
   );
 
   const lookup = useCallback(
@@ -90,6 +130,7 @@ export function BarcodeScreen() {
       const prev = entryRef.current;
       entryRef.current = prev && prev.code === code ? prev : buildBarcodeEntry(code, detection ? "camera" : "typed", detection);
       stopCamera();
+      update({ recovery: null }); // a new lookup starts a new recovery context
       setPhase({ k: "looking", code });
       if (sample) return show(sampleBarcodeView(code), code);
       abort.current?.abort();
@@ -109,12 +150,56 @@ export function BarcodeScreen() {
   useEffect(() => {
     scanned.current = (code, d) => void lookup(code, d);
   }, [lookup]);
+  // Arriving from search with a barcode (?code=): look it up once, through the same pipeline as a scan.
+  const autoCode = params.get("code");
+  const autoRan = useRef(false);
+  useEffect(() => {
+    if (!ready || !autoCode || autoRan.current || sample) return;
+    const h = window.setTimeout(() => {
+      autoRan.current = true; // marked only when it really starts, so a re-render before then cannot cancel it for good
+      void lookup(autoCode);
+    }, 0);
+    return () => window.clearTimeout(h);
+  }, [ready, autoCode, sample, lookup]);
 
   function pickVariant(p: CatalogueProduct) {
     const c: Current = catalogueToCurrent(p);
     reset({ kind: "live" });
     update({ scan: c, portions: {}, entry: entryRef.current });
     router.push(destinationAfterFind(c, update));
+  }
+
+  /** The user chose a candidate: identity is settled by THEM (never as a verification of its values). */
+  function confirmCandidate(code: string, identity: IdentityBlock, entry: EntryView) {
+    const handoff = buildHandoff({ identity, entry, confirmedBy: "user" });
+    if (!handoff) return setPhase({ k: "error", message: "lookup.unrecognised", retry: false, code });
+    const p = entryToCurrent(entry, { confirmedByUser: true });
+    if (p) openProduct(p.current, code, handoff);
+    else setPhase({ k: "identified_only", code, entry, handoff });
+  }
+  /** "This isn't my product": nothing is lost — the code, the turned-down candidates and each provider's outcome are kept. */
+  function reject(code: string, identity: IdentityBlock | null, entries: EntryView[]) {
+    update((d) => ({
+      recovery: buildRecovery({ reason: "rejected", barcode: code, query: d.searchDraft, candidates: entries.map((e) => e.candidate), providers: identity?.providers, entry: d.entry }),
+    }));
+    setPhase({ k: "not_found", code, storeInternal: false, rejected: identity ? { identity, entries } : undefined });
+  }
+  /** The user described the product themselves: it stays THEIR note (confirmedBy "manual"), never a catalogue record. */
+  function submitManual(code: string | null, m: ManualIdentity) {
+    const h = buildManualHandoff({ scannedBarcode: code, manual: m, providers: data.recovery?.providers });
+    if (!h) return;
+    if (code) setUserName(code, [m.brand, m.name].filter(Boolean).join(" ")); // shown as "added by you" wherever the name is used
+    const recovery = data.recovery;
+    reset({ kind: "live" });
+    update({ barcodeDraft: code ?? "", entry: entryRef.current, identity: h, recovery });
+    setManual(null);
+    router.push(code ? `/scan?barcode=${encodeURIComponent(code)}` : "/scan");
+  }
+  /** Identified, no readable nutrition: keep the identity and go on to photograph the packet's nutrition panel. */
+  function continueToLabel(code: string, handoff: IdentityHandoff) {
+    reset({ kind: "live" });
+    update({ barcodeDraft: code, entry: entryRef.current, identity: handoff });
+    router.push(`/scan?barcode=${encodeURIComponent(code)}`);
   }
 
   if (!ready) return null;
@@ -237,7 +322,44 @@ export function BarcodeScreen() {
             </div>
           )}
 
-          {phase.k === "not_found" && <Recovery code={phase.code} storeInternal={phase.storeInternal} onRetype={() => input.current?.focus()} />}
+          {phase.k === "confirm" && (
+            <IdentityCandidates
+              identity={phase.identity}
+              entries={phase.entries}
+              onConfirm={(e) => confirmCandidate(phase.code, phase.identity, e)}
+              onReject={() => reject(phase.code, phase.identity, phase.entries)}
+            />
+          )}
+
+          {phase.k === "identified_only" && (
+            <section aria-labelledby="ido-h" className="rise rounded-2xl border border-line bg-surface p-4 shadow-[var(--shadow-soft)]">
+              <h2 id="ido-h" className="text-lg font-semibold leading-snug">
+                {t("identity.title.foundNoNutrition")}
+              </h2>
+              <p className="mt-1 text-[15px] text-ink-2">{t(`identity.noNutrition.${phase.entry.nutrition}`)}</p>
+              <ul className="mt-3">
+                <CandidateCard entry={phase.entry} />
+              </ul>
+              <Button className="mt-3 w-full" onClick={() => continueToLabel(phase.code, phase.handoff)}>
+                <IconCamera size={20} /> {t("identity.photoNutrition")}
+              </Button>
+              <Button variant="secondary" className="mt-2 w-full" onClick={() => reject(phase.code, null, [phase.entry])}>
+                {t("identity.notMine")}
+              </Button>
+            </section>
+          )}
+
+          {phase.k === "not_found" && (
+            <Recovery
+              code={phase.code}
+              storeInternal={phase.storeInternal}
+              onRetype={() => input.current?.focus()}
+              onRetry={() => void lookup(phase.code)}
+              onManual={() => setManual({ code: phase.code })}
+              rejected={phase.rejected}
+              onShowCandidates={phase.rejected ? () => setPhase({ k: "confirm", code: phase.code, identity: phase.rejected!.identity, entries: phase.rejected!.entries }) : undefined}
+            />
+          )}
 
           {phase.k === "error" && (
             <ErrorState title={t(phase.message)} onRetry={phase.retry ? () => void lookup(phase.code) : undefined}>
@@ -284,24 +406,28 @@ export function BarcodeScreen() {
         )}
         <p className="mt-4 text-[14px] text-ink-3">{t("barcode.sourceNote")}</p>
       </Page>
+      {manual && <ManualIdentityForm code={manual.code} onSubmit={(m) => submitManual(manual.code, m)} onClose={() => setManual(null)} />}
     </>
   );
 }
 
 /** "We couldn't find an exact match yet" — every way to identify the product, none of them forced. */
-function Recovery({ code, storeInternal, onRetype }: { code: string; storeInternal: boolean; onRetype: () => void }) {
+function Recovery({ code, storeInternal, onRetype, onRetry, onManual, rejected, onShowCandidates }: { code: string; storeInternal: boolean; onRetype: () => void; onRetry: () => void; onManual: () => void; rejected?: { identity: IdentityBlock; entries: EntryView[] }; onShowCandidates?: () => void }) {
   return (
     <section aria-labelledby="rec-h" className="rise overflow-hidden rounded-2xl border border-line bg-surface shadow-[var(--shadow-soft)]">
       <div className="p-4 pb-2">
         <h2 id="rec-h" className="text-lg font-semibold leading-snug">
           {t("recovery.title")}
         </h2>
-        <p className="mt-1 break-words text-[15px] text-ink-2">{t(storeInternal ? "recovery.storeCode" : "recovery.body", { code })}</p>
+        <p className="mt-1 break-words text-[15px] text-ink-2">{t(rejected ? "recovery.rejected" : storeInternal ? "recovery.storeCode" : "recovery.body", { code })}</p>
       </div>
       <div className="divide-y divide-line">
+        {onShowCandidates && <NavRow onClick={onShowCandidates} icon={<IconSearch size={22} />} title={t("recovery.backToCandidates")} note={t("recovery.backToCandidatesNote")} />}
+        {!storeInternal && <NavRow onClick={onRetry} icon={<IconBarcode size={22} />} title={t("recovery.retry")} note={t("recovery.retryNote")} />}
         <NavRow href={`/scan?barcode=${encodeURIComponent(code)}`} icon={<IconCamera size={22} />} title={t("recovery.photoLabel")} note={t("recovery.photoLabelNote")} />
         <NavRow href="/search" icon={<IconSearch size={22} />} title={t("recovery.search")} note={t("recovery.searchNote")} />
         <NavRow onClick={onRetype} icon={<IconBarcode size={22} />} title={t("recovery.retype")} note={t("recovery.retypeNote")} />
+        <NavRow onClick={onManual} icon={<IconPencil size={22} />} title={t("recovery.manualIdentity")} note={t("recovery.manualIdentityNote")} />
         <NavRow href={`/scan?barcode=${encodeURIComponent(code)}&manual=1`} icon={<IconPencil size={22} />} title={t("recovery.manual")} note={t("recovery.manualNote")} />
       </div>
     </section>

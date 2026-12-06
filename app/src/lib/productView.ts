@@ -1,11 +1,14 @@
 // Pure view logic for discovery + Quick View (unit-tested). No React, no network.
+import { ProductCandidateZ } from "@/contracts/candidate";
 import type { ProductInfo } from "@/contracts";
+import type { EntryView, IdentityBlock } from "@/products/response";
 import type { CatalogueProduct } from "@/types/catalogue";
 import type { NutrientId, NutrientRecord, Portion } from "@/types/nutrition";
 import { familyLens, type LensRow } from "@/nutrition/familyLens";
 import { ESSENTIALS } from "@/nutrition/essentials";
 import type { RecentKind } from "./recents";
 import { matchProduct, type MatchInfo } from "./match";
+import { parseQuery, rankProducts } from "@/products/search";
 
 export interface Current {
   scanId: string;
@@ -26,8 +29,10 @@ export interface Current {
 export type BarcodeView =
   | { k: "product"; current: Current; incomplete: boolean }
   | { k: "variants"; products: CatalogueProduct[] }
+  /** Discovery found candidate(s). `identity.verdict` says how sure we are; only "exact" may skip the confirmation step. */
+  | { k: "identified"; identity: IdentityBlock; entries: EntryView[] }
   /** Every source answered and none has this exact product → the recovery flow (never a dead end). */
-  | { k: "not_found"; storeInternal?: boolean }
+  | { k: "not_found"; storeInternal?: boolean; providers?: IdentityBlock["providers"] }
   | { k: "error"; message: string; retry: boolean };
 
 /** Message keys per failure; 429 (rate limited) and 503 (OFF down) never share wording. */
@@ -43,8 +48,20 @@ export const LOOKUP_ERROR: Record<string, { message: string; retry: boolean }> =
 };
 
 const strings = (x: unknown) => (Array.isArray(x) ? x.filter((v): v is string => typeof v === "string").slice(0, 50) : []);
+const VERDICTS = ["exact", "likely", "ambiguous", "different_variant", "different_pack", "different_market", "insufficient"];
+/** The identified response, validated: a malformed candidate is never shown, and never silently dropped. */
+function parseIdentified(b: Record<string, unknown>): BarcodeView | null {
+  const id = b.identity as IdentityBlock | undefined;
+  const entries = b.entries;
+  if (!id || !VERDICTS.includes(id.verdict) || !Array.isArray(entries) || !entries.length || !Array.isArray(id.groups) || !id.groups.length) return null;
+  const ok = entries.every((e) => e && typeof e === "object" && ProductCandidateZ.safeParse((e as EntryView).candidate).success);
+  const inRange = id.groups.every((g) => Number.isInteger(g.lead) && g.lead >= 0 && g.lead < entries.length && g.members.every((m) => Number.isInteger(m) && m >= 0 && m < entries.length));
+  return ok && inRange ? { k: "identified", identity: id, entries: entries as EntryView[] } : null;
+}
+
 export function barcodeView(status: number, body: unknown): BarcodeView {
   const b = (body ?? {}) as Record<string, unknown>;
+  if (status === 200 && b.status === "identified") return parseIdentified(b) ?? { k: "error", ...LOOKUP_ERROR.unrecognised };
   if (status === 200 && b.status === "catalogue" && Array.isArray(b.products)) {
     const products = b.products as CatalogueProduct[];
     return products.length === 1 ? { k: "product", current: catalogueToCurrent(products[0]), incomplete: false } : { k: "variants", products };
@@ -68,9 +85,42 @@ export function barcodeView(status: number, body: unknown): BarcodeView {
       },
     };
   }
-  if (status === 404) return { k: "not_found", storeInternal: (b.discovery as { storeInternal?: boolean } | undefined)?.storeInternal === true };
+  if (status === 404) {
+    const d = b.discovery as { storeInternal?: boolean; providers?: IdentityBlock["providers"] } | undefined;
+    return { k: "not_found", storeInternal: d?.storeInternal === true, providers: Array.isArray(d?.providers) ? d.providers.slice(0, 8) : undefined };
+  }
   const code = ((b.error as { code?: string } | undefined)?.code ?? "") as string;
   return { k: "error", ...(LOOKUP_ERROR[code] ?? { message: "lookup.unavailable", retry: true }) };
+}
+
+/** Quick View state for one candidate; null when the source had no readable nutrition (the identity still stands). */
+export function entryToCurrent(e: EntryView, opts: { confirmedByUser?: boolean } = {}): { current: Current; incomplete: boolean } | null {
+  const r = e.record;
+  if (!r) return null;
+  if (r.k === "catalogue") return { current: catalogueToCurrent(r.product), incomplete: false };
+  const product = r.product;
+  const m = matchProduct({ barcode: product.barcode }, { id: `off:${product.barcode}`, barcode: product.barcode, name: product.name }, true);
+  return {
+    incomplete: r.status === "incomplete",
+    current: {
+      scanId: `off:${product.barcode}`,
+      product,
+      nutrients: r.nutrients,
+      missingEssentials: r.missingEssentials,
+      countriesTags: r.countriesTags,
+      ingredients: r.ingredients,
+      allergenTags: strings(r.allergenTags),
+      tracesTags: strings(r.tracesTags),
+      match: { ...m, ocr: null, ...(opts.confirmedByUser ? { status: "LIKELY_MATCH" as const, reasons: [...m.reasons, "confirmed_by_user"] } : {}) },
+    },
+  };
+}
+
+/** The product to open straight away: legacy "product" views, and an EXACT identified view with readable nutrition. */
+export function asProduct(v: BarcodeView): { current: Current; incomplete: boolean } | null {
+  if (v.k === "product") return { current: v.current, incomplete: v.incomplete };
+  if (v.k !== "identified" || v.identity.verdict !== "exact") return null;
+  return entryToCurrent(v.entries[v.identity.groups[0].lead]);
 }
 
 export function catalogueToCurrent(p: CatalogueProduct): Current {
@@ -115,11 +165,10 @@ export function groupVariants(products: CatalogueProduct[]): ProductGroup[] {
   for (const g of m.values()) g.variants.sort((a, b) => a.variant.localeCompare(b.variant) || Number(a.netQty) - Number(b.netQty));
   return [...m.values()];
 }
-/** Sample-mode search over the sample catalogue (same matching as the server: brand / name / variant). */
+/** Sample-mode search over the sample catalogue (the same matching and ranking as the server). */
 export function searchLocal(products: CatalogueProduct[], q: string): CatalogueProduct[] {
-  const s = q.trim().toLowerCase();
-  if (s.length < 2) return [];
-  return products.filter((p) => [p.brand, p.name, p.variant].some((x) => x.toLowerCase().includes(s)));
+  const parsed = parseQuery(q);
+  return parsed.kind === "text" ? rankProducts(products, parsed).map((r) => r.product) : [];
 }
 
 // ---------- Quick View ----------

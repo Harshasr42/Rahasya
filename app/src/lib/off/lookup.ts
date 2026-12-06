@@ -2,12 +2,18 @@
 // server wiring is in ./index.ts. Only `ok` / `incomplete` / `not_found` results are cached — failures never are,
 // and a failure is never reported as a successful check.
 import { dedupe, offGet, type OffConfig, type OffDeps, type OffFailure } from "./client";
+import type { ProductCandidate } from "@/contracts/candidate";
+import { mapOffIdentity } from "./identity";
 import { isNotFoundV36, mapProductV36, OFF_API_VERSION, type OffMapped } from "./mapper";
 
+/** `identity` is the product's IDENTITY alone: present even when the nutrition could not be mapped. null = the record
+ *  carried too little to describe a product; undefined = cached before identity was recorded (derive from `data`). */
 export type BarcodeLookup =
-  | { kind: "ok"; data: OffMapped; cached: boolean }
-  | { kind: "incomplete"; reason: "no_packaging_nutrition" | "missing_essentials"; data: OffMapped | null; cached: boolean }
-  | { kind: "unrecognised_schema" }
+  | { kind: "ok"; data: OffMapped; cached: boolean; identity?: ProductCandidate | null }
+  | { kind: "incomplete"; reason: "no_packaging_nutrition" | "missing_essentials"; data: OffMapped | null; cached: boolean; identity?: ProductCandidate | null }
+  | { kind: "unrecognised_schema"; identity: ProductCandidate | null }
+  /** OFF answered with a DIFFERENT product code than the one asked for. Never treated as a match; never cached. */
+  | { kind: "code_mismatch"; returned: string }
   | OffFailure;
 
 type Cacheable = Extract<BarcodeLookup, { kind: "ok" | "incomplete" | "not_found" }>;
@@ -18,7 +24,7 @@ export interface LookupCache {
 }
 
 const PRODUCT_FIELDS =
-  "code,product_name,brands,quantity,product_quantity,product_quantity_unit,serving_size,nutrition,categories_tags,countries_tags,last_modified_t,ingredients_text,allergens_tags,traces_tags,schema_version,product_type";
+  "code,product_name,brands,quantity,product_quantity,product_quantity_unit,serving_size,nutrition,categories_tags,countries_tags,last_modified_t,ingredients_text,allergens_tags,traces_tags,schema_version,product_type,image_front_small_url";
 
 export const validBarcode = (code: string) => /^\d{8,14}$/.test(code);
 
@@ -36,9 +42,12 @@ export function createBarcodeLookup(config: () => Partial<OffConfig>, deps: OffD
         return { kind: "not_found" };
       }
       if (r.kind !== "ok") return r;
+      const idn = mapOffIdentity(r.body, code, r.retrievedAt);
+      if (idn.kind === "code_mismatch") return { kind: "code_mismatch", returned: idn.returned };
+      const identity = idn.kind === "ok" ? idn.candidate : null;
       const m = mapProductV36(r.body, r.retrievedAt);
-      if (m.kind === "unrecognised_schema") return { kind: "unrecognised_schema" };
-      const out: Cacheable = m.kind === "ok" ? { kind: "ok", data: m.data, cached: false } : { kind: "incomplete", reason: m.reason, data: m.data, cached: false };
+      if (m.kind === "unrecognised_schema") return { kind: "unrecognised_schema", identity };
+      const out: Cacheable = m.kind === "ok" ? { kind: "ok", data: m.data, cached: false, identity } : { kind: "incomplete", reason: m.reason, data: m.data, cached: false, identity };
       await cache.set(code, out, r.retrievedAt).catch(() => undefined);
       return out;
     });

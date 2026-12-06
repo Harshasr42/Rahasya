@@ -5,6 +5,7 @@ import pkg from "../../../package.json";
 import { lru, memoryBudget, OFF_BUDGET_PER_MIN, type OffBudget, type OffConfig } from "./client";
 import { createBarcodeLookup, type LookupCache } from "./lookup";
 import { createCategorySearch, type SearchPage } from "./candidates";
+import { createTextSearch } from "./textSearch";
 import { OFF_API_VERSION } from "./mapper";
 
 const TTL_MS = { ok: 7 * 86_400_000, not_found: 86_400_000 } as const;
@@ -92,4 +93,13 @@ export const searchCategory = createCategorySearch(offConfig, {
     const r = await db.from("external_product_cache").upsert({ source: "open_food_facts", key: `search:${tag}`.slice(0, 400), payload: v, api_version: "v2-search", retrieved_at: v.retrievedAt });
     if (r.error) console.error(JSON.stringify({ route: "off_search_cache", error: r.error.code ?? "db" }));
   },
+});
+
+/** Explicit "Search more sources" (Search-a-licious): memory-cached, shares the OFF search budget. */
+export const searchText = createTextSearch(offConfig, {
+  fetch: (...a) => fetch(...a),
+  sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
+  now: () => new Date(),
+  allow,
+  random: Math.random,
 });

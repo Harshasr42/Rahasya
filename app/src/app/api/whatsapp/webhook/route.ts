@@ -5,7 +5,8 @@
 // 24-hour window, no audio stored, phone numbers never logged.
 import { after } from "next/server";
 import { createHash } from "node:crypto";
-import { lookupBarcode } from "@/lib/off";
+import { discover } from "@/products/discover.server";
+import { createWaLookup } from "@/whatsapp/lookup";
 import { memoryHitIp } from "@/lib/server";
 import { sarvamStt, sarvamTts } from "@/lib/sarvam";
 import { downloadMedia, sendText, sendVoice, whatsappConfigured } from "@/lib/whatsappApi";
@@ -32,12 +33,7 @@ const deps: WaDeps = {
   download: downloadMedia,
   stt: sarvamStt,
   tts: sarvamTts,
-  async lookup(code) {
-    const r = await lookupBarcode(code);
-    if (r.kind === "not_found") return "not_found";
-    if ((r.kind === "ok" || r.kind === "incomplete") && r.data) return { name: r.data.product.name, brand: r.data.product.brand, nutrients: r.data.nutrients, source: "open_food_facts" };
-    return r.kind === "unrecognised_schema" ? "not_found" : "unavailable";
-  },
+  lookup: createWaLookup((code) => discover(code)),
   sendText,
   sendVoice,
 };

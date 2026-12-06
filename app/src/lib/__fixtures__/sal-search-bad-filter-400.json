@@ -1,0 +1,23 @@
+{
+  "capturedAt": "2026-12-06T16:50:24.343Z",
+  "request": {
+    "method": "GET",
+    "url": "https://search.openfoodfacts.org/search?q=parle%20g%20countries_tags%3A%22en%3Aindia%22&page_size=8&fields=code,product_name,brands,quantity,countries_tags,image_front_small_url",
+    "userAgent": "RAHASYA/0.1.0 (<redacted contact>)"
+  },
+  "status": 400,
+  "body": {
+    "debug": {
+      "lucene_query": null,
+      "es_query": null,
+      "aggregations": null
+    },
+    "errors": [
+      {
+        "title": "QueryCheckError",
+        "description": "Found errors while checking query: \n - Search field 'countries_tags' not found in index config",
+        "status": 400
+      }
+    ]
+  }
+}
