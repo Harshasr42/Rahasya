@@ -30,6 +30,15 @@ test("@retail @billphoto bill photo → review → ₹300 bill; unmatched names 
   await expect(page.getByText("No single RAHASYA catalogue product matches this bill name.", { exact: false })).toHaveCount(2);
   await expect(page.getByText("₹265.00")).toBeVisible();
 
+  // A wrong code is explained next to the line; the camera sheet opens and closes (no camera in CI → honest message).
+  await page.getByLabel("Barcode for SANDWICH CHEESE").fill("12345");
+  await page.getByRole("button", { name: "Use barcode" }).last().click();
+  await expect(page.getByRole("alert").filter({ hasText: /barcode/i }).first()).toBeVisible();
+  await page.getByRole("button", { name: "Scan with camera" }).last().click();
+  await expect(page.getByRole("dialog", { name: "Scan the barcode" })).toBeVisible();
+  await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).last().click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
   // The cashier scans the real barcode for one line: the bill's name and price stay, nutrition is looked up.
   await page.getByLabel("Barcode for DARK FANTASY CHOCO").fill("8909106018327");
   await page.getByRole("button", { name: "Use barcode" }).first().click();

@@ -8,6 +8,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BillInsights } from "@/components/BillInsights";
 import { BillPhotoImport, type ConfirmedItem } from "@/components/BillPhotoImport";
+import { ScanBarcodeButton } from "@/components/BarcodeScanSheet";
 import { catalogueToCurrent } from "@/lib/productView";
 import { searchCatalogue } from "@/lib/products";
 import { matchByName, searchWord } from "@/retail/nameMatch";
@@ -61,6 +62,7 @@ export function RetailScreen() {
   const [stats, setStats] = useState<StoreStats>({ bills: 0, processed: 0, identified: 0, missing: 0, summaries: 0, consents: 0 });
   const [removed, setRemoved] = useState<{ line: Line; index: number } | null>(null);
   const [resumed, setResumed] = useState(false);
+  const [linkErr, setLinkErr] = useState<{ id: string; message: string } | null>(null);
   const seq = useRef(0);
   const queue = useRef<LookupTicket[]>([]);
   const running = useRef(false);
@@ -128,8 +130,8 @@ export function RetailScreen() {
   }
   function link(l: Line, raw: string) {
     const c = cleanBarcode(raw);
-    if (!gtinValid(c)) return setErr(t("barcode.invalid"));
-    setErr(null);
+    if (!gtinValid(c)) return setLinkErr({ id: l.id, message: t("barcode.invalid") });
+    setLinkErr(null);
     const isNew = !lines.some((x) => x.barcode === c);
     setLines((ls) => linkBarcode(ls, l.id, c, ITEM_MASTER));
     if (isNew) {
@@ -277,6 +279,7 @@ export function RetailScreen() {
                 <IconBarcode size={20} /> {t("retail.add")}
               </Button>
             </form>
+            <ScanBarcodeButton className="mt-2 min-h-11" label={t("retail.scanWithCamera")} onCode={add} />
             {err && (
               <p role="alert" className="mt-1 font-bold text-danger">
                 {err}
@@ -305,7 +308,7 @@ export function RetailScreen() {
                         {/^2\d{12}$/.test(l.barcode) && <span className="text-ink-3">{t("retail.storeCode")}</span>}
                         {!l.item && l.manualName && <span className="text-ink-3">{t(isBillLine(l) ? "retail.fromBill" : "retail.namedByHand")}</span>}
                       </div>
-                      {isBillLine(l) && (l.lookup.k === "unidentified" || l.lookup.k === "no_nutrition") && (
+                      {!l.item && l.manualName && (l.lookup.k === "unidentified" || l.lookup.k === "no_nutrition" || l.lookup.k === "failed") && (
                         <form
                           className="mt-1.5"
                           onSubmit={(e) => {
@@ -313,13 +316,19 @@ export function RetailScreen() {
                             link(l, String(new FormData(e.currentTarget).get("code") ?? ""));
                           }}
                         >
-                          <p className="text-[13px] text-ink-2">{t("retail.billNoMatch")}</p>
+                          <p className="text-[13px] text-ink-2">{t(isBillLine(l) ? "retail.billNoMatch" : "retail.tryBarcode")}</p>
                           <div className="mt-1 flex gap-1.5">
                             <input name="code" inputMode="numeric" aria-label={t("retail.linkBarcodeFor", { name: l.manualName ?? "" })} placeholder={t("retail.scanLabel")} className="min-w-0 flex-1 rounded-lg border border-line-strong bg-bg px-2 py-1 text-[14px]" />
                             <button type="submit" className="pressable min-h-9 rounded-lg border border-line-strong px-2 text-[13px] font-bold">
                               {t("retail.linkBarcode")}
                             </button>
                           </div>
+                          <ScanBarcodeButton className="mt-1.5" label={t("retail.scanWithCamera")} onCode={(c) => link(l, c)} />
+                          {linkErr?.id === l.id && (
+                            <p role="alert" className="mt-1 text-[13px] font-bold text-danger">
+                              {linkErr.message}
+                            </p>
+                          )}
                         </form>
                       )}
                       {!l.item && !isBillLine(l) && (
