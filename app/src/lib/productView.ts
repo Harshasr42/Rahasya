@@ -19,6 +19,7 @@ export interface Current {
   allergenTags?: string[];
   tracesTags?: string[];
   match?: MatchInfo;
+  verification?: import("@/components/AppState").Verification;
 }
 
 // ---------- barcode lookup results (client side of /api/products/barcode/:code) ----------

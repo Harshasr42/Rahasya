@@ -24,6 +24,7 @@ import { isEssential } from "@/nutrition/essentials";
 import { canOpenResult, pendingRows } from "@/lib/productView";
 import { checkBarcode, cleanCode } from "@/products/barcode";
 import { matchProduct } from "@/lib/match";
+import { LabelVerification } from "@/components/LabelVerification";
 
 type Phase =
   | { k: "idle" }
@@ -59,6 +60,8 @@ export function ScanScreen() {
   /** Arrived from a barcode no database knows: the label read is tied to that barcode. */
   const fromBarcode = cleanCode(params.get("barcode") ?? "");
   const linkedBarcode = checkBarcode(fromBarcode).kind === "gtin" || checkBarcode(fromBarcode).kind === "store_internal" ? fromBarcode : null;
+  /** Checking a database record against this packet (Smart Label Verification). */
+  const verifyRef = params.get("verify") === "1" && data.verifyRef?.product.barcode === fromBarcode ? data.verifyRef : null;
 
   const [rawPhase, setPhase] = useState<Phase>(params.get("manual") === "1" ? { k: "manual" } : { k: "idle" });
   /** A failed save/confirm/correct is explained in words, never thrown as an unhandled rejection. */
@@ -108,7 +111,11 @@ export function ScanScreen() {
         product: { ...p.product, barcode: p.product.barcode ?? linkedBarcode },
         nutrients: p.nutrients,
         // Arrived here from a barcode the community database did not know: say so (the values stay the packet's own).
-        ...(linkedBarcode && checkBarcode(linkedBarcode).kind === "gtin" ? { match: matchProduct({ barcode: linkedBarcode, ...p.product }, null, true) } : {}),
+        ...(verifyRef
+          ? { match: matchProduct({ barcode: linkedBarcode, ...p.product }, { id: verifyRef.scanId, ...verifyRef.product }, true) }
+          : linkedBarcode && checkBarcode(linkedBarcode).kind === "gtin"
+            ? { match: matchProduct({ barcode: linkedBarcode, ...p.product }, null, true) }
+            : {}),
       },
       portions: {},
     });
@@ -357,6 +364,21 @@ export function ScanScreen() {
 
         {phase.k === "rows" && review && (
           <section className="mt-4">
+            {verifyRef && (
+              <LabelVerification
+                reference={verifyRef}
+                label={review}
+                onConfirm={(rows) => confirm(rows)}
+                onRetake={() => {
+                  update({ scan: null });
+                  setPhase({ k: "idle" });
+                }}
+                onDone={(product) => {
+                  update({ scan: product, verifyRef: null, portions: {} });
+                  router.push("/product");
+                }}
+              />
+            )}
             {columnConflict && (
               <div className="mb-4">
                 <Alert>

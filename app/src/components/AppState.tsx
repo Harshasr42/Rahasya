@@ -9,6 +9,18 @@ import type { NutrientId, NutrientRecord, Portion } from "@/types/nutrition";
 import type { LensTarget } from "@/nutrition/familyLens";
 import type { Goal } from "@/nutrition/alternatives";
 import type { MatchInfo } from "@/lib/match";
+import type { Decision, FieldResult } from "@/nutrition/labelVerify";
+
+/** Result of checking a database record against the user's packet photo. Both sources are kept unchanged. */
+export interface Verification {
+  checkedAt: string;
+  /** The packet-photo scan the values were read from. */
+  labelScanId: string;
+  fields: FieldResult[];
+  decisions: Partial<Record<string, Decision>>;
+  /** The database record's own values, preserved as retrieved. */
+  databaseNutrients: NutrientRecord[];
+}
 
 /** Sample modes: label fixtures, a captured OFF record ("barcode") and the sample catalogue ("catalogue"). */
 export type SampleName = FixtureName | "barcode" | "catalogue";
@@ -35,6 +47,7 @@ export interface CurrentProduct {
   tracesTags?: string[];
   /** How the packet relates to the community-database record (separate from the OCR / record values themselves). */
   match?: MatchInfo;
+  verification?: Verification;
 }
 
 export interface AppData {
@@ -55,6 +68,8 @@ export interface AppData {
   compare: { a: CurrentProduct | null; b: CurrentProduct | null };
   /** Set while the user is picking a product FOR a compare slot (scan / search return here). */
   pickingSlot: "a" | "b" | null;
+  /** The database record being checked against a packet photo (kept while the photo is taken). */
+  verifyRef: CurrentProduct | null;
 }
 
 const KEY = "rahasya.state.v1";
@@ -72,6 +87,7 @@ export const INITIAL: AppData = {
   searchDraft: "",
   compare: { a: null, b: null },
   pickingSlot: null,
+  verifyRef: null,
 };
 
 // ---- external store ----
@@ -122,7 +138,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }, []);
   // A new product resets the product state, but never the compare slots the user is building.
   const reset = useCallback<Ctx["reset"]>(
-    (mode) => write({ ...INITIAL, mode, barcodeDraft: load().barcodeDraft, searchDraft: load().searchDraft, compare: load().compare, pickingSlot: load().pickingSlot }),
+    (mode) => write({ ...INITIAL, mode, barcodeDraft: load().barcodeDraft, searchDraft: load().searchDraft, compare: load().compare, pickingSlot: load().pickingSlot, verifyRef: load().verifyRef }),
     [],
   );
   const value = useMemo(() => ({ data, update, reset, ready }), [data, update, reset, ready]);

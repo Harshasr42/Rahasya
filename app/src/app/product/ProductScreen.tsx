@@ -29,6 +29,8 @@ import type { Portion } from "@/types/nutrition";
 import { checkSanity, type SanityFinding } from "@/nutrition/sanity";
 import { setUserName, useUserName } from "@/products/userNames";
 import { useResolvedProduct } from "@/lib/productName";
+import { StatusBadge, VerificationTable } from "@/components/LabelVerification";
+import { summarise } from "@/nutrition/labelVerify";
 
 const QUICK = "quick";
 
@@ -111,9 +113,9 @@ export function ProductScreen() {
   // Remember what was opened (identifiers only) so it can be reopened in one tap.
   const ref = scan ? recentRef(scan, sampleName) : null;
   const userName = useUserName(scan?.product.barcode);
-  const resolved = useResolvedProduct(scan?.product);
+  const ident = useResolvedProduct(scan?.product);
   const recordName = scan ? displayName(scan.product.brand, scan.product.name) : "";
-  const label = resolved?.label ?? "";
+  const label = ident?.label ?? "";
   const sanity = useMemo(() => (scan ? checkSanity(scan.nutrients, scan.ingredients) : null), [scan]);
   useEffect(() => {
     if (!scan || !ref || open) return;
@@ -205,6 +207,45 @@ export function ProductScreen() {
           </p>
         )}
       </section>
+
+      {scan.product.dataSource === "open_food_facts" && scan.product.barcode && !scan.verification && (
+        <section aria-labelledby="verify-cta-h" className="mt-3 rounded-2xl border border-line bg-surface p-4">
+          <h2 id="verify-cta-h" className="text-lg font-semibold">
+            {t("verify.ctaTitle")}
+          </h2>
+          <p className="mt-1 text-[14px] text-ink-2">{t("verify.ctaBody")}</p>
+          <Button
+            variant="secondary"
+            className="mt-2"
+            onClick={() => {
+              update({ verifyRef: scan });
+              const code = encodeURIComponent(scan.product.barcode!);
+              router.push(sample ? `/scan?fixture=clear&barcode=${code}&verify=1` : `/scan?barcode=${code}&verify=1`);
+            }}
+          >
+            <IconCamera size={18} /> {t("verify.cta")}
+          </Button>
+        </section>
+      )}
+      {scan.verification && (
+        <section aria-labelledby="verified-h" className="mt-3 rounded-2xl border border-line bg-surface p-4">
+          <h2 id="verified-h" className="flex flex-wrap items-center gap-2 text-lg font-semibold">
+            {t("verify.checkedTitle")} <span className="text-[14px] font-normal text-ink-2">{scan.verification.checkedAt.slice(0, 10)}</span>
+          </h2>
+          {(() => {
+            const s = summarise(scan.verification.fields);
+            return (
+              <p className="mt-1 flex flex-wrap gap-2 text-[14px]">
+                <StatusBadge status="VERIFIED" /> {s.verified} · <StatusBadge status="NEEDS_REVIEW" /> {s.review} · <StatusBadge status="USER_VERIFICATION_REQUIRED" /> {s.required}
+              </p>
+            );
+          })()}
+          <p className="mt-1 text-[13px] text-ink-3">{t("verify.checkedNote")}</p>
+          <Expander label={t("verify.seeAll", { n: scan.verification.fields.length })} className="mt-1">
+            <VerificationTable rows={scan.verification.fields} />
+          </Expander>
+        </section>
+      )}
 
       {fromSaved && ref && (
         <p role="status" className="mt-3 rounded-xl border border-line bg-muted px-4 py-3 text-[15px]">
