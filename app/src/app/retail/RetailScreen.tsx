@@ -6,6 +6,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
+import { BillInsights } from "@/components/BillInsights";
 import { Button, Wordmark } from "@/components/ui";
 import { IconBarcode, IconCheck, IconClose, IconExternal, IconMinus, IconPlus } from "@/components/icons";
 import { t } from "@/lib/i18n";
@@ -275,6 +276,8 @@ export function RetailScreen() {
                 </li>
               ))}
             </ul>
+
+            <BillInsights lines={lines} sample={sample} />
 
             {step === "summary" && (
               <div className="mt-5 grid gap-2 sm:grid-cols-2">

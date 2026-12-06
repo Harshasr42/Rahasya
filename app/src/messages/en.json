@@ -807,5 +807,18 @@
     "tradeoffs": "It is higher in {n} other value(s) — shown above as trade-offs.",
     "noTradeoffs": "No trade-offs among the values both records declare.",
     "reliability": "Community data, not checked against your packet. Always check the label before buying."
+  },
+  "bill": {
+    "title": "Where the sugar and sodium come from",
+    "lead": "A short summary written only from this bill’s numbers. Nothing is guessed.",
+    "run": "Summarise this bill",
+    "working": "Writing the summary from this bill’s numbers…",
+    "aiChecked": "AI-written, every number checked",
+    "template": "Standard summary (AI not available)",
+    "templateInvalid": "Standard summary (AI answer didn’t pass our checks)",
+    "knPending": "Kannada text is AI-translated and pending review by a native speaker.",
+    "from": "From:",
+    "total": "Bill total",
+    "dropped": "{n} AI sentence(s) were left out because they didn’t match the bill."
   }
 }
