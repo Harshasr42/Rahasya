@@ -70,7 +70,7 @@ export function referenceDimension(nutrients: NutrientRecord[], goal: Goal): Qty
  * parent if fewer than 2 are eligible). Curated catalogue records in the same category join as their own group.
  */
 export async function compareWithCommunity(
-  original: { id: string; name: string | null; brand: string | null; variant: string | null; categoryTags: string[]; nutrients: NutrientRecord[] },
+  original: { id: string; name: string | null; brand: string | null; variant: string | null; categoryTags: string[]; countriesTags?: string[]; nutrients: NutrientRecord[] },
   goal: Goal,
   curated: CatalogueProduct[],
   searchCategory: ReturnType<typeof createCategorySearch>,

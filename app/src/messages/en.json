@@ -629,6 +629,62 @@
     "linkOffDone": "Link turned off.",
     "linkOffFail": "Couldn't turn the link off. Try again."
   },
+  "verdict": {
+    "heading": "Our verdict",
+    "basis": "Compared per 100 {unit}, as declared.",
+    "noneEligible": "We couldn’t find a sufficiently supported better alternative among the available products. You can still compare their nutritional differences.",
+    "closest": "Closest comparison, shown for its nutritional differences — not a recommendation.",
+    "class": {
+      "VERIFIED_BETTER_NUTRITIONAL_OPTION": ["Better on the numbers", "Comparable and adequately checked: lower in what to limit, with no significant worsening elsewhere."],
+      "MIXED_NUTRITIONAL_TRADE_OFF": ["A trade-off", "Better in some ways, clearly worse in others. Rahasya cannot confidently call it a better overall option."],
+      "NO_CLEAR_NUTRITIONAL_ADVANTAGE": ["No clear advantage", "Comparable, but neither product is meaningfully better."],
+      "NOT_COMPARABLE": ["Not comparable", "These products serve different purposes, so a nutrient comparison would be misleading."],
+      "INSUFFICIENT_VERIFIED_DATA": ["Not enough checked data", "Important information is missing or unconfirmed, so no recommendation is made."],
+      "NUTRITIONALLY_LESS_FAVOURABLE": ["Less favourable", "This alternative is no better, and worse on the nutrients that matter here."]
+    },
+    "comparability": {
+      "DIRECTLY_COMPARABLE": "Same kind of product",
+      "CONDITIONALLY_COMPARABLE": "Comparable with differences",
+      "NOT_COMPARABLE": "Different kind of product",
+      "INSUFFICIENT_CLASSIFICATION_DATA": "Category not known"
+    },
+    "validation": {
+      "VERIFIED": "Data checked",
+      "PARTIALLY_VERIFIED": "Data partly checked",
+      "UNVERIFIED": "Data not verified",
+      "CONFLICTING_DATA": "Sources disagree",
+      "INSUFFICIENT_DATA": "Not enough data",
+      "IDENTITY_MISMATCH": "Product identity unclear"
+    },
+    "improved": "Better",
+    "worsened": "Worse",
+    "similar": "About the same",
+    "unknown": "Not declared (not counted as zero)",
+    "reasonsTitle": "Why",
+    "reason": {
+      "different_food_group": "One is a different kind of food from the other.",
+      "classification_missing": "The category of one product is not recorded.",
+      "identity_incomplete": "The alternative’s name, brand, variant or pack size is incomplete.",
+      "market_mismatch": "The record is from a different market, so the formulation may differ.",
+      "basis_mismatch": "The values are not on the same basis.",
+      "candidate_unverified": "The alternative’s data could not be checked.",
+      "candidate_insufficient_data": "The alternative has too few declared values.",
+      "candidate_conflicting_data": "Sources disagree about the alternative.",
+      "candidate_identity_mismatch": "The alternative’s identity does not match its record.",
+      "original_unverified": "This packet’s data could not be checked.",
+      "original_insufficient_data": "This packet has too few declared values.",
+      "original_conflicting_data": "Sources disagree about this packet.",
+      "original_identity_mismatch": "This packet’s identity does not match its record.",
+      "similar_everywhere": "The values are within normal rounding of each other.",
+      "conditionally_comparable": "The products are only partly alike.",
+      "different_leaf_category": "They sit in different specific categories.",
+      "score_not_positive": "The overall balance is not in its favour.",
+      "missing": "The alternative does not declare {nutrient}, which this packet does.",
+      "worse": "Worse on {nutrient}.",
+      "candidate_also": "The alternative is also a {group}.",
+      "original_also": "This packet is also a {group}."
+    }
+  },
   "moreHub": {
     "title": "More",
     "retail": "Bill summary for shops",

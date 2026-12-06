@@ -7,6 +7,7 @@ import { GOAL_DIRECTION, type Candidate, type Comparison, type Goal } from "@/nu
 import { IconBasket, IconCheck } from "./icons";
 import { displayName } from "@/lib/productView";
 import { AnimatedNumber, EvidenceStamp } from "./ui";
+import { VerdictPanel } from "./VerdictPanel";
 
 function Bars({ c, highlight }: { c: Comparison; highlight: "alt" | "orig" }) {
   const o = Number(c.original.value);
@@ -53,6 +54,7 @@ export function VersusCard({ best, portionText, scanLabel, onSave }: { best: Can
         </span>
       </div>
 
+      <VerdictPanel a={best.assessment} unit={best.goal.original.unit ?? "g"} />
       <div className="divide-y divide-line px-4 sm:px-6">
         <section className="py-5">
           <h3 className="flex items-center gap-2.5 text-lg sm:text-xl">

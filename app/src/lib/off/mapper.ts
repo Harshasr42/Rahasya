@@ -5,6 +5,7 @@
 //  * Search v2: legacy flat `nutriments` (<key>_100g, <key>_unit) + nutrition_data_per.
 // Values are community data: source open_food_facts, state external_record, evidence external_community. Missing
 // stays missing (null + reason), sodium and salt are kept exactly as given and never derived from each other.
+import { marketOf } from "@/nutrition/identity";
 import { z } from "zod";
 import type { ProductInfo } from "@/contracts";
 import type { CatalogueProduct } from "@/types/catalogue";
@@ -319,5 +320,13 @@ export function mapSearchProduct(raw: unknown, retrievedAt: string): (CatalogueP
     isSample: false,
     countriesTags: p.countries_tags ?? [],
     categoriesTags: p.categories_tags ?? [],
+    categoryTags: p.categories_tags ?? [],
+    provenance: {
+      sourceType: "OPEN_FOOD_FACTS",
+      recordId: p.code,
+      url: `https://world.openfoodfacts.org/product/${p.code}`,
+      retrievedAt,
+      market: marketOf(p.countries_tags),
+    },
   };
 }

@@ -31,10 +31,17 @@ describe("Bourbon vs India chocolate biscuits (real community records)", () => {
     expect(out.categoryTag).toBe("en:chocolate-biscuits");
     expect(searched).toEqual(["en:chocolate-biscuits"]); // enough eligible → no second request
     expect(out.coverage[0]).toMatchObject({ countryTag: "en:india", totalMatchingRecords: 35, fetched: 34, evaluated: 20, eligible: 11 });
+    // The biggest sugar cut (7 Grain Cookie) has sodium / fat trade-offs: it is classed as a trade-off, never the winner.
+    const cookie = out.result.candidates.find((c) => c.product.name === "7 Grain Breakfast Cookie Choco Almond");
+    expect(cookie && [cookie.goal.original.display, cookie.goal.alternative.display]).toEqual(["37.0 g", "5.8 g"]);
+    expect(cookie?.tradeOffs.map((t) => t.nutrientId)).toEqual(expect.arrayContaining(["sodium", "total_fat"]));
+    expect(cookie?.assessment.class).toBe("MIXED_NUTRITIONAL_TRADE_OFF");
+    // Ranking: every verified-better option comes before any trade-off option; the top one is eligible, with no limit nutrient worse.
+    const classes = out.result.candidates.map((c) => c.assessment.class);
+    const firstOther = classes.findIndex((c) => c !== "VERIFIED_BETTER_NUTRITIONAL_OPTION");
+    if (firstOther >= 0) expect(classes.slice(firstOther)).not.toContain("VERIFIED_BETTER_NUTRITIONAL_OPTION");
     const top = out.result.candidates[0];
-    expect(top.product.name).toBe("7 Grain Breakfast Cookie Choco Almond");
-    expect([top.goal.original.display, top.goal.alternative.display]).toEqual(["37.0 g", "5.8 g"]);
-    expect(top.tradeOffs.map((t) => t.nutrientId)).toEqual(expect.arrayContaining(["sodium", "total_fat"]));
+    if (top.assessment.eligible) expect(top.assessment.evaluation.worsened.filter((r) => r.limit)).toEqual([]);
     for (const c of out.result.candidates) {
       expect(c.group).toBe("community");
       expect(c.product.evidenceStatus).toBe("external_community");
@@ -52,7 +59,10 @@ describe("Bourbon vs India chocolate biscuits (real community records)", () => {
   it("higher protein uses the greater-than direction", async () => {
     const out = await run("protein");
     if (out.kind !== "ok" || out.result.status !== "ok") throw new Error("expected candidates");
-    expect(out.result.candidates[0].goal.alternative.display).toBe("20.0 g");
+    // The highest-protein record may carry big sodium / saturated-fat trade-offs; eligible (clean) options rank first.
+    expect(out.result.candidates.some((c) => c.goal.alternative.display === "20.0 g")).toBe(true);
+    const cls = out.result.candidates.map((c) => c.assessment.eligible);
+    expect(cls).toEqual([...cls].sort((x, y) => Number(y) - Number(x)));
     for (const c of out.result.candidates) expect(Number(c.goal.alternative.value)).toBeGreaterThan(Number(c.goal.original.value));
   });
   it("records without ingredients, pack size or per-100 g data are not ranked (evaluated < fetched)", async () => {

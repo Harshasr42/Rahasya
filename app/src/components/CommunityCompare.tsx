@@ -136,6 +136,12 @@ export function CommunityCompare({ scan, sample, title }: { scan: CurrentProduct
               {t(r.reason === "no_category" ? "choose.noneNoCategory" : "choose.none")}
             </p>
           )}
+          {best && !best.assessment.eligible && !r!.candidates.some((c) => c.assessment.eligible) && (
+            <div role="status" className="rise mt-6 rounded-2xl border border-dashed border-line-strong bg-surface/90 p-5">
+              <p className="text-lg font-semibold">{t("verdict.noneEligible")}</p>
+              <p className="mt-1 text-[14px] text-ink-2">{t("verdict.closest")}</p>
+            </div>
+          )}
           {best && goal && <VersusCard key={`${best.product.id}-${goal}`} best={best} portionText={t("choose.per100", { unit })} scanLabel={label} />}
           {ok && goal && r.candidates.length > 1 && <MoreOptions r={r} pick={idx} setPick={setPick} goal={goal} />}
         </div>
