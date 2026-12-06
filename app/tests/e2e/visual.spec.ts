@@ -17,7 +17,6 @@ const ROUTES: [string, string][] = [
   ["saved", "/saved"],
   ["more", "/more"],
   ["about", "/about"],
-  ["judges", "/more/judges"],
   ["retail-sample", "/retail?fixture=retail"],
 ];
 
