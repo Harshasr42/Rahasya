@@ -2,6 +2,9 @@
 // Bill insights on the retail summary: one tap asks for an AI summary written ONLY from deterministic facts; every
 // insight is validated (src/retail/billInsights.ts). If the AI is unavailable or fails validation, the deterministic
 // template is shown and labelled. Kannada AI text is marked "pending native review".
+import { apiUrl } from "@/lib/apiUrl";
+import { bearer } from "@/lib/browser";
+import { isNativeApp, saveFile } from "@/lib/saveFile";
 import { useMemo, useState } from "react";
 import { makeLink, type LinkResult } from "@/lib/shareLinksClient";
 import { Button, Skeleton, StatusPill } from "./ui";
@@ -24,20 +27,15 @@ export function BillInsights({ lines, sample, store }: { lines: Line[]; sample: 
   async function shareCard() {
     setCard("making");
     try {
-      const res = await fetch("/api/bill-card", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ store, facts }) });
+      const res = await fetch(apiUrl("/api/bill-card"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ store, facts }) });
       if (!res.ok) throw new Error("card");
       const file = new File([await res.blob()], "rahasya-bill-summary.png", { type: "image/png" });
-      if (typeof navigator !== "undefined" && navigator.canShare?.({ files: [file] })) {
+      if (!isNativeApp() && typeof navigator !== "undefined" && navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file], title: t("bill.shareTitle") });
         setCard("shared");
-      } else {
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(file);
-        a.download = file.name;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-        setCard("downloaded");
-      }
+      } else if (await saveFile(file.name, file, t("bill.shareTitle"))) {
+        setCard(isNativeApp() ? "shared" : "downloaded");
+      } else setCard("idle"); // the share sheet was closed
     } catch (e) {
       setCard((e as Error).name === "AbortError" ? "idle" : "failed"); // the user closed the share sheet
     }
@@ -48,7 +46,7 @@ export function BillInsights({ lines, sample, store }: { lines: Line[]; sample: 
     if (sample) return setState({ k: "done", s: templateSummary(facts, "ai_unavailable") });
     setState({ k: "loading" });
     try {
-      const res = await fetch("/api/ai/bill-summary", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ facts }) });
+      const res = await fetch(apiUrl("/api/ai/bill-summary"), { method: "POST", headers: { "Content-Type": "application/json", ...(await bearer()) }, body: JSON.stringify({ facts }) });
       const body = (await res.json().catch(() => null)) as { summary?: BillSummary } | null;
       setState({ k: "done", s: res.ok && body?.summary ? body.summary : templateSummary(facts, "ai_unavailable") });
     } catch {

@@ -167,7 +167,7 @@ test.describe("@journey Compare, Family, Saved, More", () => {
   test("FM-00 Family with no members → empty state with one action", async ({ page }) => {
     await page.goto("/family");
     await expect(page.getByText("Add the people you shop for")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Add a family member" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Add member" })).toBeVisible();
   });
 
   test("SV-01 save a product → it appears under Saved → remove it", async ({ page }) => {
@@ -242,7 +242,7 @@ test.describe("@journey Compare, Family, Saved, More", () => {
       await expect(nav.getByRole("link", { name })).toHaveAttribute("aria-current", "page");
     }
     await nav.getByRole("link", { name: "Tracking" }).click();
-    await expect(page).toHaveURL(/\/family$/); // the Tracking screen is Phase 4; until then it opens Family
+    await expect(page).toHaveURL(/\/tracking$/);
   });
 
   test("NAV-02 More lists only working destinations", async ({ page }) => {

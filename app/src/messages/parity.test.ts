@@ -31,7 +31,7 @@ function phase2Keys(): string[] {
 /** Deliberately blank in both languages (a verification reason with nothing to add). */
 const BLANK = /^verify\.reason\./;
 /** English keys with no Kannada yet (screens outside Phase 2), as of Phase 2. Lower it as they are translated. */
-const UNTRANSLATED = 638;
+const UNTRANSLATED = 0;
 const holes = (s: string) => [...new Set(s.match(/\{\w+\}/g) ?? [])].sort();
 
 describe("message parity", () => {

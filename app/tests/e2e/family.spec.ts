@@ -1,45 +1,29 @@
 // @family — Family Lens journeys (Phase C). Data lives in IndexedDB on the device; each test starts empty.
-import { test, expect, type Page } from "@playwright/test";
-import { expectNoOverflow, openSampleBoost, watchErrors, addToLog } from "./helpers";
-
-async function addMember(page: Page, name: string, opts: { self?: boolean; age?: string; sodiumMg?: string; consent?: boolean } = {}) {
-  await page.goto("/family");
-  const btn = page.getByRole("button", { name: /Add a family member|^Add$/ }).first();
-  await btn.click();
-  const sheet = page.getByRole("dialog");
-  await sheet.getByLabel("Name or nickname").fill(name);
-  if (opts.self) await sheet.getByLabel("This is me").check();
-  if (opts.age) await sheet.getByRole("radio", { name: opts.age, exact: true }).click();
-  if (opts.sodiumMg) await sheet.getByLabel(/Sodium limit/).fill(opts.sodiumMg);
-  if (opts.consent) await sheet.getByRole("checkbox", { name: /agreed to have their name/ }).check();
-  await sheet.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page.getByRole("link", { name: new RegExp(name) })).toBeVisible();
-}
+import { test, expect } from "@playwright/test";
+import { expectNoOverflow, openSampleBoost, watchErrors, addToLog, addMember } from "./helpers";
 
 test.describe("@family", () => {
   test("FM-01 add yourself → listed; survives a reload (IndexedDB)", async ({ page }) => {
     await addMember(page, "Asha", { self: true });
     await page.reload();
     await expect(page.getByRole("link", { name: /Asha/ })).toBeVisible();
-    await expect(page.getByText("Saved on this device", { exact: false })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Family summary" })).toBeVisible();
   });
 
   test("FM-02 another adult needs their agreement before saving", async ({ page }) => {
     await page.goto("/family");
-    await page.getByRole("button", { name: "Add a family member" }).click();
-    const sheet = page.getByRole("dialog");
-    await sheet.getByLabel("Name or nickname").fill("Amma");
-    await sheet.getByRole("button", { name: "Save" }).click();
-    await expect(sheet.getByRole("alert")).toContainText("agreed");
-    await sheet.getByRole("checkbox", { name: /agreed to have their name/ }).check();
-    await sheet.getByRole("button", { name: "Save" }).click();
-    await expect(page.getByRole("link", { name: /Amma/ })).toBeVisible();
+    await page.getByRole("link", { name: "Add member" }).click();
+    await page.getByLabel(/Full name/).fill("Amma");
+    await page.getByRole("button", { name: "Create Profile" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "agreed" })).toBeVisible();
+    await page.getByRole("checkbox", { name: /agreed to have their name/ }).check();
+    await page.getByRole("button", { name: "Create Profile" }).click();
+    await expect(page.getByText("Profile created for Amma")).toBeVisible();
   });
 
   test("FM-03 product → Who will consume this? → Add to Food Log → member's day shows it with words and %; Undo", async ({ page }) => {
     const errors = watchErrors(page);
-    await addMember(page, "Asha", { self: true });
+    await addMember(page, "Asha", { self: true, age: "34" });
     await openSampleBoost(page);
     await page.getByRole("group", { name: "Who will consume this?" }).getByRole("button", { name: "Asha" }).click();
     await expect(page.getByRole("heading", { name: "Asha’s personal targets" })).toBeVisible();
@@ -53,7 +37,7 @@ test.describe("@family", () => {
     await expect(page.getByText(/Under half of the limit|Half to full limit|Over the limit/).first()).toBeVisible();
     await expect(page.getByText("not whether a food is good or bad", { exact: false })).toBeVisible();
     await page.getByRole("button", { name: /Remove Boost/ }).click();
-    await expect(page.getByText(/Nothing added for today yet/)).toBeVisible();
+    await expect(page.locator("[data-entry]")).toHaveCount(0);
     await page.getByRole("button", { name: "Undo" }).click();
     await expect(page.getByText(/Boost/).first()).toBeVisible();
     await expectNoOverflow(page);
@@ -64,7 +48,7 @@ test.describe("@family", () => {
     await addMember(page, "Asha", { self: true });
     await openSampleBoost(page);
     await page.goto("/family");
-    await expect(page.getByText("Nothing added today")).toBeVisible();
+    await expect(page.getByText("No food logged today").first()).toBeVisible();
   });
 
   test("FM-05 a personal limit is used and can turn the day red ('Over the limit')", async ({ page }) => {
@@ -78,9 +62,9 @@ test.describe("@family", () => {
   });
 
   test("FM-06 a child gets no adult values: 'No reference set'", async ({ page }) => {
-    await addMember(page, "Chinnu", { age: "4–8 years" });
+    await addMember(page, "Chinnu", { age: "6" });
     await page.getByRole("link", { name: /Chinnu/ }).click();
-    await expect(page.getByText("No limits set for this person yet", { exact: false })).toBeVisible();
+    await expect(page.getByText("No reference set").first()).toBeVisible();
     await expect(page.getByText("WHO adult limit", { exact: false })).toHaveCount(0);
   });
 
@@ -89,17 +73,18 @@ test.describe("@family", () => {
     await openSampleBoost(page);
     await addToLog(page, "Asha");
     await page.getByRole("link", { name: "See Asha’s day" }).click();
-    const entry = page.locator("li", { has: page.getByText(/^Boost/) }).first();
-    const before = await entry.locator("p").last().textContent();
-    await entry.getByRole("button", { name: /more/i }).click();
-    await expect(entry.locator("p").last()).not.toHaveText(before ?? "");
+    const entry = page.locator("[data-entry]").filter({ hasText: /Boost/ }).first();
+    const before = await entry.locator("ul").innerText();
+    await entry.getByRole("button", { name: /Change the portion/ }).click();
+    await entry.getByRole("button", { name: "More", exact: true }).click();
+    await expect(entry.locator("ul")).not.toHaveText(before);
   });
 
   test("FM-08 remove one member (confirm) → only that member goes", async ({ page }) => {
     await addMember(page, "Asha", { self: true });
-    await addMember(page, "Chinnu", { age: "4–8 years" });
+    await addMember(page, "Chinnu", { age: "6" });
     await page.getByRole("link", { name: /Chinnu/ }).click();
-    await page.getByRole("button", { name: "Edit" }).click();
+    await page.getByRole("link", { name: "Edit", exact: true }).click();
     await page.getByRole("button", { name: "Remove this person" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Remove" }).click();
     await expect(page).toHaveURL(/\/family$/);
@@ -111,7 +96,7 @@ test.describe("@family", () => {
     await addMember(page, "Asha", { self: true });
     await page.goto("/more/privacy");
     await expect(page.getByText("1 family member(s)", { exact: false })).toBeVisible();
-    await page.getByRole("button", { name: "Delete all family data" }).click();
+    await page.getByRole("button", { name: "Delete all my data" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Delete everything" }).click();
     await expect(page.getByText("0 family member(s)", { exact: false })).toBeVisible();
   });
@@ -120,7 +105,7 @@ test.describe("@family", () => {
     await addMember(page, "Asha", { self: true });
     await page.goto("/more/privacy");
     const dl = page.waitForEvent("download");
-    await page.getByRole("button", { name: /Export as a file/ }).click();
+    await page.getByRole("button", { name: /Export my data/ }).click();
     const file = await dl;
     const text = await (await file.createReadStream()).toArray();
     expect(Buffer.concat(text).toString()).toContain('"name": "Asha"');

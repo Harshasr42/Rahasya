@@ -1,122 +1,149 @@
 "use client";
-// Family tab: everyone in the family, today, at a glance. One result per person (their status words), one action
-// (open the person), details inside. Colours mean progress against each person's OWN reference — never food quality.
+// Family Lens — markup ported from the approved Stitch screen (family_lens/code.html), bound to the on-device family
+// store. Intake is from logged food only; each card follows that member's own focus and reference.
 import Link from "next/link";
-import { PhotoBanner } from "@/components/PhotoBanner";
-import { useMemo, useState } from "react";
-import { Button, EmptyState, Header, Page, StatusPill } from "@/components/ui";
-import { MemberAvatar, MemberSheet } from "@/components/FamilyParts";
-import { IconAlert, IconCheck, IconChevron, IconPlus, IconUsers } from "@/components/icons";
+import { useEffect } from "react";
+import { Page, Sym } from "@/components/ui";
+import { SK } from "@/components/stitchKit";
+import { FamilyPill, HouseholdHeader, householdTitle, MemberAvatar, tintOf } from "@/components/FamilyParts";
 import { t } from "@/lib/i18n";
-import { addMember, liveMembers, useFamily } from "@/family/store";
-import { localDay, TRACKED, type Member } from "@/family/model";
+import { liveMembers, useFamily } from "@/family/store";
+import { localDay, type LogEntry, type Member } from "@/family/model";
 import { dayTotals } from "@/family/totals";
+import { amountText, focusOf, totalParts } from "@/family/focus";
 import { familyStatus } from "@/nutrition/familyStatus";
 import { resolveReference } from "@/nutrition/references";
 
-function todaySummary(m: Member, entries: Parameters<typeof dayTotals>[0]) {
-  const totals = dayTotals(entries, m.id, localDay());
-  const statuses = TRACKED.map((id) => familyStatus(totals[id], resolveReference(m, id)).status);
-  return {
-    items: totals.sodium.entries,
-    over: statuses.filter((s) => s === "over").length,
-    caution: statuses.filter((s) => s === "caution").length,
-    incomplete: statuses.filter((s) => s === "incomplete").length,
-  };
+const s = (k: string) => t(`stitch.familyLens.${k}`);
+
+/** "Sugar awareness · Vegetarian": the member's first focus and diet (or what they avoid). */
+function aboutLine(m: Member): string {
+  const avoid = m.allergens[0] ? t("fam.avoids", { list: t(`fam.allergen.${m.allergens[0]}`) }) : (m.otherAvoid?.[0] ? t("fam.avoids", { list: m.otherAvoid[0] }) : null);
+  return [m.healthNotes[0] ? t(`fam.note.${m.healthNotes[0]}`) : null, m.diet !== "unspecified" ? t(`fam.diet.${m.diet}`) : avoid].filter(Boolean).join(" · ");
+}
+
+function MemberCard({ m, entries, day }: { m: Member; entries: LogEntry[]; day: string }) {
+  const id = focusOf(m);
+  const total = dayTotals(entries, m.id, day)[id];
+  const ref = resolveReference(m, id);
+  const shown = totalParts(total);
+  const status = familyStatus(total, ref).status;
+  const value = shown.value === null ? null : shown.partial ? t("fam.atLeast", { amount: amountText(id, shown.value) }) : amountText(id, shown.value);
+  const line = total.entries === 0 ? t("p4.noFoodToday") : value === null ? t("fam.status.incomplete", { n: total.missing }) : `${value}${ref ? ` / ${amountText(id, ref.value)}` : ""} · ${t(`nutrient.${id}`)}`;
+  return (
+    <Link href={`/family/member?id=${encodeURIComponent(m.id)}`} className="member-profile-card w-full text-left bg-surface-container-lowest border border-outline-variant rounded-lg p-gutter-lg hover:border-sage-green active:scale-[0.99] transition-colors duration-state-change flex flex-col gap-gutter-md">
+      <div className="flex items-center justify-between gap-gutter-md">
+        <div className="flex items-center gap-gutter-md min-w-0">
+          <MemberAvatar m={m} size="lg" />
+          <div className="min-w-0">
+            <div className="flex items-center gap-gutter-sm">
+              <h3 className="font-headline text-title-lg text-on-surface break-words">{m.name}</h3>
+              {m.age != null && <span className="font-body text-body-sm text-on-surface-variant tabular-nums">{t("p4.years", { n: m.age })}</span>}
+            </div>
+            <p className="font-body text-body-sm text-on-surface-variant">{aboutLine(m)}</p>
+          </div>
+        </div>
+        <FamilyPill status={total.entries === 0 ? "none_logged" : status} n={total.missing} className="shrink-0" />
+      </div>
+      <div className={`${tintOf(m)} rounded-md px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm`}>
+        <div className="flex flex-col gap-gutter-xs min-w-0">
+          <span className="font-body text-body-sm">{s("todayLoggedLabel1")}</span>
+          <span className="font-label text-label-lg tabular-nums">{line}</span>
+        </div>
+        <span className="inline-flex items-center gap-gutter-xs font-label text-label-md shrink-0">
+          <span>{s("viewProfile")}</span>
+          <Sym name="chevron_right" className="text-[18px]" />
+        </span>
+      </div>
+    </Link>
+  );
 }
 
 export function FamilyHub() {
   const fam = useFamily();
   const members = liveMembers(fam);
-  const [adding, setAdding] = useState(false);
-  const summaries = useMemo(() => new Map(members.map((m) => [m.id, todaySummary(m, fam.entries)])), [members, fam.entries]);
+  const day = fam.ready ? localDay() : "";
+  const logged = members.filter((m) => fam.entries.some((e) => !e.deletedAt && e.memberId === m.id && e.day === day)).length;
+  useEffect(() => {
+    window.scrollTo(0, 0); // braces: newer Chromium returns a Promise, which must not become the cleanup
+  }, []);
 
   return (
     <>
-      <Header sample={false} />
+      <HouseholdHeader as="p" title={fam.ready ? householdTitle(members) : t("app.name")} />
       <Page>
-        <PhotoBanner src="/photos/family-thali.jpg" />
-        <div className="flex items-end justify-between gap-3">
-          <h1 className="text-[2rem] font-semibold leading-tight">{t("fam.title")}</h1>
-          {members.length > 0 && (
-            <Button variant="secondary" onClick={() => setAdding(true)} className="shrink-0">
-              <IconPlus size={18} /> {t("fam.add")}
-            </Button>
-          )}
-        </div>
-        <p className="mt-1 text-ink-2">{t("fam.lead")}</p>
+        <section aria-labelledby="page-heading" className="flex flex-col gap-gutter-md">
+          <div className="flex flex-col gap-gutter-xs">
+            <div className="flex items-center gap-gutter-sm">
+              <h1 id="page-heading" className="font-display text-display-lg-mobile text-on-surface">{s("pageTitle")}</h1>
+              {members.length > 0 && <span className="font-label text-label-sm bg-primary-container text-on-primary-container px-gutter-sm py-gutter-xs rounded-full tabular-nums">{t("p4.profiles", { n: members.length })}</span>}
+            </div>
+            <p className="font-body text-body-md text-on-surface-variant">{s("pageSubtitle")}</p>
+          </div>
+          <Link href="/family/add" className={SK.primary}>
+            <Sym name="add" className="text-[20px]" />
+            <span>{s("addMemberBtn")}</span>
+          </Link>
+        </section>
 
         {!fam.ready ? (
-          <div className="mt-5 space-y-2" aria-busy="true">
+          <div className="flex flex-col gap-gutter-md" aria-busy="true">
             {[0, 1].map((i) => (
-              <span key={i} className="skeleton block h-20" />
+              <span key={i} className="skeleton block h-32 rounded-lg" />
             ))}
           </div>
         ) : members.length === 0 ? (
-          <div className="mt-5">
-            <EmptyState
-              icon={<IconUsers size={28} />}
-              title={t("fam.emptyTitle")}
-              body={t("fam.emptyBody")}
-              action={
-                <Button onClick={() => setAdding(true)}>
-                  <IconPlus size={18} /> {t("fam.addFirst")}
-                </Button>
-              }
-            />
-          </div>
+          <section className={`${SK.card} flex flex-col items-center text-center gap-gutter-sm`}>
+            <div className="w-12 h-12 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface-variant">
+              <Sym name="group" className="text-[24px]" />
+            </div>
+            <h2 className="font-headline text-title-md text-on-surface">{t("fam.emptyTitle")}</h2>
+            <p className="font-body text-body-sm text-on-surface-variant max-w-xs">{t("fam.emptyBody")}</p>
+          </section>
         ) : (
-          <ul className="mt-5 space-y-3">
-            {members.map((m) => {
-              const s = summaries.get(m.id)!;
-              return (
-                <li key={m.id}>
-                  <Link
-                    href={`/family/member?id=${encodeURIComponent(m.id)}`}
-                    className="pressable flex min-h-20 items-center gap-3 rounded-2xl border border-line bg-surface p-4 shadow-[var(--shadow-soft)] hover:bg-muted/50"
-                  >
-                    <MemberAvatar m={m} />
-                    <span className="min-w-0 flex-1">
-                      <span className="block break-words text-lg font-extrabold">{m.name}</span>
-                      <span className="block text-[14px] text-ink-3">
-                        {t(`fam.age.${m.ageBand}`)} · {s.items ? t("fam.itemsToday", { n: s.items }) : t("fam.nothingToday")}
-                      </span>
-                      <span className="mt-1 flex flex-wrap gap-1.5">
-                        {s.over > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-over-wash px-2 py-0.5 text-[13px] font-bold text-over"><IconAlert size={13} />{t("fam.pill.over", { n: s.over })}</span>}
-                        {s.caution > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-caution-wash px-2 py-0.5 text-[13px] font-bold text-caution"><IconAlert size={13} />{t("fam.pill.caution", { n: s.caution })}</span>}
-                        {s.incomplete > 0 && <StatusPill>{t("fam.pill.incomplete", { n: s.incomplete })}</StatusPill>}
-                        {s.items > 0 && s.over === 0 && s.caution === 0 && s.incomplete === 0 && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-ok-wash px-2 py-0.5 text-[13px] font-bold text-ok"><IconCheck size={13} />{t("fam.pill.ok")}</span>
-                        )}
-                      </span>
-                    </span>
-                    <IconChevron size={18} className="shrink-0 text-ink-3" />
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        )}
+          <>
+            <section aria-labelledby="family-overview-heading">
+              <article className={`${SK.card} flex flex-col gap-gutter-md`}>
+                <header className="flex items-center justify-between gap-gutter-sm">
+                  <h2 id="family-overview-heading" className="font-headline text-title-lg text-on-surface">{s("overviewHeading")}</h2>
+                  <span className="font-label text-label-sm text-on-surface-variant bg-surface-container-low px-gutter-sm py-gutter-xs rounded-full">{s("overviewBadge")}</span>
+                </header>
+                <div className="grid grid-cols-3 gap-gutter-sm">
+                  {(
+                    [
+                      [members.length, "statTotal"],
+                      [logged, "statLoggedToday"],
+                      [members.filter((m) => m.references.length > 0).length, "statGoals"],
+                    ] as const
+                  ).map(([n, k]) => (
+                    <div key={k} className="bg-surface-container-low rounded-md p-gutter-md flex flex-col gap-gutter-xs">
+                      <span className="font-display text-headline-md text-on-surface tabular-nums">{n}</span>
+                      <span className="font-body text-body-sm text-on-surface-variant">{s(k)}</span>
+                    </div>
+                  ))}
+                </div>
+                <p className="font-body text-body-sm text-on-surface-variant flex items-start gap-gutter-xs">
+                  <Sym name="info" className="text-[16px] text-primary shrink-0 mt-0.5" />
+                  <span>{s("overviewNote")}</span>
+                </p>
+              </article>
+            </section>
 
-        <div className="mt-6 space-y-1 text-[14px] text-ink-3">
-          <p>{t("fam.colourNote")}</p>
-          <p>{t("fam.notMedical")}</p>
-          <p>{fam.persistent ? t("fam.deviceOnly") : t("fam.memoryOnly")}</p>
-          <p>
-            <Link href="/more/privacy" className="font-bold text-primary">
-              {t("fam.privacyLink")}
-            </Link>
-          </p>
-        </div>
+            <section aria-labelledby="members-heading" className="flex flex-col gap-gutter-md">
+              <div className="flex items-center justify-between gap-gutter-sm">
+                <h2 id="members-heading" className="font-headline text-headline-md text-on-surface">{s("membersHeading")}</h2>
+                <span className="font-body text-body-sm text-on-surface-variant">{s("membersHint")}</span>
+              </div>
+              <div className="flex flex-col gap-gutter-md">
+                {members.map((m) => (
+                  <MemberCard key={m.id} m={m} entries={fam.entries} day={day} />
+                ))}
+              </div>
+            </section>
+          </>
+        )}
+        {fam.ready && !fam.persistent && <p role="note" className="font-body text-body-sm text-on-surface-variant">{t("fam.memoryOnly")}</p>}
       </Page>
-      {adding && (
-        <MemberSheet
-          onClose={() => setAdding(false)}
-          onSave={async (d) => {
-            await addMember(d);
-          }}
-        />
-      )}
     </>
   );
 }

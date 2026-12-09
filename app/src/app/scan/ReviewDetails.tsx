@@ -2,10 +2,13 @@
 // Review Nutrition Details (Stitch review_nutrition_details/code.html), bound to the existing review logic:
 // ScanScreen owns correction (PATCH), confirmation and column choice. Nothing is auto-confirmed; a value that is not
 // on the label is "Unavailable", never 0. With a database record to check against, each row carries its result (G1).
+import { decimalInput, implausible, nameInput } from "@/lib/inputRules";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { Sym } from "@/components/ui";
 import { SourceCompare } from "@/components/SourceCompare";
+import { ProductActions } from "@/components/ProductActions";
+import { defaultPortion } from "@/nutrition/portion";
 import { Badge, Banner, InfoNote, nutrientName, ProductTile, SK } from "@/components/stitchKit";
 import type { Correction } from "@/components/NutrientRow";
 import type { CurrentProduct } from "@/components/AppState";
@@ -56,7 +59,7 @@ function Row({ r, view, label, verify, onSave }: { r: NutrientRecord; view: View
   }
   async function save() {
     const v = value.trim();
-    if (v !== "" && !/^\d+(\.\d+)?$/.test(v)) return setInvalid(true);
+    if (v !== "" && (!/^\d+(\.\d+)?$/.test(v) || implausible(v, unit, basis))) return setInvalid(true);
     await onSave({ declaredValue: v === "" ? null : v, declaredUnit: v === "" ? null : unit, basis });
     setEditing(false);
   }
@@ -94,14 +97,14 @@ function Row({ r, view, label, verify, onSave }: { r: NutrientRecord; view: View
         </div>
       </div>
       {editing && (
-        <div className="mt-gutter-xs pt-gutter-xs border-t border-outline-variant flex flex-wrap items-center gap-gutter-sm">
-          <input inputMode="decimal" aria-label={label} aria-invalid={invalid} value={value} placeholder={t("stitchx.valuePlaceholder")} onChange={(e) => setValue(e.target.value)} className={`${SK.input} flex-1 min-w-0 tabular-nums`} />
-          <select aria-label={t("stitchx.fieldUnit")} value={unit} onChange={(e) => setUnit(e.target.value as DeclaredUnit)} className="rounded-md border border-outline-variant bg-surface py-gutter-xs font-body text-body-sm">
+        <div className="mt-gutter-xs pt-gutter-sm border-t border-outline-variant grid grid-cols-2 gap-gutter-sm">
+          <input autoFocus inputMode="decimal" aria-label={label} aria-invalid={invalid} value={value} placeholder={t("stitchx.valuePlaceholder")} onChange={(e) => (setValue(decimalInput(e.target.value, 5, 3)), setInvalid(false))} className={`${SK.input} col-span-2 tabular-nums`} />
+          <select aria-label={t("stitchx.fieldUnit")} value={unit} onChange={(e) => setUnit(e.target.value as DeclaredUnit)} className={SK.input}>
             {UNIT_WHITELIST[r.nutrientId].map((u) => (
               <option key={u}>{u}</option>
             ))}
           </select>
-          <select aria-label={t("stitchx.fieldBasis")} value={basis} onChange={(e) => setBasis(e.target.value as Basis)} className="rounded-md border border-outline-variant bg-surface py-gutter-xs font-body text-body-sm">
+          <select aria-label={t("stitchx.fieldBasis")} value={basis} onChange={(e) => setBasis(e.target.value as Basis)} className={SK.input}>
             {BASES.map((b) => (
               <option key={b} value={b}>
                 {t(`basis.${b === "per_serving" ? "per_serving_short" : b}`)}
@@ -115,7 +118,7 @@ function Row({ r, view, label, verify, onSave }: { r: NutrientRecord; view: View
             {t("stitchx.cancel")}
           </button>
           {invalid && (
-            <p role="alert" className="w-full font-body text-body-sm text-error">
+            <p role="alert" className="col-span-2 font-body text-body-sm text-error">
               {t("stitchx.invalidValue")}
             </p>
           )}
@@ -168,6 +171,11 @@ export function ReviewDetails({
   const basisText = view === "per_100" ? t("stitchx.per100", { unit: unit100 }) : qty && qtyUnit ? t("stitchx.perServing", { qty, unit: qtyUnit }) : t("stitchx.perServingNone");
   const isPrinted = (n: NutrientRecord) => (view === "per_serving" ? n.basis === "per_serving" : n.basis === "per_100g" || n.basis === "per_100ml");
   const printedView = nutrients.some((n) => n.declaredValue !== null && isPrinted(n));
+  // A label printed in both columns: the list follows the basis chosen above and shows that column only. A row that
+  // needs fixing is never hidden.
+  const shownRows = rows.filter(
+    (r) => !doubled.has(r.nutrientId) || r.extractionState === "needs_review" || isPrinted(r) || !rows.some((o) => o !== r && o.nutrientId === r.nutrientId && isPrinted(o)),
+  );
   const calculable = nutrients.some((n) => basisValue(n, view) !== null);
   const explain = printedView
     ? t("stitchx.explainLabel", { basis: view === "per_100" ? t("stitchx.basisPer100Lower", { unit: unit100 }) : t("stitchx.basisPerServingLower") })
@@ -240,11 +248,11 @@ export function ReviewDetails({
             <div className="pt-gutter-md border-t border-outline-variant flex flex-col gap-gutter-sm">
               <label className="flex flex-col gap-gutter-xs font-label text-label-sm text-on-surface">
                 {s("fieldProdName")}
-                <input value={name} maxLength={120} onChange={(e) => setName(e.target.value)} className={SK.input} />
+                <input value={name} maxLength={120} onChange={(e) => setName(nameInput(e.target.value, 120))} className={SK.input} />
               </label>
               <label className="flex flex-col gap-gutter-xs font-label text-label-sm text-on-surface">
                 {s("fieldBrandName")}
-                <input value={brand} maxLength={80} onChange={(e) => setBrand(e.target.value)} className={SK.input} />
+                <input value={brand} maxLength={80} onChange={(e) => setBrand(nameInput(e.target.value, 80))} className={SK.input} />
               </label>
               <p className="font-body text-body-sm text-on-surface-variant">{t("stitchx.productLocalNote")}</p>
               <div className="flex justify-end pt-gutter-xs">
@@ -311,12 +319,12 @@ export function ReviewDetails({
         </div>
         <article className="bg-surface-container-lowest border border-outline-variant rounded-xl shadow-sm overflow-hidden">
           <ul className="divide-y divide-outline-variant">
-            {rows.map((r, i) => (
+            {shownRows.map((r, i) => (
               <Row
                 key={r.id ?? `${r.nutrientId}-${r.basis}-${i}`}
                 r={r}
                 view={view}
-                label={doubled.has(r.nutrientId) ? `${nutrientName(r.nutrientId)} (${basisLabel(r)})` : nutrientName(r.nutrientId)}
+                label={shownRows.filter((x) => x.nutrientId === r.nutrientId).length > 1 ? `${nutrientName(r.nutrientId)} (${basisLabel(r)})` : nutrientName(r.nutrientId)}
                 verify={results.find((x) => x.kind === "nutrient" && x.nutrientId === r.nutrientId)?.status}
                 onSave={(c) => onCorrect(r, c)}
               />
@@ -348,6 +356,7 @@ export function ReviewDetails({
         <button type="button" onClick={onRetake} className={SK.textLink}>
           {s("retakeTextBtn")}
         </button>
+        {nutrients.length > 0 && <ProductActions scan={scan} portion={defaultPortion(nutrients)} />}
       </div>
     </>
   );

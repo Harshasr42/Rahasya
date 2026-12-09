@@ -3,6 +3,8 @@
 // nutrition summary: same lookup pipeline (catalogue → Open Food Facts), lookups queued 2 at a time, checkout never
 // waits, unknown prices give a partial total, and the customer consents before WhatsApp opens for THEM to send.
 // Session-only: nothing about the customer is stored or sent to a server.
+import { saveFile } from "@/lib/saveFile";
+import { publicOrigin } from "@/lib/apiUrl";
 import { fixtureParam } from "@/fixtures/gate";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -200,15 +202,13 @@ export function RetailScreen() {
   }
   function downloadCsv() {
     const day = new Date().toISOString().slice(0, 10);
-    const url = URL.createObjectURL(new Blob([statsCsv(stats, day)], { type: "text/csv" }));
-    const a = Object.assign(document.createElement("a"), { href: url, download: `rahasya-store-counts-${day}.csv` });
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    // saveFile: a download in the browser, the share sheet in the Android app (its WebView cannot download).
+    void saveFile(`rahasya-store-counts-${day}.csv`, new Blob([statsCsv(stats, day)], { type: "text/csv" }));
   }
 
   return (
     <div className="min-h-full bg-bg">
-      <header className="sticky top-0 z-30 border-b border-line bg-bg/95 backdrop-blur-sm">
+      <header className="sticky top-inset z-30 border-b border-line bg-bg/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-2.5">
           <Link href="/" className="pressable -m-1 rounded-xl p-1" aria-label={t("app.name")}>
             <Wordmark />
@@ -508,7 +508,7 @@ function Consent({ lines, onOpened, onCancel, opened, onNewBill }: { lines: Line
     return () => window.removeEventListener("pagehide", wipe);
   }, []);
   const e164 = normalisePhone(phone);
-  const appUrl = typeof window !== "undefined" ? window.location.origin : "";
+  const appUrl = typeof window !== "undefined" ? publicOrigin() : "";
   const message = buildMessage(lines, { includePrices: prices, storeName: STORE.name, appUrl });
   if (opened)
     return (

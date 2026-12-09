@@ -3,46 +3,24 @@
 // family store (members, today's logged portions), recents (product checks) and the current product (insight card).
 // Scanning never logs; "Today's nutrition" is from logged portions only. Missing values are never shown as 0.
 import Link from "next/link";
-import { useState } from "react";
-import Decimal from "decimal.js";
+import { useEffect, useState } from "react";
 import { t } from "@/lib/i18n";
-import { IconButton, LangChip, Page, Sym } from "@/components/ui";
-import { MemberAvatar } from "@/components/FamilyParts";
+import { Page, Sheet, Sym } from "@/components/ui";
+import { SK } from "@/components/stitchKit";
+import { FamilyPill, HouseholdHeader, householdTitle, MemberAvatar } from "@/components/FamilyParts";
+import { amountText as amount, focusOf } from "@/family/focus";
 import { useApp } from "@/components/AppState";
 import { liveMembers, useFamily } from "@/family/store";
 import { localDay, type LogEntry, type Member, type TrackedNutrient } from "@/family/model";
 import { dayTotals, type DayTotal } from "@/family/totals";
-import { familyStatus, type FamilyStatus } from "@/nutrition/familyStatus";
-import { NOTE_SUGGESTS, resolveReference } from "@/nutrition/references";
+import { familyStatus } from "@/nutrition/familyStatus";
+import { resolveReference } from "@/nutrition/references";
 import { keyOf, useRecents, type RecentEntry } from "@/lib/recents";
 import { displayName, quickRows } from "@/lib/productView";
 import { defaultPortion } from "@/nutrition/portion";
 import { portionLabel, sourceLabel } from "@/lib/labels";
 
 const s = (k: string, v?: Record<string, string | number>) => t(`stitch.homeDashboard.${k}`, v);
-
-/** Canonical grams → Stitch display ("14 g", "1,180 mg" for sodium). One decimal at most. */
-function amount(id: TrackedNutrient, g: string): string {
-  const mg = id === "sodium";
-  const n = new Decimal(g).mul(mg ? 1000 : 1).toDecimalPlaces(mg ? 0 : 1).toNumber();
-  return `${n.toLocaleString("en-IN", { maximumFractionDigits: 1 })} ${id === "energy" ? "kcal" : mg ? "mg" : "g"}`;
-}
-
-/** The nutrient a member's card follows: their first health note's suggestion, else sodium. */
-const focusOf = (m: Member): TrackedNutrient => (m.healthNotes.length ? (NOTE_SUGGESTS[m.healthNotes[0]]?.[0]?.nutrientId ?? "sodium") : "sodium");
-
-const PILL: Partial<Record<FamilyStatus, [string, string]>> = {
-  ok: ["bg-success-container text-on-success-container", "statusOnTrack"],
-  progress: ["bg-success-container text-on-success-container", "statusOnTrack"],
-  caution: ["bg-warning-container text-on-warning-container", "statusApproaching"],
-};
-function StatusPill({ status, n }: { status: FamilyStatus; n: number }) {
-  const p = PILL[status];
-  // States Stitch does not draw (over / reached / incomplete / no reference) use the app's own words (DESIGN.md §gaps).
-  const cls = p?.[0] ?? (status === "over" ? "bg-error-container text-on-error-container" : status === "reached" ? "bg-success-container text-on-success-container" : "bg-surface-container-low text-on-surface-variant");
-  const text = status === "none_logged" ? s("statusNoLogs") : p ? s(p[1]) : t(`fam.status.${status}`, { n });
-  return <span className={`inline-flex items-center gap-gutter-xs self-start px-gutter-sm py-gutter-xs rounded-full ${cls} font-label text-label-sm`}>{text}</span>;
-}
 
 function MemberCard({ m, entries, selected, onSelect }: { m: Member; entries: LogEntry[]; selected: boolean; onSelect: () => void }) {
   const id = focusOf(m);
@@ -78,7 +56,7 @@ function MemberCard({ m, entries, selected, onSelect }: { m: Member; entries: Lo
                 : t("stitchx.noRef", { v: amount(id, total.value) })}
           </p>
         )}
-        <StatusPill status={st.status} n={total.missing} />
+        <FamilyPill status={st.status} n={total.missing} className="self-start" />
       </div>
     </button>
   );
@@ -107,6 +85,67 @@ function NutritionRow({ m, id, label, bar, total }: { m: Member; id: TrackedNutr
         <div className={`h-full rounded-full ${bar} transition-all duration-surface-enter`} style={{ width: `${pct}%` }} />
       </div>
     </div>
+  );
+}
+
+const CHIP = "inline-flex items-center gap-gutter-xs min-h-11 px-gutter-md rounded-full bg-surface-container-lowest border border-outline-variant font-label text-label-md text-primary hover:border-primary transition-colors duration-state-change";
+
+/** Every feature as an icon, so nothing hides behind menus. Rahasya Connect needs a product: without one it asks for it. */
+const FEATURES: { icon: string; key: string; href: string }[] = [
+  { icon: "document_scanner", key: "scan", href: "/scan" },
+  { icon: "barcode_scanner", key: "barcode", href: "/barcode" },
+  { icon: "search", key: "search", href: "/search" },
+  { icon: "compare_arrows", key: "compare", href: "/compare" },
+  { icon: "restaurant", key: "log", href: "/log" },
+  { icon: "monitoring", key: "tracking", href: "/tracking" },
+  { icon: "receipt_long", key: "retail", href: "/retail" },
+];
+
+function Features({ connectHref }: { connectHref: string | null }) {
+  const [asking, setAsking] = useState(false);
+  const tile = "flex flex-col items-center gap-gutter-xs rounded-lg p-gutter-xs text-center hover:bg-surface-container-low active:scale-[0.97] transition-colors duration-state-change";
+  const icon = (name: string) => (
+    <span className="w-12 h-12 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center">
+      <Sym name={name} className="text-[24px]" />
+    </span>
+  );
+  const label = (key: string) => <span className="font-label text-label-sm text-on-surface leading-tight">{t(`p5.f.${key}`)}</span>;
+  return (
+    <section aria-labelledby="features-heading" className="flex flex-col gap-gutter-md">
+      <h2 id="features-heading" className="font-headline text-headline-md text-on-surface">{t("p5.featTitle")}</h2>
+      <div className="grid grid-cols-4 gap-y-gutter-md gap-x-gutter-xs">
+        {FEATURES.map((f) => (
+          <Link key={f.key} href={f.href} className={tile}>
+            {icon(f.icon)}
+            {label(f.key)}
+          </Link>
+        ))}
+        {connectHref ? (
+          <Link href={connectHref} className={tile}>
+            {icon("flag")}
+            {label("connect")}
+          </Link>
+        ) : (
+          <button type="button" onClick={() => setAsking(true)} className={tile}>
+            {icon("flag")}
+            {label("connect")}
+          </button>
+        )}
+      </div>
+      {asking && (
+        <Sheet title={t("p5.connectPick")} onClose={() => setAsking(false)}>
+          <p className="mb-gutter-md font-body text-body-md text-on-surface-variant">{t("p5.connectPickBody")}</p>
+          <div className="flex flex-col gap-gutter-sm">
+            {FEATURES.slice(0, 3).map((f) => (
+              <Link key={f.key} href={f.href} className={SK.secondary}>
+                <Sym name={f.icon} className="text-[20px]" />
+                <span>{t(`p5.f.${f.key}`)}</span>
+              </Link>
+            ))}
+          </div>
+        </Sheet>
+      )}
+    </section>
   );
 }
 
@@ -161,18 +200,17 @@ const SOURCE_WORD: Record<RecentEntry["kind"], (r: RecentEntry) => string> = {
   sample: () => "srcSample",
 };
 
-/** No household name is stored: the self profile's name, else a plain fallback. */
-const householdTitle = (members: Member[]) => {
-  const self = members.find((m) => m.isSelf);
-  return self ? t("stitchx.household", { name: self.name }) : t("stitchx.householdNone");
-};
-
 export default function Home() {
   const fam = useFamily();
   const members = liveMembers(fam);
   const recents = useRecents();
-  const { data } = useApp();
+  const { data, update } = useApp();
   const [picked, setPicked] = useState<string | null>(null);
+  // Home means the user left any compare pick behind: a later scan must open the product, not fill a slot.
+  const picking = !!data.pickingSlot;
+  useEffect(() => {
+    if (picking) update({ pickingSlot: null });
+  }, [picking, update]);
   // Next prerenders this page without a clock: "today" exists only once the on-device store has loaded.
   const today = fam.ready ? localDay() : "";
   const todays = fam.entries.filter((e) => !e.deletedAt && e.day === today);
@@ -189,23 +227,7 @@ export default function Home() {
 
   return (
     <>
-      <header className="sticky top-0 z-30 bg-surface border-b border-outline-variant px-page-margin py-gutter-md flex items-center justify-between gap-gutter-sm">
-        <div className="flex items-center gap-gutter-md min-w-0">
-          <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center shrink-0">
-            <Sym name="eco" className="text-on-primary text-[20px]" />
-          </div>
-          <div className="min-w-0">
-            <p className="font-body text-body-sm text-on-surface-variant">{s("greeting")}</p>
-            <h1 className="font-headline text-title-lg text-on-surface">{fam.ready ? householdTitle(members) : t("app.name")}</h1>
-          </div>
-        </div>
-        <div className="flex items-center gap-gutter-sm shrink-0">
-          <LangChip />
-          {/* G4: drawn exactly as Stitch; no destination is approved yet, so they do nothing. */}
-          <IconButton icon="notifications" label={t("stitchx.notifications")} className="relative" />
-          <IconButton icon="person" label={t("stitchx.profile")} />
-        </div>
-      </header>
+      <HouseholdHeader title={fam.ready ? householdTitle(members) : t("app.name")} />
 
       <Page>
         <section aria-labelledby="overview-heading" className="flex flex-col gap-gutter-md">
@@ -220,15 +242,15 @@ export default function Home() {
             <div className="grid grid-cols-3 gap-gutter-sm">
               {(
                 [
-                  [members.length, "statProfiles"],
-                  [recents.length, "statChecked"],
-                  [todays.length, "statLogged"],
+                  [members.length, "statProfiles", "/family"],
+                  [recents.length, "statChecked", "/saved"],
+                  [todays.length, "statLogged", "/tracking"],
                 ] as const
-              ).map(([n, k]) => (
-                <div key={k} className="bg-surface-container-low rounded-md p-gutter-md flex flex-col gap-gutter-xs">
+              ).map(([n, k, href]) => (
+                <Link key={k} href={href} className="bg-surface-container-low rounded-md p-gutter-md flex flex-col gap-gutter-xs hover:bg-surface-container active:scale-[0.98] transition-colors duration-state-change">
                   <span className="font-display text-headline-md text-on-surface tabular-nums">{n}</span>
                   <span className="font-body text-body-sm text-on-surface-variant">{s(k)}</span>
-                </div>
+                </Link>
               ))}
             </div>
             <p className="font-body text-body-sm text-on-surface-variant flex items-center gap-gutter-xs">
@@ -244,6 +266,8 @@ export default function Home() {
             </Link>
           </article>
         </section>
+
+        <Features connectHref={scan && data.mode?.kind !== "fixture" ? "/product?connect=1" : null} />
 
         {scan && portion && (
           <section aria-labelledby="insight-heading">
@@ -320,6 +344,16 @@ export default function Home() {
               </div>
               <span className="font-label text-label-md text-on-primary-container bg-primary-container px-gutter-md py-gutter-xs rounded-full shrink-0">{t("stitchx.viewing", { name: viewing.name })}</span>
             </div>
+            <div className="flex flex-wrap gap-gutter-sm">
+              <Link href={`/family/member?id=${encodeURIComponent(viewing.id)}`} className={CHIP}>
+                <Sym name="person" className="text-[16px]" />
+                <span>{t("p5.openProfile", { name: viewing.name })}</span>
+              </Link>
+              <Link href={`/tracking?member=${encodeURIComponent(viewing.id)}`} className={CHIP}>
+                <Sym name="monitoring" className="text-[16px]" />
+                <span>{t("p5.seeTracking")}</span>
+              </Link>
+            </div>
             <article className="bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
               {totals.sodium.entries > 0 ? (
                 <div className="flex flex-col gap-gutter-md">
@@ -335,7 +369,7 @@ export default function Home() {
                   <h3 className="font-headline text-title-md text-on-surface">{s("emptyTitle")}</h3>
                   <p className="font-body text-body-sm text-on-surface-variant max-w-xs">{s("emptyBody")}</p>
                   <Link
-                    href="/scan"
+                    href="/log"
                     className="mt-gutter-xs inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-sm rounded-full bg-primary-container text-on-primary-container font-label text-label-md hover:bg-sage-green transition-colors duration-state-change"
                   >
                     <Sym name="add" className="text-[16px]" />

@@ -1,6 +1,7 @@
 "use client";
 // Client calls to the public product endpoints (no sign-in needed). Network loss is reported as "offline", never as a
 // successful or empty result.
+import { apiUrl } from "./apiUrl";
 import { ProductCandidateZ, type ProductCandidate } from "@/contracts/candidate";
 import type { CatalogueProduct } from "@/types/catalogue";
 import { barcodeView, LOOKUP_ERROR, type BarcodeView } from "./productView";
@@ -10,7 +11,7 @@ const isOffline = () => typeof navigator !== "undefined" && navigator.onLine ===
 export async function lookupBarcodeClient(code: string, signal?: AbortSignal): Promise<BarcodeView> {
   if (isOffline()) return { k: "error", ...LOOKUP_ERROR.offline };
   try {
-    const res = await fetch(`/api/products/barcode/${encodeURIComponent(code)}`, { signal, cache: "no-store" });
+    const res = await fetch(apiUrl(`/api/products/barcode/${encodeURIComponent(code)}`), { signal, cache: "no-store" });
     return barcodeView(res.status, await res.json().catch(() => null));
   } catch (e) {
     if ((e as Error).name === "AbortError") throw e;
@@ -38,7 +39,7 @@ export async function searchCatalogue(params: { q: string } | { id: string }, si
   const qs = "q" in params ? `q=${encodeURIComponent(params.q)}` : `id=${encodeURIComponent(params.id)}`;
   const timeout = AbortSignal.timeout(timeoutMs);
   try {
-    const res = await fetch(`/api/products/search?${qs}`, { signal: signal ? AbortSignal.any([signal, timeout]) : timeout, cache: "no-store" });
+    const res = await fetch(apiUrl(`/api/products/search?${qs}`), { signal: signal ? AbortSignal.any([signal, timeout]) : timeout, cache: "no-store" });
     const body = (await res.json().catch(() => null)) as
       | { products?: CatalogueProduct[]; hasMore?: boolean; matches?: SearchMatch[]; packRequested?: string | null; barcode?: string; badBarcode?: "bad_check_digit" | "invalid"; needsName?: boolean; error?: { code: string } }
       | null;
@@ -62,7 +63,7 @@ export async function searchExternal(q: string, signal?: AbortSignal, timeoutMs 
   if (isOffline()) return { ok: false, ...LOOKUP_ERROR.offline };
   const timeout = AbortSignal.timeout(timeoutMs);
   try {
-    const res = await fetch(`/api/products/search/external?q=${encodeURIComponent(q)}`, { signal: signal ? AbortSignal.any([signal, timeout]) : timeout, cache: "no-store" });
+    const res = await fetch(apiUrl(`/api/products/search/external?q=${encodeURIComponent(q)}`), { signal: signal ? AbortSignal.any([signal, timeout]) : timeout, cache: "no-store" });
     const body = (await res.json().catch(() => null)) as { candidates?: unknown[]; error?: { code: string } } | null;
     if (res.ok && Array.isArray(body?.candidates)) {
       const ok = body.candidates.map((c) => ProductCandidateZ.safeParse(c)).filter((r) => r.success).map((r) => r.data);

@@ -8,7 +8,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { destinationAfterFind, useApp } from "@/components/AppState";
-import { Header, Page, Sym } from "@/components/ui";
+import { Header, Page, Sym, ScreenLoader } from "@/components/ui";
 import { Banner, SK } from "@/components/stitchKit";
 import { CandidateCard } from "@/components/IdentityCandidates";
 import { ManualIdentityForm } from "@/components/ManualIdentityForm";
@@ -37,9 +37,15 @@ const DEBOUNCE_MS = 300;
 
 /** `/search` keeps its own page; Scan Food embeds the same panel under "Or find a product manually". */
 export function SearchScreen() {
+  const slot = useApp().data.pickingSlot; // picking a product for a compare slot
   return (
     <>
-      <Header title={t("search.title")} sub={t("search.scope")} back={{ href: "/scan", label: t("tabs.scan") }} />
+      <Header
+        title={t("search.title")}
+        sub={t("search.scope")}
+        back={slot ? { href: "/compare", label: t("compareHub.title") } : { href: "/scan", label: t("tabs.scan") }}
+        note={slot ? t("p5.cmp.picking", { slot: slot.toUpperCase() }) : undefined}
+      />
       <Page>
         <SearchPanel />
       </Page>
@@ -160,7 +166,7 @@ export function SearchPanel({ heading }: { heading?: string }) {
     }
   }
 
-  if (!ready) return null;
+  if (!ready) return <ScreenLoader />;
   const note = "font-body text-body-sm text-on-surface-variant px-gutter-sm";
   const cardBtn =
     "w-full text-left bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-md shadow-sm flex items-center gap-gutter-md hover:border-sage-green active:scale-[0.99] transition-colors duration-state-change";

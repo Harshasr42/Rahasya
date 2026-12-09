@@ -80,7 +80,7 @@ async function diff(page: Page, a: Buffer, b: Buffer) {
  */
 const HOUSEHOLD = async (page: Page) => {
   await page.locator("header h1").first().evaluate((h) => (h.textContent = "Rao Family"));
-  // Stitch's sample focus labels (structured member focus is a Phase 4 task; the app shows the member's own note).
+  // Stitch words its sample focus differently from the app's structured focus names; substituted for the pixel check.
   const focus = ["Sugar balance", "Lower sodium", "Protein goal", "Added sugar"];
   await page.locator(".member-card h3 + p").evaluateAll((ps, f) => ps.forEach((p, i) => (p.textContent = f[i])), focus);
 };
@@ -108,7 +108,12 @@ export async function labelPhoto(page: Page): Promise<Buffer> {
 }
 
 /** The source comparison is an owner-requested addition (Phase 3) that the export does not draw. */
-const NO_SOURCE_EXPANDER = (page: Page) => page.addStyleTag({ content: 'section[aria-label="Compare sources"]{display:none!important}' });
+/** Phase 4's share / report links are not in the export either. */
+const NO_PRODUCT_ACTIONS = (page: Page) => page.addStyleTag({ content: "[data-product-actions]{display:none!important}" });
+const NO_SOURCE_EXPANDER = async (page: Page) => {
+  await page.addStyleTag({ content: 'section[aria-label="Compare sources"]{display:none!important}' });
+  await NO_PRODUCT_ACTIONS(page);
+};
 
 interface Screen {
   screen: string;
@@ -134,10 +139,16 @@ const SCREENS: Screen[] = [
     },
   },
   { screen: "review_nutrition_details", path: "/scan", scan: RAO_LABEL(false), prepare: NO_SOURCE_EXPANDER },
-  { screen: "calculate_portion", path: "/product", scan: RAO_LABEL(true) },
+  { screen: "calculate_portion", path: "/product", scan: RAO_LABEL(true), prepare: NO_PRODUCT_ACTIONS },
   { screen: "choose_better", path: "/choose", scan: SLURRP, extra: { category: "breakfast-cereals" }, setup: stubPhase3, measureOnly: true },
   { screen: "product_comparison", path: "/compare", scan: SLURRP, extra: { comparison: { snapshot: COMPARISON, from: "choose" } }, setup: stubPhase3, prepare: NO_SOURCE_EXPANDER, measureOnly: true },
   { screen: "saved_alternatives", path: "/saved", scan: null, setup: stubPhase3, measureOnly: true },
+  // Phase 4: avatar images are missing from the export, and the app adds honesty lines, so these are measured.
+  { screen: "family_lens", path: "/family", measureOnly: true },
+  { screen: "individual_member_profile", path: "/family/member?id=ananya", measureOnly: true },
+  { screen: "add_family_member", path: "/family/add", measureOnly: true },
+  { screen: "add_food", path: "/log", scan: SLURRP, measureOnly: true },
+  { screen: "daily_nutrition_tracking", path: "/tracking", measureOnly: true },
 ];
 
 for (const { screen, path, scan, extra, setup, prepare, measureOnly } of SCREENS) {

@@ -7,7 +7,7 @@ export function LanguageSwitch() {
   const lang = useLanguage();
   return (
     <div className="px-4 py-3">
-      <p className="font-bold">{t("moreHub.language")}</p>
+      <p className="font-headline text-title-md text-on-surface">{t("moreHub.language")}</p>
       <div role="radiogroup" aria-label={t("moreHub.language")} className="mt-2 flex gap-2">
         {(["en", "kn"] as const).map((l) => (
           <button
@@ -17,13 +17,13 @@ export function LanguageSwitch() {
             aria-checked={lang === l}
             lang={l}
             onClick={() => setLanguage(l)}
-            className={`pressable min-h-11 rounded-full border px-4 font-bold ${lang === l ? "border-primary bg-primary" : "border-line-strong bg-surface"}`}
+            className={`min-h-11 rounded-full border px-gutter-lg font-label text-label-md ${lang === l ? "border-primary bg-primary text-on-primary" : "border-outline-variant bg-surface-container-low text-on-surface"}`}
           >
             {t(`lang.${l}`, {}, "en")}
           </button>
         ))}
       </div>
-      <p className="mt-1 text-[13px] text-ink-3">{t("moreHub.languageNote")}</p>
+      <p className="mt-1 font-body text-body-sm text-on-surface-variant">{t("moreHub.languageNote")}</p>
     </div>
   );
 }

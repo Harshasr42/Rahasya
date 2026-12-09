@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">RAHASYA</string>
+    <string name="title_activity_main">RAHASYA</string>
+    <string name="package_name">app.rahasya.nutrition</string>
+    <string name="custom_url_scheme">app.rahasya.nutrition</string>
+</resources>

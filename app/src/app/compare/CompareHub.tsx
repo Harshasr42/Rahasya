@@ -1,13 +1,13 @@
 "use client";
-// Compare tab. (1) Alternatives for the product you're looking at. (2) Compare two products you choose (A/B): each
-// slot is filled from the current product, a barcode scan or a search; results come from compareTwo (same basis only,
-// one sentence per nutrient, missing → can't compare, no overall winner).
+// Compare. (1) Two products you choose (A/B): each slot is filled from the current product, a barcode, a search or a
+// recent check; results come from compareTwo (same basis only, one sentence per nutrient, missing → can't compare, no
+// overall winner). (2) Alternatives for the product you're looking at.
 import Link from "next/link";
-import { PhotoBanner } from "@/components/PhotoBanner";
 import { useRouter } from "next/navigation";
 import { useApp, type CurrentProduct } from "@/components/AppState";
-import { Alert, Button, EmptyState, Header, Page, Sym } from "@/components/ui";
-import { IconBarcode, IconChevron, IconClose, IconCompare, IconSearch } from "@/components/icons";
+import { useEffect } from "react";
+import { Alert, Header, Page, Sym, ScreenLoader } from "@/components/ui";
+import { keyOf, useRecents } from "@/lib/recents";
 import { t } from "@/lib/i18n";
 import { quickActions } from "@/lib/productView";
 import { labelOf } from "@/lib/productName";
@@ -19,7 +19,14 @@ const nameOf = (c: CurrentProduct) => labelOf(c.product);
 export function CompareHub() {
   const { data, update, ready } = useApp();
   const router = useRouter();
-  if (!ready) return null;
+  const recents = useRecents();
+  // Arriving here with a pick still open means the user came back without picking: stop picking, so a later unrelated
+  // scan doesn't land in a compare slot. Runs on arrival only (also when Next re-shows a kept page), never when a pick
+  // starts here, since its dependencies don't change then.
+  useEffect(() => {
+    if (ready) update((d) => (d.pickingSlot ? { pickingSlot: null } : {}));
+  }, [ready, update]);
+  if (!ready) return <ScreenLoader />;
   const scan = data.scan;
   const sample = data.mode?.kind === "fixture";
   const can = scan ? quickActions(scan, sample).compare : false;
@@ -52,81 +59,73 @@ export function CompareHub() {
     update({ pickingSlot: slot });
     router.push(how === "barcode" ? (sample ? "/barcode?fixture=barcode" : "/barcode") : sample ? "/search?fixture=catalogue" : "/search");
   };
+  // A product checked before reopens on the product screen, which hands it to this slot and comes back here.
+  const pickRecent = (slot: "a" | "b", key: string) => {
+    update({ pickingSlot: slot });
+    router.push(`/product?open=${encodeURIComponent(key)}`);
+  };
   const setSlot = (slot: "a" | "b", v: CurrentProduct | null) => update((d) => ({ compare: { ...d.compare, [slot]: v } }));
+  const option = "w-full min-h-12 inline-flex items-center gap-gutter-sm px-gutter-md rounded-lg bg-surface-container-lowest border border-outline-variant text-left font-label text-label-md text-on-surface hover:border-primary active:scale-[0.99] transition-colors duration-state-change";
 
   return (
     <>
-      <Header sample={sample} />
+      <Header title={t("compareHub.title")} sub={t("p5.cmp.sub")} back={{ href: "/", label: t("tabs.home") }} />
       <Page>
-        <PhotoBanner src="/photos/compare-jars.jpg" />
-        <h1 className="text-[2rem] font-semibold leading-tight">{t("compareHub.title")}</h1>
-        <p className="mt-1 text-ink-2">{t("compareHub.lead")}</p>
-
-        {/* 1. Alternatives for the current product */}
-        <div className="mt-5">
-          {scan && can ? (
-            <Link href="/choose" className="pressable flex min-h-20 items-center gap-4 rounded-2xl bg-primary px-5 py-4 shadow-[var(--shadow-lift)] hover:bg-primary-ink">
-              <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-on-primary/10">
-                <IconCompare size={26} />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block break-words text-lg font-extrabold">{t("compareHub.alternativesFor", { name: nameOf(scan) })}</span>
-                <span className="block text-[15px] text-on-primary">{t("compareHub.alternativesNote")}</span>
-              </span>
-              <IconChevron size={20} className="shrink-0" />
-            </Link>
-          ) : (
-            <EmptyState
-              icon={<IconCompare size={28} />}
-              title={t(scan ? "compareHub.notComparable" : "compareHub.emptyTitle")}
-              body={t(scan ? "compareHub.notComparableBody" : "compareHub.emptyBody")}
-              action={
-                <Link href="/barcode" className="pressable inline-flex min-h-12 items-center justify-center rounded-xl bg-primary px-5 font-bold hover:bg-primary-ink">
-                  {t("home.scanBarcode")}
-                </Link>
-              }
-            />
-          )}
-        </div>
-
-        {/* 2. Compare two products */}
-        <section aria-labelledby="ab-h" className="mt-8">
-          <h2 id="ab-h" className="text-lg font-semibold">
-            {t("ab.title")}
-          </h2>
-          <p className="text-[14px] text-ink-3">{t("ab.lead")}</p>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        {/* 1. Two products side by side: the main job of this screen */}
+        <section aria-labelledby="ab-h" className={SK.section}>
+          <h2 id="ab-h" className={SK.h2}>{t("ab.title")}</h2>
+          <p className="font-body text-body-sm text-on-surface-variant">{t(a && b ? "p5.cmp.both" : a || b ? "p5.cmp.one" : "p5.cmp.none")}</p>
+          <div className="grid gap-gutter-sm sm:grid-cols-2">
             {(["a", "b"] as const).map((slot) => {
               const v = data.compare[slot];
+              const other = slot === "a" ? b : a;
+              const recentsFor = recents.filter((r) => !r.sample || sample).filter((r) => !other || !other.scanId.endsWith(r.ref)).slice(0, 3);
               return (
-                <div key={slot} className="rounded-2xl border border-line bg-surface p-4 shadow-[var(--shadow-soft)]">
-                  <p className="text-[13px] font-bold text-ink-3">{t(`ab.slot_${slot}`)}</p>
+                <div key={slot} className={`rounded-xl p-gutter-md flex flex-col gap-gutter-sm ${v ? "bg-primary-container border border-sage-green" : "bg-surface-container-low border-2 border-dashed border-outline-variant"}`}>
+                  <p className="flex items-center gap-gutter-xs font-label text-label-md text-on-surface-variant">
+                    <span className="w-6 h-6 rounded-full bg-primary text-on-primary flex items-center justify-center font-label text-label-sm">{slot.toUpperCase()}</span>
+                    <span>{t(`ab.slot_${slot}`)}</span>
+                  </p>
                   {v ? (
                     <>
-                      <p className="mt-1 break-words text-lg font-extrabold">{nameOf(v)}</p>
-                      <p className="text-[14px] text-ink-3">{[v.product.variant, t(`ab.src.${v.product.dataSource ?? "photo"}`)].filter(Boolean).join(" · ")}</p>
-                      <div className="mt-2 flex flex-wrap gap-1">
-                        <Button variant="ghost" className="-ml-2 min-h-11" onClick={() => pick(slot, "barcode")}>
+                      <p className="font-headline text-title-md text-on-surface break-words">{nameOf(v)}</p>
+                      <p className="font-body text-body-sm text-on-surface-variant">{[v.product.variant, t(`ab.src.${v.product.dataSource ?? "photo"}`)].filter(Boolean).join(" · ")}</p>
+                      <div className="flex flex-wrap gap-gutter-xs">
+                        <button type="button" className={SK.pillOutline} onClick={() => pick(slot, "barcode")}>
                           {t("ab.replace")}
-                        </Button>
-                        <Button variant="ghost" className="min-h-11 text-ink-2" onClick={() => setSlot(slot, null)} aria-label={t("ab.remove", { name: nameOf(v) })}>
-                          <IconClose size={16} /> {t("ab.removeShort")}
-                        </Button>
+                        </button>
+                        <button type="button" className={`${SK.pillOutline} inline-flex items-center gap-gutter-xs`} onClick={() => setSlot(slot, null)} aria-label={t("ab.remove", { name: nameOf(v) })}>
+                          <Sym name="close" className="text-[16px]" /> {t("ab.removeShort")}
+                        </button>
                       </div>
                     </>
                   ) : (
-                    <div className="mt-2 grid gap-2">
-                      {scan && (slot === "a" ? b?.scanId : a?.scanId) !== scan.scanId && (
-                        <Button variant="secondary" className="justify-start text-left" onClick={() => setSlot(slot, scan)}>
+                    <div className="flex flex-col gap-gutter-xs">
+                      {scan && other?.scanId !== scan.scanId && (
+                        <button type="button" className={option} onClick={() => setSlot(slot, scan)}>
+                          <Sym name="inventory_2" className="text-[20px] text-primary shrink-0" />
                           <span className="min-w-0 truncate">{t("ab.useCurrent", { name: nameOf(scan) })}</span>
-                        </Button>
+                        </button>
                       )}
-                      <Button variant="secondary" className="justify-start" onClick={() => pick(slot, "barcode")}>
-                        <IconBarcode size={18} /> {t("ab.scan")}
-                      </Button>
-                      <Button variant="secondary" className="justify-start" onClick={() => pick(slot, "search")}>
-                        <IconSearch size={18} /> {t("ab.search")}
-                      </Button>
+                      <button type="button" className={option} onClick={() => pick(slot, "barcode")}>
+                        <Sym name="barcode_scanner" className="text-[20px] text-primary shrink-0" />
+                        <span>{t("ab.scan")}</span>
+                      </button>
+                      <button type="button" className={option} onClick={() => pick(slot, "search")}>
+                        <Sym name="search" className="text-[20px] text-primary shrink-0" />
+                        <span>{t("ab.search")}</span>
+                      </button>
+                      {recentsFor.length > 0 && (
+                        <>
+                          <p className="pt-gutter-xs font-label text-label-sm text-on-surface-variant">{t("p5.cmp.recent")}</p>
+                          {recentsFor.map((r) => (
+                            <button key={keyOf(r)} type="button" className={option} onClick={() => pickRecent(slot, keyOf(r))}>
+                              <Sym name="history" className="text-[20px] text-on-surface-variant shrink-0" />
+                              <span className="min-w-0 truncate">{r.label}</span>
+                            </button>
+                          ))}
+                        </>
+                      )}
                     </div>
                   )}
                 </div>
@@ -134,6 +133,32 @@ export function CompareHub() {
             })}
           </div>
           {a && b && <AbResult a={a} b={b} sample={sample} />}
+        </section>
+
+        {/* 2. Better choices for the product you're looking at */}
+        <section aria-labelledby="alt-h" className={SK.section}>
+          <h2 id="alt-h" className={SK.h2}>{t("p5.cmp.altTitle")}</h2>
+          {scan && can ? (
+            <Link href="/choose" className="flex items-center gap-gutter-md rounded-xl bg-primary text-on-primary p-gutter-md shadow-sm hover:opacity-90 active:scale-[0.99] transition-colors duration-state-change">
+              <span className="w-12 h-12 rounded-full bg-on-primary/10 flex items-center justify-center shrink-0">
+                <Sym name="compare_arrows" className="text-[24px]" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-headline text-title-md break-words">{t("compareHub.alternativesFor", { name: nameOf(scan) })}</span>
+                <span className="block font-body text-body-sm">{t("compareHub.alternativesNote")}</span>
+              </span>
+              <Sym name="chevron_right" className="text-[20px] shrink-0" />
+            </Link>
+          ) : (
+            <article className={`${SK.card} flex flex-col items-start gap-gutter-sm`}>
+              <h3 className="font-headline text-title-md text-on-surface">{t(scan ? "compareHub.notComparable" : "compareHub.emptyTitle")}</h3>
+              <p className="font-body text-body-sm text-on-surface-variant">{t(scan ? "compareHub.notComparableBody" : "compareHub.emptyBody")}</p>
+              <Link href="/barcode" className={`${SK.pillPrimary} inline-flex items-center gap-gutter-xs`}>
+                <Sym name="barcode_scanner" className="text-[18px]" />
+                {t("home.scanBarcode")}
+              </Link>
+            </article>
+          )}
         </section>
       </Page>
     </>

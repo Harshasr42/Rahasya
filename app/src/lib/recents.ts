@@ -20,6 +20,8 @@ export interface RecentEntry {
   checkedAt: string | null;
   saved: boolean;
   sample: boolean;
+  /** The family member this check was for (a random on-device id), when one was chosen. Never a log. */
+  for?: string;
 }
 
 export const RECENTS_MAX = 12;

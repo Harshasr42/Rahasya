@@ -1,0 +1,20 @@
+# Deploys run from the repo root (project root directory: app). Upload only app/, without what app/.vercelignore excludes.
+/*
+!app
+app/node_modules
+app/**/node_modules
+app/.next
+app/.mobile-build
+app/mobile-web
+app/android
+app/.playwright-cli
+app/.impeccable
+app/tests
+app/test-results
+app/playwright-report
+app/coverage
+app/.env*
+app/**/*.apk
+app/**/*.aab
+app/**/*.jks
+app/keystore.properties

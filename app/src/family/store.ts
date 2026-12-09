@@ -116,7 +116,7 @@ async function commit(next: Omit<FamilyState, "ready" | "persistent">) {
 
 const now = () => new Date().toISOString();
 
-export type MemberDraft = Pick<Member, "name" | "ageBand" | "sex" | "colour" | "diet" | "allergens" | "healthNotes" | "references" | "consentAt" | "isSelf">;
+export type MemberDraft = Pick<Member, "name" | "ageBand" | "sex" | "colour" | "diet" | "allergens" | "healthNotes" | "references" | "consentAt" | "isSelf" | "age" | "relationship" | "photo" | "otherAvoid">;
 
 export async function addMember(d: MemberDraft): Promise<Member> {
   await loadFamily();
@@ -140,7 +140,7 @@ export async function updateMember(id: string, patch: Partial<MemberDraft>) {
 export async function deleteMember(id: string) {
   await loadFamily();
   const t = now();
-  const blank = { name: "", allergens: [], healthNotes: [], references: [] as PersonalReference[] };
+  const blank = { name: "", allergens: [], healthNotes: [], references: [] as PersonalReference[], age: null, relationship: null, photo: null, otherAvoid: [] };
   await commit({
     ...state,
     members: state.members.map((m) => (m.id === id ? { ...m, ...blank, deletedAt: t, updatedAt: t } : m)),
@@ -155,8 +155,7 @@ export async function setReference(memberId: string, ref: PersonalReference | { 
   await updateMember(memberId, { references: "remove" in ref ? rest : [...rest, ref] });
 }
 
-/** The ONLY way something is logged: the user pressed "Add to today". Scanning and the cart never log. */
-export async function addToToday(input: {
+export interface LogInput {
   memberId: string;
   productLabel: string;
   productRef: string;
@@ -165,8 +164,27 @@ export async function addToToday(input: {
   records: NutrientRecord[];
   sample: boolean;
   day?: string;
-}): Promise<LogEntry> {
+  eatenAt?: string;
+}
+
+const minute = (iso: string | undefined) => (iso ?? "").slice(0, 16);
+
+/** The same person, food, portion and minute is one meal, not two (double taps, back-and-resubmit). */
+export function findDuplicate(input: LogInput): LogEntry | null {
+  const at = input.eatenAt ?? now();
+  const day = input.day ?? localDay(new Date(at));
+  return (
+    state.entries.find(
+      (e) => !e.deletedAt && e.memberId === input.memberId && e.productRef === input.productRef && e.day === day && minute(e.eatenAt) === minute(at) && JSON.stringify(e.portion) === JSON.stringify(input.portion),
+    ) ?? null
+  );
+}
+
+/** The ONLY way something is logged: the user pressed "Add to today". Scanning and the cart never log. */
+export async function addToToday(input: LogInput): Promise<LogEntry> {
   await loadFamily();
+  const duplicate = findDuplicate(input);
+  if (duplicate) return duplicate;
   const t = now();
   const e: LogEntry = {
     id: newId(),
@@ -174,7 +192,8 @@ export async function addToToday(input: {
     deviceId: state.deviceId,
     deletedAt: null,
     memberId: input.memberId,
-    day: input.day ?? localDay(),
+    day: input.day ?? localDay(new Date(input.eatenAt ?? t)),
+    eatenAt: input.eatenAt ?? t,
     productLabel: input.productLabel,
     productRef: input.productRef,
     sourceLabel: input.sourceLabel,

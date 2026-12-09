@@ -170,10 +170,16 @@
 @utility duration-surface-exit {
   transition-duration: 180ms;
 }
+/* Sticky headers stop below the status bar instead of under it. */
+@utility top-inset {
+  top: var(--inset-t);
+}
 
 :root {
   color-scheme: light;
   --inset-b: env(safe-area-inset-bottom);
+  /* Status bar height on edge-to-edge Android (0 in browsers and on older WebViews, which Capacitor pads natively). */
+  --inset-t: env(safe-area-inset-top);
   /* Height of the Stitch bottom navigation, so toasts and sheets clear it. */
   --nav-h: calc(80px + var(--inset-b));
 }
@@ -222,6 +228,18 @@ body {
   text-rendering: optimizeLegibility;
   -webkit-tap-highlight-color: transparent;
   scroll-behavior: smooth;
+}
+/* Content starts below the status bar; a solid strip keeps scrolled content from showing behind it. */
+body {
+  padding-top: var(--inset-t);
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: var(--inset-t);
+  background: var(--color-surface, #f8f7f0);
+  z-index: 60;
 }
 @keyframes rahasyaEnter {
   from {
@@ -364,4 +382,39 @@ nav a[data-scan-tab] > span:first-child {
 ::view-transition-old(*),
 ::view-transition-new(*) {
   animation: none !important;
+}
+
+/* Loader: a leaf in a soft disc that gently breathes, with a scan line sweeping over it. */
+.rahasya-loader {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 9999px;
+  overflow: hidden;
+  background: var(--color-primary-container, #ddf0e1);
+  color: var(--color-primary, #397b54);
+  animation: rahasyaBreathe 1.6s ease-in-out infinite;
+}
+.rahasya-loader::after {
+  content: "";
+  position: absolute;
+  inset-inline: 8px;
+  height: 3px;
+  border-radius: 3px;
+  background: currentColor;
+  opacity: 0.55;
+  animation: rahasyaSweep 1.2s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+}
+@keyframes rahasyaBreathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+@keyframes rahasyaSweep {
+  from { top: 10px; }
+  to { top: calc(100% - 13px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rahasya-loader, .rahasya-loader::after { animation: none; }
 }

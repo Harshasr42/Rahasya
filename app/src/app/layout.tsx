@@ -3,6 +3,7 @@ import { Fira_Code, Noto_Sans_Kannada, Outfit, Plus_Jakarta_Sans } from "next/fo
 import { AppStateProvider } from "@/components/AppState";
 import { AppColumn, BottomNav } from "@/components/ui";
 import { LanguageRoot } from "@/components/LanguageRoot";
+import { NativeShell } from "@/components/NativeShell";
 import { ServiceWorker } from "@/components/ServiceWorker";
 import "./globals.css";
 
@@ -28,6 +29,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <AppColumn>{children}</AppColumn>
             <BottomNav />
             <ServiceWorker />
+            <NativeShell />
           </LanguageRoot>
         </AppStateProvider>
       </body>

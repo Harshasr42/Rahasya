@@ -2,6 +2,8 @@
 import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 const ai = vi.fn();
+const session = vi.hoisted(() => ({ caller: { householdId: "h" } as object | null, spend: "ok" as string }));
+vi.mock("@/lib/server", async (orig) => ({ ...(await orig<typeof import("@/lib/server")>()), optionalCaller: async () => session.caller, spendAiQuota: async () => session.spend }));
 vi.mock("@/lib/concernAi", () => ({ concernDraftAi: (...a: unknown[]) => ai(...a) }));
 vi.spyOn(console, "error").mockImplementation(() => undefined); // limiter falls back to memory (no DB in tests)
 const { POST } = await import("@/app/api/ai/concern-draft/route");
@@ -13,6 +15,18 @@ const call = async (b: unknown) => {
 };
 
 describe("concern draft route", () => {
+  it("without a sign-in, or with no quota left, the AI is never called and the standard draft is returned", async () => {
+    ai.mockClear();
+    session.caller = null;
+    expect((await call(body)).json).toMatchObject({ source: "template", reason: "sign_in" });
+    session.caller = { householdId: "h" };
+    session.spend = "exhausted";
+    expect((await call(body)).json).toMatchObject({ source: "template", reason: "quota" });
+    session.spend = "unavailable";
+    expect((await call(body)).json).toMatchObject({ source: "template", reason: "quota" });
+    expect(ai).not.toHaveBeenCalled();
+    session.spend = "ok";
+  });
   it("a clean AI draft is returned as AI", async () => {
     ai.mockResolvedValueOnce({ ok: true, draft: "Dear Officer, Glucon-D batch AB12 says 0 g sugar. Please check.", model: "m" });
     expect((await call(body)).json.source).toBe("ai");

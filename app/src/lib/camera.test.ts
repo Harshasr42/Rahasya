@@ -100,3 +100,18 @@ describe("resize-on-decode and serialisation", () => {
     expect(f.peak()).toBe(1);
   });
 });
+
+describe("phones with large photo metadata", () => {
+  it("finds the size marker past the first 256 KB instead of calling the photo damaged", async () => {
+    // SOI, then five 64 KB APP1 metadata segments (320 KB), then the size marker.
+    const seg = new Uint8Array(65535 + 2);
+    seg.set([0xff, 0xe1, 0xff, 0xff]);
+    const parts = [new Uint8Array([0xff, 0xd8]), seg, seg, seg, seg, seg, jpegHeader(4032, 3024).slice(2)];
+    const bytes = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+    let at = 0;
+    for (const p of parts) (bytes.set(p, at), (at += p.length));
+    const f = fakes();
+    const r = await prepareImage(file(bytes), f.deps);
+    expect(r.ok).toBe(true);
+  });
+});

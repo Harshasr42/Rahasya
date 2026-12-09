@@ -1,5 +1,6 @@
 "use client";
 // Browser Supabase client (anon key only) + authenticated fetch. The household lives on this device.
+import { apiUrl } from "./apiUrl";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 let client: SupabaseClient | null = null;
@@ -27,6 +28,13 @@ export async function signInAnonymously(captchaToken: string): Promise<{ ok: tru
   return error ? { ok: false, message: error.message } : { ok: true };
 }
 
+/** Authorization header for raw fetches to routes that accept but do not require sign-in. Empty when signed out. */
+export async function bearer(): Promise<Record<string, string>> {
+  if (!liveConfigured()) return {};
+  const { data } = await supabase().auth.getSession();
+  return data.session ? { Authorization: `Bearer ${data.session.access_token}` } : {};
+}
+
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -47,7 +55,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (init.body && !(init.body instanceof FormData)) headers.set("Content-Type", "application/json");
   let res: Response;
   try {
-    res = await fetch(path, { ...init, headers, cache: "no-store" });
+    res = await fetch(apiUrl(path), { ...init, headers, cache: "no-store" });
   } catch {
     throw new ApiError(0, "network", "Network error.");
   }

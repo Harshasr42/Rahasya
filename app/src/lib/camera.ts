@@ -23,8 +23,32 @@ export interface ImageDeps {
   canvas(w: number, h: number): { width: number; height: number; draw(bmp: unknown, w: number, h: number): void; gray(): Uint8ClampedArray; toJpeg(q: number): Promise<Blob | null> };
 }
 
+/** Fallback decoder: an <img> element. Some Android WebViews fail createImageBitmap on full-size camera photos (memory or
+ *  format) while the image element opens them; it also applies the photo's EXIF rotation. */
+async function decodeWithImg(file: Blob): Promise<{ width: number; height: number; close(): void }> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.decoding = "async";
+    img.src = url;
+    await img.decode();
+    if (!img.naturalWidth || !img.naturalHeight) throw new Error("img_empty");
+    return Object.assign(img, { close: () => img.removeAttribute("src") });
+  } finally {
+    URL.revokeObjectURL(url); // the decoded pixels stay with the element
+  }
+}
+
 const browserDeps: ImageDeps = {
-  createBitmap: (file, opts) => createImageBitmap(file, { imageOrientation: "from-image", ...(opts?.resizeWidth ? { resizeWidth: opts.resizeWidth, resizeQuality: "high" as const } : {}) }),
+  async createBitmap(file, opts) {
+    try {
+      return await createImageBitmap(file, { imageOrientation: "from-image", ...(opts?.resizeWidth ? { resizeWidth: opts.resizeWidth, resizeQuality: "high" as const } : {}) });
+    } catch (e) {
+      if (opts?.resizeWidth) throw e; // the caller then tries a full decode
+      console.warn("[camera] createImageBitmap failed, trying <img>", e);
+      return decodeWithImg(file);
+    }
+  },
   canvas(w, h) {
     const c = document.createElement("canvas");
     c.width = w;
@@ -44,7 +68,7 @@ const browserDeps: ImageDeps = {
       set height(v: number) {
         c.height = v;
       },
-      draw: (bmp, dw, dh) => ctx.drawImage(bmp as ImageBitmap, 0, 0, dw, dh),
+      draw: (bmp, dw, dh) => ctx.drawImage(bmp as CanvasImageSource, 0, 0, dw, dh),
       gray: () => toGray(ctx.getImageData(0, 0, c.width, c.height).data),
       toJpeg: (q) => new Promise((res) => c.toBlob((b) => res(b), "image/jpeg", q)),
     };
@@ -53,6 +77,9 @@ const browserDeps: ImageDeps = {
 
 /** Decodes go one at a time: a second selection waits, so at most one bitmap is ever alive. */
 let queue: Promise<unknown> = Promise.resolve();
+/** How far to look for the size marker when the usual header read did not find it. */
+const LONG_HEADER_BYTES = 4 * 1024 * 1024;
+
 export function prepareImage(file: File, deps: ImageDeps = browserDeps): Promise<PrepareResult> {
   const run = queue.then(() => prepare(file, deps));
   queue = run.catch(() => undefined);
@@ -66,6 +93,9 @@ async function prepare(file: File, deps: ImageDeps): Promise<PrepareResult> {
   let header;
   try {
     header = inspectImageHeader(new Uint8Array(await file.slice(0, HEADER_BYTES).arrayBuffer()));
+    // Some phones write large photo metadata before the size marker: look further before calling the file damaged.
+    if (!header.ok && header.reason === "corrupt" && file.size > HEADER_BYTES)
+      header = inspectImageHeader(new Uint8Array(await file.slice(0, Math.min(file.size, LONG_HEADER_BYTES)).arrayBuffer()));
   } catch {
     return { ok: false, reason: "corrupt" };
   }

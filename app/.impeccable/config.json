@@ -20,6 +20,30 @@
         ],
         "createdAt": "2026-12-05T10:58:02.059Z",
         "reason": "builder decided: bottom-sheet outline (sides + top), open only where flush with the screen bottom"
+      },
+      {
+        "rule": "overused-font",
+        "value": "plus jakarta sans",
+        "createdAt": "2026-12-09T01:45:23.688Z",
+        "reason": "Font of the approved Stitch export (src/app/layout.tsx); owner instruction: follow the approved Stitch UI"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "mobile-web/**"
+        ],
+        "createdAt": "2026-12-09T03:18:35.188Z",
+        "reason": "Generated build output; the off-white is the approved Stitch design, which the owner asked to follow"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "android/app/src/main/assets/public/**"
+        ],
+        "createdAt": "2026-12-09T03:18:35.331Z",
+        "reason": "Generated build output; the off-white is the approved Stitch design, which the owner asked to follow"
       }
     ]
   }

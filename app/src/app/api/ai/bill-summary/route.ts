@@ -1,8 +1,8 @@
 // POST /api/ai/bill-summary {facts} → validated insights or the labelled deterministic template.
-// Facts only (no customer data, no prices). Public (the store counter is a simulated demo without sign-in), so it is
-// per-IP rate-limited, body-size capped and Zod-validated. AI output is never trusted: see validateInsights.
+// Facts only (no customer data, no prices). Open to everyone for the standard template; the AI is used only for a
+// signed-in caller with daily household quota left. Per-IP rate-limited, body-size capped and Zod-validated. AI output is never trusted: see validateInsights.
 import { z } from "zod";
-import { fail, json, publicRoute, readJson } from "@/lib/server";
+import { fail, json, optionalCaller, publicRoute, readJson, spendAiQuota } from "@/lib/server";
 import { billInsightsAi } from "@/lib/billAi";
 import { FACT_NUTRIENTS, type BillFact } from "@/retail/billFacts";
 import { templateSummary, validateInsights } from "@/retail/billInsights";
@@ -24,6 +24,8 @@ export const POST = publicRoute("bill_ai_ip", 10, async (req) => {
   const body = BodyZ.safeParse(await readJson(req, 64 * 1024));
   if (!body.success) return fail(400, "bad_request", "Bad request.");
   const facts = body.data.facts as BillFact[];
+  const caller = await optionalCaller(req);
+  if (!caller || (await spendAiQuota(caller)) !== "ok") return json({ summary: templateSummary(facts, "ai_unavailable"), ai: { reason: caller ? "quota" : "sign_in" } });
   const ai = await billInsightsAi(facts);
   if (!ai.ok) return json({ summary: templateSummary(facts, "ai_unavailable"), ai: { reason: ai.reason } });
   return json({ summary: validateInsights(ai.output, facts), ai: { model: ai.model } });

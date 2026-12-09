@@ -2,6 +2,7 @@
 import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
+import { APP_ORIGIN } from "./cors";
 
 export type ApiError = { status: number; code: string; message: string };
 
@@ -54,6 +55,7 @@ function originAllowed(req: Request): boolean {
   if (req.method === "GET" || req.method === "HEAD") return true;
   const origin = req.headers.get("origin");
   if (!origin) return true; // non-browser clients still need the bearer token
+  if (origin === APP_ORIGIN) return true; // the Android app (src/proxy.ts answers its preflight)
   try {
     return new URL(origin).host === new URL(req.url).host || new URL(origin).host === req.headers.get("host");
   } catch {
@@ -78,6 +80,18 @@ export async function requireCaller(req: Request): Promise<Caller | ApiError> {
   const created = await db.from("households").insert({ owner_id: userId }).select("id").single();
   if (created.error || !created.data) return { status: 500, code: "db_error", message: "Could not create your household." };
   return { db, userId, householdId: created.data.id as string };
+}
+
+/** The caller when the request carries a valid sign-in, else null. For routes that degrade instead of refusing. */
+export async function optionalCaller(req: Request): Promise<Caller | null> {
+  const c = await requireCaller(req);
+  return isError(c) ? null : c;
+}
+
+/** Spend one unit of the household's daily AI quota (the same atomic counter label reading uses). */
+export async function spendAiQuota(c: Caller): Promise<"ok" | "exhausted" | "unavailable"> {
+  const q = await c.db.rpc("use_ai_quota", { h: c.householdId });
+  return q.error ? "unavailable" : q.data === true ? "ok" : "exhausted";
 }
 
 export const isError = (x: unknown): x is ApiError => typeof x === "object" && x !== null && "status" in x && "code" in x;

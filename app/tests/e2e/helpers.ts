@@ -61,3 +61,21 @@ export async function photographLabelInSampleMode(page: Page) {
   await fc.setFiles(photo);
   await page.getByRole("button", { name: "Extract Nutrition Information" }).click();
 }
+
+/** Add a family member through the Add Family Member screen, ending on Family Lens. Adults other than "self" consent. */
+export async function addMember(page: Page, name: string, opts: { self?: boolean; age?: string; sodiumMg?: string } = {}) {
+  await page.goto("/family/add");
+  await page.getByLabel(/Full name/).fill(name);
+  if (opts.self) await page.getByLabel("Relationship").selectOption({ label: "This is me" });
+  if (opts.age) await page.getByLabel("Age (optional)").fill(opts.age);
+  if (opts.sodiumMg) {
+    await page.getByRole("button", { name: "Configure" }).click();
+    await page.getByLabel(/^Sodium \(mg\)/).fill(opts.sodiumMg);
+  }
+  const consent = page.getByRole("checkbox", { name: /agreed to have their name/ });
+  if (await consent.count()) await consent.check();
+  await page.getByRole("button", { name: "Create Profile" }).click();
+  await expect(page.getByText(`Profile created for ${name}`)).toBeVisible();
+  await page.getByRole("link", { name: "Back to Family" }).first().click();
+  await expect(page.getByRole("link", { name: new RegExp(name) })).toBeVisible();
+}

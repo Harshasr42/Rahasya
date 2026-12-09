@@ -11,6 +11,10 @@ const eslintConfig = defineConfig([
     ".next/**",
     "out/**",
     "build/**",
+    // Android bundle and its generated copies
+    ".mobile-build/**",
+    "mobile-web/**",
+    "android/**",
     "next-env.d.ts",
   ]),
 ]);

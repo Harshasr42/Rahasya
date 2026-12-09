@@ -1,6 +1,7 @@
 "use client";
 // "Compare sources": collapsed until the user opens it, so no source is asked by merely looking at a product. Shows
 // which sources were checked, each field's value per source, candidates to confirm, and ways to recover.
+import { apiUrl } from "@/lib/apiUrl";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { useApp, type CurrentProduct } from "./AppState";
@@ -36,7 +37,7 @@ export function SourceCompare({ scan }: { scan: CurrentProduct }) {
     setPicked(confirmed);
     setState({ k: "loading" });
     try {
-      const res = await fetch("/api/products/verify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(trustRequest(scan, data.identity, confirmed)) });
+      const res = await fetch(apiUrl("/api/products/verify"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(trustRequest(scan, data.identity, confirmed)) });
       const body = (await res.json().catch(() => null)) as (TrustReport & { error?: { code: string } }) | null;
       if (mine !== run.current) return;
       setState(res.ok && body ? { k: "done", report: body, key } : { k: "error", code: body?.error?.code === "rate_limited" ? "rate_limited" : "failed" });

@@ -6,6 +6,7 @@ import { useState, type ReactNode } from "react";
 import Decimal from "decimal.js";
 import { Sym } from "@/components/ui";
 import { Banner, InfoNote, MemberPicker, ProductTile, SK } from "@/components/stitchKit";
+import { ProductActions } from "@/components/ProductActions";
 import { LensRowView } from "@/components/LensRowView";
 import { useApp, type CurrentProduct } from "@/components/AppState";
 import { addToToday, deleteEntry, liveMembers, useFamily } from "@/family/store";
@@ -270,6 +271,7 @@ export function CalculatePortion({
           <Sym name="bookmark" className="text-[20px]" />
           <span>{s("saveCalcBtn")}</span>
         </button>
+        {scan.nutrients.length > 0 && <ProductActions scan={scan} portion={portion} />}
         {backLink && (
           <Link href={backLink.href} className={SK.textLink}>
             {backLink.label}

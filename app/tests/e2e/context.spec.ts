@@ -1,17 +1,7 @@
 // @journey — product, family-member and portion context survives moving between the Phase 2 screens.
 import { expect, test, type Page } from "@playwright/test";
-import { addToLog, makePhoto, openSampleBoost, productName, watchErrors } from "./helpers";
+import { addToLog, makePhoto, openSampleBoost, productName, watchErrors, addMember } from "./helpers";
 
-async function addMember(page: Page, name: string, self = false) {
-  await page.goto("/family");
-  await page.getByRole("button", { name: /Add a family member|^Add$/ }).first().click();
-  const sheet = page.getByRole("dialog");
-  await sheet.getByLabel("Name or nickname").fill(name);
-  if (self) await sheet.getByLabel("This is me").check();
-  else await sheet.getByRole("checkbox", { name: /agreed to have their name/ }).check();
-  await sheet.getByRole("button", { name: "Save" }).click();
-  await expect(sheet).toHaveCount(0);
-}
 
 const nav = (page: Page, name: string) => page.getByRole("navigation", { name: "Primary navigation" }).getByRole("link", { name }).click();
 
@@ -36,7 +26,7 @@ test.describe("@journey Context", () => {
   });
 
   test("CX-02 a fifth family member can be chosen and logged for", async ({ page }) => {
-    await addMember(page, "Asha", true);
+    await addMember(page, "Asha", { self: true });
     for (const name of ["Bina", "Chetan", "Devi", "Esha"]) await addMember(page, name);
     await openSampleBoost(page);
     await addToLog(page, "Esha");

@@ -1,5 +1,5 @@
 // User-facing wording helpers; all strings come from messages/*.json.
-import { t } from "./i18n";
+import { t, type Lang } from "./i18n";
 import type { NutrientRecord, Portion, Source } from "@/types/nutrition";
 
 export function basisLabel(r: Pick<NutrientRecord, "basis" | "servingQty" | "servingUnit">): string {
@@ -17,7 +17,7 @@ export function basisLabel(r: Pick<NutrientRecord, "basis" | "servingQty" | "ser
   }
 }
 
-const SOURCE_KEY: Record<Source, string> = {
+export const SOURCE_KEY: Record<Source, string> = {
   package_photo: "scan.fromPhoto",
   user_correction: "scan.fromCorrection",
   user_entry: "scan.fromEntry",
@@ -32,15 +32,15 @@ export function printedLine(r: NutrientRecord): string {
   return `${r.declaredValue} ${r.declaredUnit ?? ""} ${basisLabel(r)}`.replace(/\s+/g, " ").trim();
 }
 
-export function portionLabel(p: Portion, servingUnit?: string | null): string {
+export function portionLabel(p: Portion, servingUnit?: string | null, lang?: Lang): string {
   switch (p.kind) {
     case "servings":
-      return `${p.count} ${t(p.count === "1" ? "family.serving" : "family.servings")}`;
+      return `${p.count} ${t(p.count === "1" ? "family.serving" : "family.servings", {}, lang)}`;
     case "quantity":
       return `${p.value} ${p.unit}`;
     case "pieces":
-      return `${p.count} ${t("family.pieces")}`;
+      return `${p.count} ${t("family.pieces", {}, lang)}`;
     case "pack":
-      return p.fraction === "1" ? t("family.wholePack") : `${p.fraction} × ${t("family.wholePack")}${servingUnit ? "" : ""}`;
+      return p.fraction === "1" ? t("family.wholePack", {}, lang) : `${p.fraction} × ${t("family.wholePack", {}, lang)}${servingUnit ? "" : ""}`;
   }
 }

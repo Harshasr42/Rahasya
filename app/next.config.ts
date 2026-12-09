@@ -1,11 +1,13 @@
 import type { NextConfig } from "next";
 
+// scripts/build-mobile.mjs builds the Android bundle as a static export. Cache Components and partial prefetching
+// are not supported there, and a static export has no server to send headers.
+const mobile = process.env.MOBILE_BUILD === "1";
+
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  ...(mobile ? { output: "export", trailingSlash: true, images: { unoptimized: true } } : { cacheComponents: true, partialPrefetching: true }),
   // The service worker must always be re-checked, and may only control this origin.
-  async headers() {
+  headers: mobile ? undefined : async () => {
     return [
       {
         source: "/sw.js",

@@ -2,6 +2,9 @@
 // "Add from a bill photo" for the store counter: photo → AI transcription (server) → the operator checks and edits
 // every line → lines join the bill. Arithmetic flags come from the server's deterministic check; nothing is added
 // without the operator pressing Add. The photo is sent once for reading and never stored.
+import { decimalInput, nameInput } from "@/lib/inputRules";
+import { apiUrl } from "@/lib/apiUrl";
+import { bearer } from "@/lib/browser";
 import { useRef, useState } from "react";
 import { Button } from "./ui";
 import { IconCamera, IconClose } from "./icons";
@@ -26,11 +29,11 @@ export function BillPhotoImport({ onAdd }: { onAdd: (items: ConfirmedItem[]) => 
     try {
       const fd = new FormData();
       fd.append("image", file);
-      const res = await fetch("/api/ai/bill-extract", { method: "POST", body: fd });
+      const res = await fetch(apiUrl("/api/ai/bill-extract"), { method: "POST", body: fd, headers: await bearer() });
       const body = (await res.json().catch(() => null)) as (BillExtraction & { error?: { code: string } }) | null;
       if (!res.ok || !body || !Array.isArray(body.items)) {
         const code = body?.error?.code;
-        return setS({ k: "error", message: code === "not_configured" ? "retail.billNotConfigured" : code === "rate_limited" ? "lookup.rateLimited" : code === "too_large" || code === "bad_type" || code === "bad_dimensions" || code === "unreadable_header" ? "retail.billBadImage" : "retail.billError" });
+        return setS({ k: "error", message: code === "not_configured" ? "retail.billNotConfigured" : code === "rate_limited" ? "lookup.rateLimited" : code === "unauthenticated" ? "retail.billSignIn" : code === "quota_exhausted" ? "retail.billQuota" : code === "too_large" || code === "bad_type" || code === "bad_dimensions" || code === "unreadable_header" ? "retail.billBadImage" : "retail.billError" });
       }
       if (!body.items.length) return setS({ k: "error", message: "retail.billNone" });
       setS({ k: "review", ex: body, rows: body.items.map((i) => ({ name: i.name, qty: String(i.qty), price: toRupees(i.unitPricePaise), flag: i.check === "mismatch" })) });
@@ -102,7 +105,7 @@ export function BillPhotoImport({ onAdd }: { onAdd: (items: ConfirmedItem[]) => 
             <div className="flex items-center gap-2">
               <label className="min-w-0 flex-1 text-[12px] font-bold text-ink-3">
                 {t("retail.billName")}
-                <input value={r.name} maxLength={60} onChange={(e) => set(i, { name: e.target.value })} className="mt-0.5 block w-full rounded-lg border border-line-strong bg-bg px-2 py-1.5 text-[15px] font-bold text-ink" />
+                <input value={r.name} maxLength={60} onChange={(e) => set(i, { name: nameInput(e.target.value, 60) })} className="mt-0.5 block w-full rounded-lg border border-line-strong bg-bg px-2 py-1.5 text-[15px] font-bold text-ink" />
               </label>
               <button type="button" aria-label={t("retail.billRemoveLine", { name: r.name })} onClick={() => setS({ ...s, rows: rows.filter((_, j) => j !== i) })} className="pressable mt-4 grid size-9 shrink-0 place-items-center rounded-lg text-ink-3">
                 <IconClose size={14} />
@@ -111,11 +114,11 @@ export function BillPhotoImport({ onAdd }: { onAdd: (items: ConfirmedItem[]) => 
             <div className="mt-2 flex gap-2">
               <label className="w-20 text-[12px] font-bold text-ink-3">
                 {t("retail.billQty")}
-                <input inputMode="numeric" value={r.qty} onChange={(e) => set(i, { qty: e.target.value.replace(/[^\d]/g, ""), flag: false })} className="mt-0.5 block w-full rounded-lg border border-line-strong bg-bg px-2 py-1.5 text-ink" />
+                <input inputMode="numeric" value={r.qty} onChange={(e) => set(i, { qty: e.target.value.replace(/[^\d]/g, "").slice(0, 2), flag: false })} className="mt-0.5 block w-full rounded-lg border border-line-strong bg-bg px-2 py-1.5 text-ink" />
               </label>
               <label className="w-28 text-[12px] font-bold text-ink-3">
                 {t("retail.billPrice")}
-                <input inputMode="decimal" value={r.price} onChange={(e) => set(i, { price: e.target.value, flag: false })} className="mt-0.5 block w-full rounded-lg border border-line-strong bg-bg px-2 py-1.5 text-ink" />
+                <input inputMode="decimal" value={r.price} onChange={(e) => set(i, { price: decimalInput(e.target.value, 6, 2), flag: false })} className="mt-0.5 block w-full rounded-lg border border-line-strong bg-bg px-2 py-1.5 text-ink" />
               </label>
             </div>
             {r.flag && <p className="mt-1 text-[13px] font-bold text-danger">{t("retail.billMismatch")}</p>}

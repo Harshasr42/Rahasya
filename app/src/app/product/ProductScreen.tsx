@@ -6,8 +6,8 @@ import { FIXTURES_ENABLED } from "@/fixtures/gate";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { useApp, type SampleName } from "@/components/AppState";
-import { Alert, Button, Expander, Header, Page } from "@/components/ui";
+import { destinationAfterFind, useApp, type SampleName } from "@/components/AppState";
+import { Alert, Button, Expander, Header, Page, ScreenLoader } from "@/components/ui";
 import { Banner, SK } from "@/components/stitchKit";
 import { IconBarcode, IconCamera, IconExternal, IconPencil, IconSearch } from "@/components/icons";
 import { CalculatePortion } from "./CalculatePortion";
@@ -63,6 +63,11 @@ export function ProductScreen() {
       if (!savedAt && entry?.saved) void putSnapshot(makeSnapshot(open, c, checkSanity(c.nutrients, c.ingredients), !!mode));
       reset(mode ? { kind: "fixture", name: mode } : { kind: "live" });
       update({ scan: c, portions: kept ? { [QUICK]: kept } : {} });
+      // Opened from Compare's "Recently checked": the product goes into the slot being filled.
+      if (destinationAfterFind(c, update) === "/compare") {
+        router.replace("/compare");
+        return;
+      }
       setLoad({ k: "idle" });
       window.history.replaceState(null, "", "/product"); // no server round-trip: works offline
     };
@@ -115,7 +120,7 @@ export function ProductScreen() {
   const sanity = useMemo(() => (scan ? checkSanity(scan.nutrients, scan.ingredients) : null), [scan]);
   useEffect(() => {
     if (!scan || !ref || open) return;
-    recordRecent({ ...ref, label: [label, scan.product.variant].filter(Boolean).join(" · "), checkedAt: scan.product.retrievedAt ?? scan.nutrients[0]?.capturedAt ?? null, sample });
+    recordRecent({ ...ref, label: [label, scan.product.variant].filter(Boolean).join(" · "), checkedAt: scan.product.retrievedAt ?? scan.nutrients[0]?.capturedAt ?? null, sample, ...(data.checkingFor ? { for: data.checkingFor } : {}) });
   }, [scan, ref?.kind, ref?.ref, label, sample, open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const chips = useMemo(() => (scan ? portionChips(scan.nutrients) : []), [scan]);
@@ -123,7 +128,7 @@ export function ProductScreen() {
   const portion = useMemo<Portion>(() => data.portions[QUICK] ?? defaultChip(chips)?.portion ?? { kind: "servings", count: "1" }, [data.portions, chips]);
   const rows = useMemo(() => (scan ? quickRows(scan.nutrients, portion) : []), [scan, portion]);
 
-  if (!ready) return null;
+  if (!ready) return <ScreenLoader />;
   if (load.k === "loading")
     return (
       <Shell sample={sample}>

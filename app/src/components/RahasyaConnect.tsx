@@ -1,6 +1,8 @@
 "use client";
 // Rahasya Connect panel — doc 04 §8, doc 02 §5 (T-38). One step per sheet, Cancel on every step.
 // Preference vs concern gate first; summary built client-side and never stored; strongest state "Portal opened".
+import { apiUrl } from "@/lib/apiUrl";
+import { bearer } from "@/lib/browser";
 import { useEffect, useRef, useState } from "react";
 import { templateDraft } from "@/nutrition/concernDraft";
 import type { ProductInfo } from "@/contracts";
@@ -66,7 +68,7 @@ export function RahasyaConnect({
     const input = { facts, userText: user.description ?? "", categoryLabel: t(`rahasya.cat.${category}`) };
     setDrafting(true);
     try {
-      const r = await fetch("/api/ai/concern-draft", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...input, notAvailable: t("rahasya.notAvailable") }) });
+      const r = await fetch(apiUrl("/api/ai/concern-draft"), { method: "POST", headers: { "Content-Type": "application/json", ...(await bearer()) }, body: JSON.stringify({ ...input, notAvailable: t("rahasya.notAvailable") }) });
       const b = (await r.json()) as { draft?: string; source?: "ai" | "template" };
       if (!r.ok || typeof b.draft !== "string") throw new Error("draft");
       setDraft({ text: b.draft, source: b.source === "ai" ? "ai" : "template" });

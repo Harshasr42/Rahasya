@@ -2,11 +2,12 @@
 // Choose Better (Stitch choose_better/code.html). Alternatives come only from the deterministic engine over real
 // records: Open Food Facts products through /api/products/compare, photographed labels through /api/alternatives.
 // A trade-off or thin record is shown as such, never as a recommendation; nothing is invented when there is none.
+import { apiUrl } from "@/lib/apiUrl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useApp, type CurrentProduct } from "@/components/AppState";
-import { EvidenceStamp, Header, Page, Sym } from "@/components/ui";
+import { EvidenceStamp, Header, Page, Sym, ScreenLoader } from "@/components/ui";
 import { Badge, Banner, nutrientName, ProductTile, SK } from "@/components/stitchKit";
 import { SourceBadge } from "@/components/ComparisonView";
 import { DataBasis } from "@/components/DataBasis";
@@ -48,7 +49,7 @@ const count = (list: { reason: RejectReason }[]) => list.reduce<Found["rejected"
 
 export function ChooseScreen() {
   const { data, ready } = useApp();
-  if (!ready) return null;
+  if (!ready) return <ScreenLoader />;
   return (
     <>
       <Header title={s("headerTitle")} sub={s("headerSub")} back={{ href: "/product", label: s("backDetailsBtn") }} />
@@ -110,7 +111,7 @@ function Choose({ scan, sample }: { scan: CurrentProduct; sample: boolean }) {
             body = (await sampleCompare(scan.product, scan.nutrients, goal)) as CompareBody;
           } else {
             if (navigator.onLine === false) return done({ k: "error", message: LOOKUP_ERROR.offline.message });
-            const res = await fetch("/api/products/compare", {
+            const res = await fetch(apiUrl("/api/products/compare"), {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ barcode: scan.product.barcode, goal, original: { name, brand, variant } }),

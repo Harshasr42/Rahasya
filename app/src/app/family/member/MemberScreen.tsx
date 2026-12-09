@@ -1,283 +1,304 @@
 "use client";
-// One family member: today's bars (icon + words + %), a 7-day strip, plain observations, today's entries (change the
-// portion or delete with undo), edit and delete the member. Only "Add to today" ever logs anything.
+// Individual Member Profile — ported from the approved Stitch screen (individual_member_profile/code.html).
+// Progress is against this member's own reference, from logged food only. Product checks are not intake.
+import { decimalInput } from "@/lib/inputRules";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useMemo, useState } from "react";
-import { Button, ConfirmDialog, EmptyState, Header, Page, Toast } from "@/components/ui";
-import { MemberAvatar, MemberSheet, StatusBar, showAmount } from "@/components/FamilyParts";
-import { IconBarcode, IconClose, IconMinus, IconPencil, IconPlus } from "@/components/icons";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import Decimal from "decimal.js";
+import { Header, Page, Sym } from "@/components/ui";
+import { Banner, SK } from "@/components/stitchKit";
+import { FamilyPill, MemberAvatar } from "@/components/FamilyParts";
+import { FoodEntries } from "@/components/FoodEntries";
+import { useApp } from "@/components/AppState";
 import { t } from "@/lib/i18n";
-import { portionLabel } from "@/lib/labels";
-import { deleteEntry, deleteMember, liveMembers, undoDeleteEntry, updateEntryPortion, updateMember, useFamily } from "@/family/store";
-import { lastDays, localDay, TRACKED, type LogEntry, type TrackedNutrient } from "@/family/model";
-import { dayTotals } from "@/family/totals";
-import { observations, weekStrip } from "@/family/observations";
-import { familyStatus, type FamilyStatus } from "@/nutrition/familyStatus";
+import { keyOf, useRecents } from "@/lib/recents";
+import { liveMembers, setReference, useFamily } from "@/family/store";
+import { localDay, type Member, type TrackedNutrient } from "@/family/model";
+import { dayTotals, entriesOn, type DayTotal } from "@/family/totals";
+import { amountText, focusOf, totalParts } from "@/family/focus";
+import { familyStatus } from "@/nutrition/familyStatus";
 import { resolveReference } from "@/nutrition/references";
-import { stepPortion } from "@/nutrition/portion";
-import type { Portion } from "@/types/nutrition";
 
-const CELL: Record<FamilyStatus, string> = {
-  ok: "bg-ok",
-  caution: "bg-caution",
-  over: "bg-over",
-  progress: "bg-info",
-  reached: "bg-info",
-  neutral: "bg-ink-3",
-  incomplete: "bg-line-strong [background-image:repeating-linear-gradient(45deg,transparent_0_3px,rgb(255_255_255/0.7)_3px_5px)]",
-  no_reference: "bg-muted",
-  none_logged: "bg-muted",
+const s = (k: string) => t(`stitch.individualMemberProfile.${k}`);
+
+const BREAKDOWN: TrackedNutrient[] = ["total_sugars", "added_sugars", "sodium", "protein", "saturated_fat", "fibre"];
+
+const shownText = (id: TrackedNutrient, total: DayTotal) => {
+  const p = totalParts(total);
+  if (total.entries === 0) return amountText(id, "0"); // nothing logged: the sum of nothing, not a missing value
+  return p.value === null ? "—" : p.partial ? t("fam.atLeast", { amount: amountText(id, p.value) }) : amountText(id, p.value);
 };
-const CELL_MARK: Partial<Record<FamilyStatus, string>> = { over: "!", caution: "~", incomplete: "?" };
 
-function stepEntry(p: Portion, dir: 1 | -1): Portion {
-  if (p.kind === "servings" || p.kind === "pieces") {
-    const n = Math.max(0.5, Number(p.count) + dir * 0.5);
-    return { ...p, count: String(n) };
+function Overview({ m, total, id }: { m: Member; total: DayTotal; id: TrackedNutrient }) {
+  const ref = resolveReference(m, id);
+  const st = familyStatus(total, ref);
+  const remaining = ref && total.value !== null ? Decimal.max(0, new Decimal(ref.value).minus(total.value)).toString() : null;
+  return (
+    <section aria-labelledby="overview-title">
+      <article className="bg-primary-container border border-sage-green rounded-xl p-gutter-lg flex flex-col gap-gutter-md">
+        <header className="flex items-center justify-between gap-gutter-sm">
+          <div>
+            <h2 id="overview-title" className="font-headline text-title-lg text-on-primary-container">{s("overviewTitle")}</h2>
+            <p className="font-body text-body-sm text-on-primary-container">
+              {ref ? `${t(`fam.refLabel.${ref.label}`)}: ${amountText(id, ref.value)} ${t(`nutrient.${id}`)}` : t("p4.noTargetFor", { nutrient: t(`nutrient.${id}`) })}
+            </p>
+          </div>
+          {ref && total.entries > 0 && <FamilyPill status={st.status} n={total.missing} className="!bg-surface-container-lowest !text-on-surface shrink-0" />}
+        </header>
+        {total.entries > 0 ? (
+          <div className="flex flex-col gap-gutter-sm">
+            <div className="grid grid-cols-2 gap-gutter-sm">
+              {[
+                [s("loggedLabel"), shownText(id, total)],
+                [s("remainingLabel"), remaining === null ? "—" : amountText(id, remaining)],
+              ].map(([label, value]) => (
+                <div key={label} className="bg-surface-container-lowest rounded-md p-gutter-md flex flex-col gap-gutter-xs">
+                  <span className="font-body text-body-sm text-on-surface-variant">{label}</span>
+                  <span className="font-headline text-title-lg text-on-surface tabular-nums">{value}</span>
+                </div>
+              ))}
+            </div>
+            <div className="w-full h-2.5 rounded-full bg-surface-container-lowest overflow-hidden" aria-hidden="true">
+              <div className={`h-full rounded-full ${st.status === "over" ? "bg-error" : "bg-primary"}`} style={{ width: `${st.fill * 100}%` }} />
+            </div>
+          </div>
+        ) : (
+          <div className="bg-surface-container-lowest rounded-md p-gutter-md text-center flex flex-col gap-gutter-xs">
+            <p className="font-label text-label-lg text-on-surface">{s("noLogsOverviewTitle")}</p>
+            <p className="font-body text-body-sm text-on-surface-variant">{s("noLogsOverviewBody")}</p>
+          </div>
+        )}
+        <p className="font-body text-body-sm text-on-primary-container">{s("overviewAccuracyNote")}</p>
+      </article>
+    </section>
+  );
+}
+
+function Row({ m, id, total }: { m: Member; id: TrackedNutrient; total: DayTotal }) {
+  const ref = resolveReference(m, id);
+  const st = familyStatus(total, ref);
+  const value = `${shownText(id, total)}${ref ? ` / ${amountText(id, ref.value)}` : ""}${st.percent && total.entries > 0 ? ` (${Math.round(Number(st.percent))}%)` : ""}`;
+  const note = total.missing > 0 ? t("fam.status.incomplete", { n: total.missing }) : ref ? t(`fam.status.${st.status}`, { n: 0 }) : t("fam.status.no_reference");
+  return (
+    <div className="flex flex-col gap-gutter-xs pb-gutter-sm border-b border-outline-variant last:border-0 last:pb-0">
+      <div className="flex items-center justify-between gap-gutter-sm">
+        <span className="font-label text-label-lg text-on-surface">{t(`nutrient.${id}`)}</span>
+        <span className="font-label text-label-md text-on-surface tabular-nums text-right">{value}</span>
+      </div>
+      {ref && (
+        <div className="w-full h-2 rounded-full bg-surface-container-low overflow-hidden" aria-hidden="true">
+          <div className={`h-full rounded-full ${st.status === "over" ? "bg-error" : st.status === "caution" ? "bg-muted-amber" : "bg-primary"}`} style={{ width: `${st.fill * 100}%` }} />
+        </div>
+      )}
+      <p className="font-body text-body-sm text-on-surface-variant">{note}</p>
+    </div>
+  );
+}
+
+function Preferences({ m, id }: { m: Member; id: TrackedNutrient }) {
+  const own = m.references.find((r) => r.nutrientId === id);
+  const mg = id === "sodium";
+  const [open, setOpen] = useState(false);
+  const [value, setValue] = useState(own ? new Decimal(own.value).mul(mg ? 1000 : 1).toString() : "");
+  const [error, setError] = useState<string | null>(null);
+  const avoid = [...m.allergens.map((a) => t(`fam.allergen.${a}`)), ...(m.otherAvoid ?? [])].join(", ");
+
+  async function save() {
+    try {
+      if (value.trim() === "") await setReference(m.id, { nutrientId: id, remove: true });
+      else {
+        if (!/^\d{1,5}(\.\d{1,3})?$/.test(value) || Number(value) <= 0) return setError(t("fam.form.badNumber", { nutrient: t(`nutrient.${id}`) }));
+        await setReference(m.id, {
+          nutrientId: id,
+          type: id === "protein" || id === "fibre" ? "recommended_intake" : id === "energy" ? "estimated_requirement" : "personal_limit",
+          value: mg ? new Decimal(value).div(1000).toString() : value,
+          origin: own?.origin ?? "self",
+          setAt: new Date().toISOString(),
+        });
+      }
+      setError(null);
+      setOpen(false);
+    } catch {
+      setError(t("fam.form.saveFailed"));
+    }
   }
-  if (p.kind === "quantity") return stepPortion(p, dir);
-  return p;
+
+  return (
+    <section aria-labelledby="prefs-heading" className="flex flex-col gap-gutter-md">
+      <div className="flex items-center justify-between gap-gutter-sm">
+        <h2 id="prefs-heading" className="font-headline text-headline-md text-on-surface">{s("prefsHeading")}</h2>
+        <button type="button" aria-expanded={open} className="font-label text-label-md text-primary hover:underline" onClick={() => setOpen(!open)}>{s("editGoalsBtn")}</button>
+      </div>
+      <article className={`${SK.card} flex flex-col gap-gutter-md`}>
+        <dl className="grid grid-cols-2 gap-gutter-md">
+          {[
+            [s("prefFocusLabel"), m.healthNotes.length ? m.healthNotes.map((n) => t(`fam.note.${n}`)).join(", ") : t("p4.noneAdded")],
+            [s("prefDietLabel"), t(`fam.diet.${m.diet}`)],
+            [s("prefAllergyLabel"), avoid || t("p4.noneAdded")],
+            [s("prefLangLabel"), "English / ಕನ್ನಡ"],
+          ].map(([label, v]) => (
+            <div key={label} className="flex flex-col gap-gutter-xs">
+              <dt className="font-body text-body-sm text-on-surface-variant">{label}</dt>
+              <dd className="font-label text-label-lg text-on-surface break-words">{v}</dd>
+            </div>
+          ))}
+        </dl>
+        {open && (
+          <div className="pt-gutter-md border-t border-outline-variant flex flex-col gap-gutter-sm">
+            <label className="font-label text-label-md text-on-surface" htmlFor="editTarget">
+              {s("editTargetLabel")} · {t(`nutrient.${id}`)} ({mg ? "mg" : id === "energy" ? "kcal" : "g"})
+            </label>
+            <div className="flex items-center gap-gutter-sm">
+              <input id="editTarget" inputMode="decimal" value={value} onChange={(e) => setValue(decimalInput(e.target.value, 6, 2))} className="w-28 rounded-md border border-outline-variant bg-surface px-gutter-sm py-gutter-xs font-body text-body-md text-on-surface tabular-nums" />
+              <button type="button" onClick={() => void save()} className="px-gutter-md py-gutter-xs rounded-full bg-primary text-on-primary font-label text-label-md">{s("saveTargetBtn")}</button>
+            </div>
+            {error && <p role="alert" className="font-body text-body-sm text-error">{error}</p>}
+          </div>
+        )}
+        <p className="font-body text-body-sm text-on-surface-variant pt-gutter-xs border-t border-outline-variant">{s("prefsDisclaimer")}</p>
+      </article>
+    </section>
+  );
 }
 
 export function MemberScreen() {
   const id = useSearchParams().get("id") ?? "";
-  const router = useRouter();
   const fam = useFamily();
-  const m = liveMembers(fam).find((x) => x.id === id) ?? null;
-  const [editing, setEditing] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
-  const [undo, setUndo] = useState<LogEntry | null>(null);
-  const today = localDay();
-  const days = useMemo(() => lastDays(7), []);
+  const members = liveMembers(fam);
+  const m = members.find((x) => x.id === id) ?? null;
+  const recents = useRecents();
+  const { ready, data, update } = useApp();
+  // The member being viewed is the member the next check or log is for.
+  useEffect(() => {
+    if (ready && m && data.checkingFor !== m.id) update({ checkingFor: m.id });
+  }, [ready, m?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!fam.ready) return null;
+  const header = <Header title={s("headerTitle")} back={{ href: "/family", label: t("tabs.family") }} />;
+  if (!fam.ready)
+    return (
+      <>
+        {header}
+        <Page>
+          <span className="skeleton block h-64 rounded-xl" aria-busy="true" />
+        </Page>
+      </>
+    );
   if (!m)
     return (
       <>
-        <Header sample={false} back={{ href: "/family", label: t("tabs.family") }} />
+        {header}
         <Page>
-          <EmptyState title={t("fam.memberGone")} action={<Link href="/family" className="font-bold text-primary">{t("fam.backToFamily")}</Link>} />
+          <Banner tone="warning" icon="info" title={t("fam.memberGone")} actions={<Link href="/family" className={SK.pillPrimary}>{t("fam.backToFamily")}</Link>} />
         </Page>
       </>
     );
 
-  const totals = dayTotals(fam.entries, m.id, today);
-  const withRef = TRACKED.filter((nid) => resolveReference(m, nid));
-  const withoutRef = TRACKED.filter((nid) => !resolveReference(m, nid));
-  const todays = fam.entries.filter((e) => !e.deletedAt && e.memberId === m.id && e.day === today);
-  const strip = weekStrip(m, fam.entries, days);
-  const obs = observations(m, fam.entries, days);
+  const day = localDay();
+  const totals = dayTotals(fam.entries, m.id, day);
+  const focus = focusOf(m);
+  const todays = entriesOn(fam.entries, m.id, day);
+  const rows = [...BREAKDOWN, ...(["energy", "trans_fat"] as const).filter((n) => resolveReference(m, n))];
+  const checks = recents.filter((r) => r.for === m.id).slice(0, 4);
+  const meta = [m.age != null ? t("p4.years", { n: m.age }) : m.ageBand !== "unknown" ? t(`fam.age.${m.ageBand}`) : null, m.diet !== "unspecified" ? t(`fam.diet.${m.diet}`) : null].filter(Boolean).join(" · ");
 
   return (
     <>
-      <Header sample={false} back={{ href: "/family", label: t("tabs.family") }} />
+      {header}
       <Page>
-        <div className="flex items-center gap-3">
-          <MemberAvatar m={m} size="lg" />
-          <div className="min-w-0 flex-1">
-            <h1 className="break-words text-[2rem] font-semibold leading-tight">{m.name}</h1>
-            <p className="text-[15px] text-ink-3">
-              {t(`fam.age.${m.ageBand}`)}
-              {m.diet !== "unspecified" && ` · ${t(`fam.diet.${m.diet}`)}`}
-              {m.allergens.length > 0 && ` · ${t("fam.avoids", { list: m.allergens.map((a) => t(`fam.allergen.${a}`)).join(", ") })}`}
-            </p>
-          </div>
-          <Button variant="secondary" onClick={() => setEditing(true)} aria-label={t("fam.form.editTitle")}>
-            <IconPencil size={18} />
-          </Button>
-        </div>
+        <nav className="flex items-center gap-gutter-sm overflow-x-auto pb-gutter-xs" aria-label={t("p4.switchMember")}>
+          {members.map((x) => (
+            <Link
+              key={x.id}
+              href={`/family/member?id=${encodeURIComponent(x.id)}`}
+              replace
+              aria-current={x.id === m.id ? "page" : undefined}
+              className={`px-gutter-md py-gutter-xs rounded-full font-label text-label-md shrink-0 ${x.id === m.id ? "bg-primary text-on-primary" : "bg-surface-container-lowest border border-outline-variant text-on-surface"}`}
+            >
+              {x.name}
+            </Link>
+          ))}
+        </nav>
 
-        {/* Today: one result per nutrient */}
-        <section aria-labelledby="today-h" className="mt-5 rounded-2xl border border-line bg-surface px-4 py-2 shadow-[var(--shadow-soft)]">
-          <h2 id="today-h" className="pt-2 text-lg font-semibold">
-            {t("fam.today")}
-          </h2>
-          <p className="text-[14px] text-ink-3">{t("fam.colourNote")}</p>
-          {withRef.length > 0 ? (
-            <ul className="divide-y divide-line">
-              {withRef.map((nid) => {
-                const ref = resolveReference(m, nid);
-                return <StatusBar key={nid} id={nid} status={familyStatus(totals[nid], ref)} total={totals[nid]} reference={ref} />;
-              })}
-            </ul>
-          ) : (
-            <p className="py-3 text-[15px] text-ink-2">{t("fam.noRefsYet")}</p>
-          )}
-          {withoutRef.length > 0 && (
-            <div className="border-t border-line py-3">
-              <p className="text-[14px] font-bold text-ink-2">{t("fam.otherAmounts")}</p>
-              <dl className="mt-1 grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-[15px]">
-                {withoutRef.map((nid) => (
-                  <div key={nid} className="contents">
-                    <dt>{t(`nutrient.${nid}`)}</dt>
-                    <dd className="num text-right font-bold">
-                      {totals[nid].entries === 0 ? "—" : totals[nid].value !== null ? showAmount(nid, totals[nid].value) : t("fam.atLeast", { amount: showAmount(nid, totals[nid].knownPart) })}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-              <Button variant="ghost" className="-ml-2 mt-1" onClick={() => setEditing(true)}>
-                {t("fam.setLimit")}
-              </Button>
+        <section aria-labelledby="profile-name">
+          <article className={`${SK.card} flex flex-col gap-gutter-md`}>
+            <div className="flex items-start justify-between gap-gutter-md">
+              <div className="flex items-center gap-gutter-md min-w-0">
+                <MemberAvatar m={m} size="xl" />
+                <div className="min-w-0 flex flex-col gap-gutter-xs">
+                  <h2 id="profile-name" className="font-display text-headline-md text-on-surface break-words">{m.name}</h2>
+                  {meta && <p className="font-body text-body-sm text-on-surface-variant">{meta}</p>}
+                  {m.healthNotes[0] && (
+                    <span className="inline-flex items-center gap-gutter-xs self-start px-gutter-sm py-gutter-xs rounded-full bg-primary-container text-on-primary-container font-label text-label-sm">
+                      {t("p4.focus", { focus: t(`fam.note.${m.healthNotes[0]}`) })}
+                    </span>
+                  )}
+                </div>
+              </div>
+              <Link href={`/family/add?id=${encodeURIComponent(m.id)}`} className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface font-label text-label-md hover:bg-surface-container-low shrink-0">
+                <Sym name="edit" className="text-[16px]" />
+                <span>{s("editBtn")}</span>
+              </Link>
             </div>
-          )}
+          </article>
         </section>
 
-        {/* Today's entries */}
-        <section aria-labelledby="entries-h" className="mt-5">
-          <div className="flex items-end justify-between gap-3">
-            <h2 id="entries-h" className="text-lg font-semibold">
-              {t("fam.entriesTitle")}
-            </h2>
-            <Link href="/barcode" className="pressable inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 font-bold text-primary hover:bg-primary-wash">
-              <IconBarcode size={18} /> {t("fam.addFood")}
+        <Overview m={m} total={totals[focus]} id={focus} />
+
+        <section aria-labelledby="breakdown-heading" className="flex flex-col gap-gutter-md">
+          <div className="flex items-center justify-between gap-gutter-sm">
+            <div>
+              <h2 id="breakdown-heading" className="font-headline text-headline-md text-on-surface">{s("breakdownHeading")}</h2>
+              <p className="font-body text-body-sm text-on-surface-variant">{s("breakdownSub")}</p>
+            </div>
+            <Link href={`/tracking?member=${encodeURIComponent(m.id)}`} className="font-label text-label-md text-primary hover:underline shrink-0">{s("viewHistory")}</Link>
+          </div>
+          <article className={`${SK.card} flex flex-col gap-gutter-md`}>
+            {rows.map((n) => (
+              <Row key={n} m={m} id={n} total={totals[n]} />
+            ))}
+            <p className="font-body text-body-sm text-on-surface-variant">{t("fam.colourNote")} {t("fam.notMedical")}</p>
+          </article>
+        </section>
+
+        <section aria-labelledby="foodlog-heading" className="flex flex-col gap-gutter-md">
+          <div className="flex items-center justify-between gap-gutter-sm">
+            <div>
+              <h2 id="foodlog-heading" className="font-headline text-headline-md text-on-surface">{s("foodLogHeading")}</h2>
+              <p className="font-body text-body-sm text-on-surface-variant">{s("foodLogSub")}</p>
+            </div>
+            <Link href={`/log?member=${encodeURIComponent(m.id)}`} className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-primary text-on-primary font-label text-label-md hover:opacity-90 shrink-0">
+              <Sym name="add" className="text-[16px]" />
+              <span>{s("addFoodBtn")}</span>
             </Link>
           </div>
-          {todays.length === 0 ? (
-            <p className="mt-2 rounded-2xl border border-dashed border-line-strong px-4 py-4 text-ink-2">{t("fam.noEntries")}</p>
-          ) : (
-            <ul className="mt-2 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
-              {todays.map((e) => (
-                <li key={e.id} className="px-4 py-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="break-words font-bold">{e.productLabel}</p>
-                      <p className="text-[13px] text-ink-3">
-                        {e.sourceLabel}
-                        {e.sample && e.sourceLabel !== t("app.sampleBadge") && ` · ${t("app.sampleBadge")}`}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      aria-label={t("fam.removeEntry", { name: e.productLabel })}
-                      className="pressable grid size-11 shrink-0 place-items-center rounded-full text-ink-3 hover:bg-muted hover:text-ink"
-                      onClick={async () => {
-                        await deleteEntry(e.id);
-                        setUndo(e);
-                        setToast(t("fam.entryRemoved"));
-                      }}
-                    >
-                      <IconClose size={16} />
-                    </button>
-                  </div>
-                  <div className="mt-2 flex items-center gap-2">
-                    <Button variant="secondary" className="min-h-11 px-3" aria-label={t("product.less")} onClick={() => updateEntryPortion(e.id, stepEntry(e.portion, -1))}>
-                      <IconMinus size={16} />
-                    </Button>
-                    <span className="min-w-0 flex-1 text-center font-bold">{portionLabel(e.portion)}</span>
-                    <Button variant="secondary" className="min-h-11 px-3" aria-label={t("product.more")} onClick={() => updateEntryPortion(e.id, stepEntry(e.portion, 1))}>
-                      <IconPlus size={16} />
-                    </Button>
-                  </div>
-                  <p className="mt-1 text-[14px] text-ink-2">
-                    {(["sodium", "total_sugars", "energy"] as TrackedNutrient[]).map((nid) => `${t(`nutrient.${nid}`)} ${showAmount(nid, e.amounts[nid].value)}`).join(" · ")}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          )}
-          {undo && (
-            <Button
-              variant="ghost"
-              className="mt-2"
-              onClick={async () => {
-                await undoDeleteEntry(undo.id);
-                setUndo(null);
-              }}
-            >
-              {t("fam.undo")}
-            </Button>
-          )}
+          {todays.length === 0 && <p className="font-body text-body-sm text-on-surface-variant">{t("p4.noFoodToday")}</p>}
+          <FoodEntries key={m.id} entries={todays} />
         </section>
 
-        {/* 7 days */}
-        <section aria-labelledby="week-h" className="mt-6 rounded-2xl border border-line bg-surface p-4 shadow-[var(--shadow-soft)]">
-          <h2 id="week-h" className="text-lg font-semibold">
-            {t("fam.weekTitle")}
-          </h2>
-          {strip.length === 0 ? (
-            <p className="mt-1 text-[15px] text-ink-2">{t("fam.weekNoRefs")}</p>
-          ) : (
-            <table className="mt-2 w-full border-separate border-spacing-y-1 text-[14px]">
-              <caption className="sr-only">{t("fam.weekTitle")}</caption>
-              <thead>
-                <tr>
-                  <th scope="col" className="text-left font-bold text-ink-3">
-                    <span className="sr-only">{t("fam.nutrient")}</span>
-                  </th>
-                  {days.map((d) => (
-                    <th key={d} scope="col" className="w-8 text-center font-bold text-ink-3">
-                      {new Date(`${d}T12:00:00`).toLocaleDateString("en-IN", { weekday: "narrow" })}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {strip.map((row) => (
-                  <tr key={row.nutrientId}>
-                    <th scope="row" className="pr-2 text-left font-bold">
-                      {t(`nutrient.${row.nutrientId}`)}
-                    </th>
-                    {row.cells.map((c) => (
-                      <td key={c.day} className="text-center">
-                        <span
-                          title={`${c.day}: ${t(`fam.status.${c.status}`, { pct: "", n: "" })}`}
-                          className={`mx-auto grid size-7 place-items-center rounded-md text-[13px] font-extrabold text-on-primary ${CELL[c.status]}`}
-                        >
-                          {CELL_MARK[c.status] ?? ""}
-                          <span className="sr-only">{`${c.day}: ${t(`fam.status.${c.status}`, { pct: "", n: "" })}`}</span>
-                        </span>
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-          <p className="mt-2 text-[13px] text-ink-3">{t("fam.weekKey")}</p>
-          <ul className="mt-3 list-disc space-y-1 pl-5 text-[15px] text-ink-2">
-            {obs.map((o, i) => (
-              <li key={i}>
-                {t(o.key, {
-                  ...o.vars,
-                  nutrient: typeof o.vars.nutrient === "string" ? t(`nutrient.${o.vars.nutrient}`) : "",
-                  list: typeof o.vars.list === "string" ? o.vars.list.split(",").map((x) => t(`nutrient.${x}`)).join(", ") : "",
-                })}
-              </li>
+        <section aria-labelledby="checks-heading" className="flex flex-col gap-gutter-md">
+          <div>
+            <h2 id="checks-heading" className="font-headline text-headline-md text-on-surface">{s("checksHeading")}</h2>
+            <p className="font-body text-body-sm text-on-surface-variant">{s("checksSub")}</p>
+          </div>
+          {checks.length === 0 && <p className="font-body text-body-sm text-on-surface-variant">{t("p4.noChecks")}</p>}
+          <div className="flex flex-col gap-gutter-sm">
+            {checks.map((r) => (
+              <Link key={keyOf(r)} href={`/product?open=${encodeURIComponent(keyOf(r))}`} className="bg-surface-container-lowest border border-outline-variant rounded-lg p-gutter-md flex items-center gap-gutter-md hover:border-sage-green">
+                <span className="w-14 h-14 rounded-md bg-surface-container-low flex items-center justify-center shrink-0">
+                  <Sym name="inventory_2" className="text-on-surface-variant text-[28px]" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block font-headline text-title-md text-on-surface break-words">{r.label}</span>
+                  <span className="block font-body text-body-sm text-on-surface-variant">{t("stitchx.notLogged")}</span>
+                </span>
+              </Link>
             ))}
-          </ul>
+          </div>
         </section>
 
-        <p className="mt-6 text-[14px] text-ink-3">{t("fam.notMedical")}</p>
+        <Preferences key={`${m.id}:${focus}`} m={m} id={focus} />
       </Page>
-
-      {editing && (
-        <MemberSheet
-          initial={m}
-          onClose={() => setEditing(false)}
-          onSave={async (d) => updateMember(m.id, d)}
-          onDelete={() => {
-            setEditing(false);
-            setConfirmDelete(true);
-          }}
-        />
-      )}
-      {confirmDelete && (
-        <ConfirmDialog
-          destructive
-          title={t("fam.deleteTitle", { name: m.name })}
-          body={t("fam.deleteBody")}
-          confirmLabel={t("fam.deleteConfirm")}
-          onCancel={() => setConfirmDelete(false)}
-          onConfirm={async () => {
-            await deleteMember(m.id);
-            router.push("/family");
-          }}
-        />
-      )}
-      <Toast message={toast} onDone={() => setToast(null)} />
     </>
   );
 }

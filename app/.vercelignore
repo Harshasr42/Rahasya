@@ -1,0 +1,17 @@
+node_modules
+**/node_modules
+.next
+.mobile-build
+mobile-web
+android
+.playwright-cli
+.impeccable
+tests
+test-results
+playwright-report
+coverage
+.env*
+*.apk
+*.aab
+*.jks
+keystore.properties

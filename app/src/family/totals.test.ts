@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { dayTotals } from "./totals";
-import type { LogEntry, TrackedNutrient } from "./model";
+import { averageOfComplete, dayTotals, trend } from "./totals";
+import { TRACKED, type LogEntry, type TrackedNutrient } from "./model";
 
 function entry(id: string, amounts: Partial<Record<TrackedNutrient, string | null>>, over: Partial<LogEntry> = {}): LogEntry {
   const all = { energy: null, protein: null, total_sugars: null, added_sugars: null, saturated_fat: null, trans_fat: null, sodium: null, ...amounts };
@@ -41,5 +41,20 @@ describe("dayTotals", () => {
   });
   it("no entries → zero entries, not a 0 total", () => {
     expect(dayTotals([], "m1", "2026-12-06").sodium).toMatchObject({ value: null, entries: 0, complete: false });
+  });
+});
+
+describe("history across days and members", () => {
+  const entry = (id: string, memberId: string, day: string, sodium: string | null) =>
+    ({ id, memberId, day, deletedAt: null, updatedAt: day, amounts: Object.fromEntries(TRACKED.map((n) => [n, { value: n === "sodium" ? sodium : "1", formula: null }])) }) as unknown as LogEntry;
+  const rows = [entry("a", "m1", "2026-12-01", "0.5"), entry("b", "m2", "2026-12-01", "0.25"), entry("c", "m1", "2026-12-02", null), entry("d", "m1", "2026-12-02", "0"), entry("e", "m1", "2026-12-03", "1")];
+
+  it("sums everyone when no member is chosen", () => {
+    expect(dayTotals(rows, null, "2026-12-01").sodium.value).toBe("0.75");
+  });
+  it("marks a day with a missing value partial and never counts empty days as zero", () => {
+    const points = trend(rows, "m1", ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04"], "sodium");
+    expect(points.map((p) => [p.value, p.partial])).toEqual([["0.5", false], ["0", true], ["1", false], [null, false]]);
+    expect(averageOfComplete(points)).toEqual({ value: "0.75", days: 2 });
   });
 });

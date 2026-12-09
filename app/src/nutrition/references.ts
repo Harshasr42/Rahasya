@@ -76,4 +76,5 @@ export const NOTE_SUGGESTS: Record<string, { nutrientId: TrackedNutrient; type: 
   watching_salt: [{ nutrientId: "sodium", type: "personal_limit" }],
   watching_fat: [{ nutrientId: "saturated_fat", type: "personal_limit" }],
   building_protein: [{ nutrientId: "protein", type: "recommended_intake" }],
+  building_fibre: [{ nutrientId: "fibre", type: "recommended_intake" }],
 };

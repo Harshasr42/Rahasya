@@ -2,7 +2,7 @@
 // (WCAG 2 A/AA) and an overflow check on each. Run: npx playwright test --grep @visual
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { expectNoOverflow, openSampleBoost, watchErrors } from "./helpers";
+import { expectNoOverflow, openSampleBoost, watchErrors, addMember } from "./helpers";
 import path from "node:path";
 
 const OUT = path.resolve(__dirname, "../../../testdata/visual-qa");
@@ -61,14 +61,9 @@ test.describe("@visual S6 baseline", () => {
 
   test("family dashboard, member day, who-is-this-for", async ({ page }, info) => {
     test.setTimeout(90_000); // four full audits (screenshots wait for photos) in one test
-    await page.goto("/family");
-    await page.getByRole("button", { name: "Add a family member" }).click();
-    const sheet = page.getByRole("dialog");
+    await page.goto("/family/add");
     await audit(page, "family-add-member", info.project.name);
-    await sheet.getByLabel("Name or nickname").fill("Asha");
-    await sheet.getByLabel("This is me").check();
-    await sheet.getByRole("button", { name: "Save" }).click();
-    await expect(page.getByRole("link", { name: /Asha/ })).toBeVisible();
+    await addMember(page, "Asha", { self: true });
     await page.reload(); // proves the member is committed to IndexedDB, not only in memory
     await expect(page.getByRole("link", { name: /Asha/ })).toBeVisible();
     await openSampleBoost(page);

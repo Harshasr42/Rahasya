@@ -1,6 +1,7 @@
 "use client";
 // Links this device made (so their owner can turn them off from Saved). The token is the owner's own secret and is
 // kept only on this device; the server stores its hash. No customer or family data.
+import { publicOrigin } from "./apiUrl";
 import { useSyncExternalStore } from "react";
 import { api } from "./browser";
 
@@ -45,7 +46,7 @@ export async function makeLink(card: unknown, label: string): Promise<LinkResult
   try {
     const r = await api<{ path: string; expiresAt: string }>("/api/share", { method: "POST", body: JSON.stringify({ card }) });
     write([{ path: r.path, expiresAt: r.expiresAt, label: label.slice(0, 60) }, ...read()]);
-    return { ok: true, url: new URL(r.path, location.origin).toString() };
+    return { ok: true, url: new URL(r.path, publicOrigin()).toString() };
   } catch (e) {
     const s = (e as { status?: number; code?: string }).status;
     const code = (e as { code?: string }).code;

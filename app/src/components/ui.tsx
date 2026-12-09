@@ -1,12 +1,10 @@
 "use client";
 // RAHASYA primitives — light, calm, legible. 44-px targets, words + icon for every status, aria-expanded, role=alert,
-// focus trapped in dialogs, reduced motion honoured (CSS + gsap.matchMedia). Every string comes from messages/en.json.
+// focus trapped in dialogs, reduced motion honoured (CSS + matchMedia). Every string comes from messages/en.json.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import gsap from "gsap";
-import { useGSAP } from "@gsap/react";
 import { t } from "@/lib/i18n";
 import { setLanguage, useLanguage } from "./LanguageRoot";
 import type { EvidenceStatus, ExtractionState } from "@/types/nutrition";
@@ -20,8 +18,6 @@ import {
   IconQuestion,
   IconRefresh,
 } from "./icons";
-
-gsap.registerPlugin(useGSAP);
 
 const reduceMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -105,7 +101,7 @@ export function Header({
 }) {
   return (
     <>
-      <header className="sticky top-0 z-30 bg-surface border-b border-outline-variant px-page-margin py-gutter-md flex items-center justify-between gap-gutter-sm">
+      <header className="sticky top-inset z-30 bg-surface border-b border-outline-variant px-page-margin py-gutter-md flex items-center justify-between gap-gutter-sm">
         <div className="flex items-center gap-gutter-sm min-w-0">
           {back && (
             <Link href={back.href} onClick={back.onClick} aria-label={back.label} className={`${ICON_BTN} shrink-0`}>
@@ -170,6 +166,7 @@ export function BottomNav() {
   // on Home and Family. Its label is primary on Scan screens, on-surface on Home/Family and inherited elsewhere.
   const ring = active === "/scan" || active === "/tracking" || active === "/saved";
   const scanLabel = active === "/scan" ? "text-primary" : active === "/tracking" || active === "/saved" ? "" : "text-on-surface";
+  if (pathname === "/log" || pathname === "/log/") return null; // the Add Food export draws no tab bar
   return (
     <nav
       aria-label={t("tabs.label")}
@@ -603,6 +600,29 @@ export function ConfirmDialog({
   );
 }
 
+// ---------------------------------------------------------------- loading
+
+/** Shown while a screen or a step is getting ready: a leaf with a scan line passing over it, and one short line. */
+export function Loader({ label, className = "" }: { label?: string; className?: string }) {
+  return (
+    <div role="status" aria-live="polite" className={`flex flex-col items-center justify-center gap-gutter-md py-16 ${className}`}>
+      <span className="rahasya-loader" aria-hidden="true">
+        <Sym name="eco" className="text-[32px]" />
+      </span>
+      <span className="font-body text-body-sm text-on-surface-variant">{label ?? t("app.loading")}</span>
+    </div>
+  );
+}
+
+/** A whole screen still loading its saved data: header space kept, loader centred. */
+export function ScreenLoader({ label }: { label?: string }) {
+  return (
+    <main className="flex-1 flex items-center justify-center px-page-margin">
+      <Loader label={label} />
+    </main>
+  );
+}
+
 // ---------------------------------------------------------------- numbers
 
 /**
@@ -612,36 +632,35 @@ export function ConfirmDialog({
 export function AnimatedNumber({ value, className = "", fromZero = false }: { value: string; className?: string; fromZero?: boolean }) {
   const ref = useRef<HTMLSpanElement>(null);
   const prev = useRef<number | null>(null);
-  useGSAP(
-    () => {
-      const el = ref.current;
-      if (!el) return;
-      const m = /^(\d+(?:\.(\d+))?)(\s.*)$/.exec(value);
-      const reduce = reduceMotion();
-      if (fromZero && prev.current === null && m && !reduce) prev.current = 0; // count up on first render
-      if (!m || prev.current === null || reduce) {
-        el.textContent = value;
-        prev.current = m ? Number(m[1]) : null;
-        return;
-      }
-      const target = Number(m[1]);
-      const decimals = m[2]?.length ?? 0;
-      const state = { v: prev.current };
-      prev.current = target;
-      gsap.to(state, {
-        v: target,
-        duration: 0.6,
-        ease: "power3.out",
-        onUpdate: () => {
-          el.textContent = `${state.v.toFixed(decimals)}${m[3]}`;
-        },
-        onComplete: () => {
-          el.textContent = value;
-        },
-      });
-    },
-    { dependencies: [value] },
-  );
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const m = /^(\d+(?:\.(\d+))?)(\s.*)$/.exec(value);
+    const reduce = reduceMotion();
+    if (fromZero && prev.current === null && m && !reduce) prev.current = 0; // count up on first render
+    if (!m || prev.current === null || reduce) {
+      el.textContent = value;
+      prev.current = m ? Number(m[1]) : null;
+      return;
+    }
+    const from = prev.current;
+    const target = Number(m[1]);
+    const decimals = m[2]?.length ?? 0;
+    prev.current = target;
+    const start = performance.now();
+    let frame = 0;
+    const tick = (now: number) => {
+      const k = Math.min(1, (now - start) / 600);
+      const eased = 1 - (1 - k) ** 3; // ease-out
+      el.textContent = k < 1 ? `${(from + (target - from) * eased).toFixed(decimals)}${m[3]}` : value;
+      if (k < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(frame);
+      el.textContent = value;
+    };
+  }, [value, fromZero]);
   return (
     <span ref={ref} className={`num ${className}`}>
       {value}

@@ -370,6 +370,17 @@ export function ScanScreen() {
   const reviewingPhoto = !!photo && (phase.k === "idle" || phase.k === "retake" || phase.k === "failed" || phase.k === "extracting");
   const ready_ = !!fixture || (signedIn && !!token);
 
+  // A new step (photo review → details, or manual entry) replaces the content above the button the user just pressed:
+  // bring its start into view instead of leaving them at the bottom of a page that changed under them.
+  const step = reviewingPhoto ? "photo" : phase.k === "rows" || phase.k === "manual" ? phase.k : "home";
+  const lastStep = useRef(step);
+  useEffect(() => {
+    if (lastStep.current === step) return;
+    lastStep.current = step;
+    const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: smooth ? "smooth" : "auto" }); // braces: scrollTo may return a Promise
+  }, [step]);
+
   /** Drop the photo being reviewed; any product already open stays. */
   function discardPhoto() {
     abort.current?.abort();

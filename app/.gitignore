@@ -49,3 +49,8 @@ next-env.d.ts
 # playwright
 /test-results/
 /playwright-report/
+
+# Android
+/.mobile-build/
+/mobile-web/
+.env.mobile

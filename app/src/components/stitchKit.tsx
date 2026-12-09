@@ -17,15 +17,15 @@ export const SK = {
   secondary:
     "w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-gutter-md rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface font-label text-label-lg hover:bg-surface-container-low transition-colors duration-state-change disabled:opacity-60 disabled:cursor-not-allowed",
   textLink: "w-full inline-flex items-center justify-center py-gutter-sm font-label text-label-md text-primary hover:underline",
-  pillPrimary: "px-gutter-md py-gutter-xs rounded-full bg-primary text-on-primary font-label text-label-sm disabled:opacity-60",
-  pillOutline: "px-gutter-md py-gutter-xs rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface font-label text-label-sm",
+  pillPrimary: "min-h-11 px-gutter-md py-gutter-xs rounded-full bg-primary text-on-primary font-label text-label-sm disabled:opacity-60",
+  pillOutline: "min-h-11 px-gutter-md py-gutter-xs rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface font-label text-label-sm",
   card: "bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-lg shadow-sm",
   h2: "font-headline text-headline-md text-on-surface",
   section: "flex flex-col gap-gutter-sm",
   head: "flex items-center justify-between gap-gutter-sm",
   actions: "pt-gutter-sm pb-gutter-xl mb-gutter-lg flex flex-col gap-gutter-sm scroll-mb-48",
   input:
-    "w-full rounded-md border border-outline-variant bg-surface px-gutter-md py-gutter-xs font-body text-body-md text-on-surface focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+    "w-full min-h-12 rounded-md border border-outline-variant bg-surface px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary",
 } as const;
 
 /** The grey "info" note every Stitch screen ends with. */

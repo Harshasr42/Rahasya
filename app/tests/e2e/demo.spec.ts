@@ -3,7 +3,7 @@
 //            route is refused so the labelled standard summary shows, as it does without a key)
 //   offline: every /api request blocked; the same journey on the built-in sample records
 import { test, expect, type Page, type BrowserContext } from "@playwright/test";
-import { expectNoOverflow, watchErrors, addToLog, productName } from "./helpers";
+import { expectNoOverflow, watchErrors, addToLog, productName, addMember } from "./helpers";
 import { LIVE } from "./stubs";
 import { sampleCompare } from "../../src/fixtures/sampleCompare";
 import type { ProductInfo } from "../../src/contracts";
@@ -40,21 +40,11 @@ async function find(page: Page, mode: Mode, code: string) {
   await page.getByLabel(/type the barcode/i).fill(code);
   await page.getByRole("button", { name: "Find" }).click();
 }
-async function addMember(page: Page, name: string, opts: { self?: boolean; age?: string }) {
-  await page.goto("/family");
-  await page.getByRole("button", { name: /Add a family member|^Add$/ }).first().click();
-  const sheet = page.getByRole("dialog");
-  await sheet.getByLabel("Name or nickname").fill(name);
-  if (opts.self) await sheet.getByLabel("This is me").check();
-  if (opts.age) await sheet.getByRole("radio", { name: opts.age, exact: true }).click();
-  await sheet.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-}
 
 async function journey(page: Page, context: BrowserContext, mode: Mode) {
   // 1) Boost → portion chips → teaspoons → allergens / diet / decoder
-  await addMember(page, "Asha", { self: true });
-  await addMember(page, "Chinnu", { age: "4–8 years" });
+  await addMember(page, "Asha", { self: true, age: "34" });
+  await addMember(page, "Chinnu", { age: "6" });
   await find(page, mode, "8909106018327");
   await expect(productName(page)).toHaveText(/Boost/);
   // Label intelligence (teaspoons, allergens, decoder) is not in the approved Stitch layouts (owner decision G2).
@@ -91,7 +81,7 @@ async function journey(page: Page, context: BrowserContext, mode: Mode) {
   await find(page, mode, "8909106018327");
   await addToLog(page, "Asha");
   await nav(page, "Family");
-  await expect(page.getByText(/Within their limits|Near a limit|Over a limit/).first()).toBeVisible();
+  await expect(page.getByText(/On track|Approaching|Over the limit/).first()).toBeVisible();
   await page.getByRole("link", { name: /Asha/ }).click();
   await expect(page.getByText(/Under half of the limit|Half to full limit|Over the limit/).first()).toBeVisible();
   await expectNoOverflow(page);

@@ -1,10 +1,11 @@
 "use client";
 // Registers public/sw.js in production builds only (it caches the app shell and static files; see that file).
 import { useEffect } from "react";
+import { isNativeApp } from "@/lib/saveFile";
 
 export function ServiceWorker() {
   useEffect(() => {
-    if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
+    if (process.env.NODE_ENV !== "production" || isNativeApp() || !("serviceWorker" in navigator)) return;
     navigator.serviceWorker
       .register("/sw.js", { scope: "/" })
       .then(() => navigator.serviceWorker.ready)

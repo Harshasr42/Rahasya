@@ -1,5 +1,6 @@
 "use client";
 // Manual entry after repeated failure (doc 02 §2, doc 03 §4 C, TC-IQ-09). Values saved with source user_entry.
+import { decimalInput, implausible, nameInput } from "@/lib/inputRules";
 import { useState } from "react";
 import type { ProductInfo } from "@/contracts";
 import { t } from "@/lib/i18n";
@@ -28,7 +29,7 @@ export function ManualEntry({ onSubmit, onCancel }: { onSubmit: (p: ManualPayloa
 
   async function submit() {
     const filled = rows.filter((r) => r.value.trim() !== "");
-    if (!filled.length || filled.some((r) => !dec.test(r.value.trim())) || (servingQty && !dec.test(servingQty)) || (netQty && !dec.test(netQty))) {
+    if (!filled.length || filled.some((r) => !dec.test(r.value.trim()) || implausible(r.value.trim(), r.unit, r.basis)) || (servingQty && !dec.test(servingQty)) || (netQty && !dec.test(netQty))) {
       setError(true);
       return;
     }
@@ -68,12 +69,12 @@ export function ManualEntry({ onSubmit, onCancel }: { onSubmit: (p: ManualPayloa
       {error && <Alert>{t("app.errorGeneric")}</Alert>}
       <label className="block text-sm">
         {t("scan.product")}
-        <input className={field} value={name} onChange={(e) => setName(e.target.value)} maxLength={200} />
+        <input className={field} value={name} onChange={(e) => setName(nameInput(e.target.value, 200))} maxLength={200} />
       </label>
       <div className="grid grid-cols-3 gap-2 text-sm">
         <label className="col-span-1">
           {t("basis.per_serving_short")}
-          <input className={field} inputMode="decimal" value={servingQty} onChange={(e) => setServingQty(e.target.value)} />
+          <input className={field} inputMode="decimal" value={servingQty} onChange={(e) => setServingQty(decimalInput(e.target.value))} />
         </label>
         <label className="col-span-1">
           unit
@@ -84,7 +85,7 @@ export function ManualEntry({ onSubmit, onCancel }: { onSubmit: (p: ManualPayloa
         </label>
         <label className="col-span-1">
           {t("family.wholePack")}
-          <input className={field} inputMode="decimal" value={netQty} onChange={(e) => setNetQty(e.target.value)} />
+          <input className={field} inputMode="decimal" value={netQty} onChange={(e) => setNetQty(decimalInput(e.target.value))} />
         </label>
       </div>
       {rows.map((r, i) => (
@@ -96,7 +97,7 @@ export function ManualEntry({ onSubmit, onCancel }: { onSubmit: (p: ManualPayloa
               </option>
             ))}
           </select>
-          <input className={field} inputMode="decimal" value={r.value} onChange={(e) => set(i, { value: e.target.value })} aria-label={t("stitchx.fieldValue")} />
+          <input className={field} inputMode="decimal" value={r.value} onChange={(e) => set(i, { value: decimalInput(e.target.value, 5, 3) })} aria-label={t("stitchx.fieldValue")} />
           <select className={field} value={r.unit} onChange={(e) => set(i, { unit: e.target.value as DeclaredUnit })} aria-label={t("stitchx.fieldUnit")}>
             {UNIT_WHITELIST[r.nutrientId].map((u) => (
               <option key={u}>{u}</option>

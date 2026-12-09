@@ -9,7 +9,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { destinationAfterFind, useApp } from "@/components/AppState";
-import { Button, ErrorState, Header, NavRow, Page, Skeleton } from "@/components/ui";
+import { Button, ErrorState, Header, NavRow, Page, Skeleton, ScreenLoader } from "@/components/ui";
 import { IconBarcode, IconCamera, IconPencil, IconSearch } from "@/components/icons";
 import { t } from "@/lib/i18n";
 import { lookupBarcodeClient } from "@/lib/products";
@@ -203,13 +203,13 @@ export function BarcodeScreen() {
     router.push(`/scan?barcode=${encodeURIComponent(code)}`);
   }
 
-  if (!ready) return null;
+  if (!ready) return <ScreenLoader />;
   const looking = phase.k === "looking";
   const camOn = camState === "on";
 
   return (
     <>
-      <Header sample={sample} back={{ href: "/", label: t("tabs.scan") }} />
+      <Header sample={sample} back={data.pickingSlot ? { href: "/compare", label: t("compareHub.title") } : { href: "/", label: t("tabs.scan") }} note={data.pickingSlot ? t("p5.cmp.picking", { slot: data.pickingSlot.toUpperCase() }) : undefined} />
       <Page>
         <h1 className="text-[2rem] font-semibold leading-tight">{t("barcode.title")}</h1>
         <p className="mt-1 text-ink-2">{t("barcode.lead")}</p>

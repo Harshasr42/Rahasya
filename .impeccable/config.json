@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "app/src/app/scan/ScanFoodHome.tsx"
+        ],
+        "createdAt": "2026-12-08T18:04:49.711Z",
+        "reason": "Claude: viewfinder/crop corner brackets copied from the approved Stitch export, which the owner's brief names as authoritative"
+      },
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "app/src/app/scan/ReviewLabel.tsx"
+        ],
+        "createdAt": "2026-12-08T18:04:49.866Z",
+        "reason": "user confirmed: corner brackets on Review Label are approved Stitch design and stay untouched"
+      }
+    ]
+  }
+}
