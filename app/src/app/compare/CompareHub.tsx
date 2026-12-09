@@ -5,7 +5,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useApp, type CurrentProduct } from "@/components/AppState";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
+import { recordComparison } from "@/lib/compareHistory";
+import { RecentComparisons } from "@/components/RecentComparisons";
+import { track } from "@/lib/usage";
 import { Alert, Header, Page, Sym, ScreenLoader } from "@/components/ui";
 import { keyOf, useRecents } from "@/lib/recents";
 import { t } from "@/lib/i18n";
@@ -34,8 +37,8 @@ export function CompareHub() {
 
   // A comparison chosen in Choose Better belongs to the product on screen; one opened from Saved stands on its own.
   const chosen = data.comparison;
-  if (chosen && !data.pickingSlot && (chosen.from === "saved" || chosen.snapshot.original.ref === (scan?.product.barcode ?? scan?.scanId))) {
-    const back = chosen.from === "saved" ? { href: "/saved", label: t("compare3.backSaved") } : { href: "/choose", label: t("stitch.productComparison.backChooseBtn") };
+  if (chosen && !data.pickingSlot && (chosen.from === "saved" || chosen.from === "history" || chosen.snapshot.original.ref === (scan?.product.barcode ?? scan?.scanId))) {
+    const back = chosen.from === "saved" ? { href: "/saved", label: t("compare3.backSaved") } : chosen.from === "history" ? { href: "/compare", label: t("cmpHistory.back") } : { href: "/choose", label: t("stitch.productComparison.backChooseBtn") };
     return (
       <>
         <Header title={t("stitch.productComparison.headerTitle")} sub={t("stitch.productComparison.headerSub")} back={back} />
@@ -46,7 +49,7 @@ export function CompareHub() {
               <Sym name="qr_code_scanner" className="text-[20px]" />
               {t("stitch.productComparison.compareAnotherBtn")}
             </Link>
-            <Link href={back.href} className={SK.secondary}>
+            <Link href={back.href} onClick={() => chosen.from === "history" && update({ comparison: null })} className={SK.secondary}>
               {back.label}
             </Link>
           </div>
@@ -135,6 +138,8 @@ export function CompareHub() {
           {a && b && <AbResult a={a} b={b} sample={sample} />}
         </section>
 
+        {!sample && <RecentComparisons />}
+
         {/* 2. Better choices for the product you're looking at */}
         <section aria-labelledby="alt-h" className={SK.section}>
           <h2 id="alt-h" className={SK.h2}>{t("p5.cmp.altTitle")}</h2>
@@ -171,7 +176,14 @@ function AbResult({ a, b, sample }: { a: CurrentProduct; b: CurrentProduct; samp
   const original = sideFromScan(a, { name: nameOf(a), brand: a.product.brand });
   const alternative = sideFromScan(b, { name: nameOf(b), brand: b.product.brand });
   const unit = a.nutrients.some((n) => n.basis === "per_100ml") ? "ml" : "g";
-  if (a.scanId === b.scanId)
+  const snapshot = useMemo(() => ({ v: 1 as const, sample: false as const, goal: data.goal, portion: { value: "100", unit: unit as "g" | "ml" }, original, alternative }), [data.goal, unit, original, alternative]);
+  const same = a.scanId === b.scanId;
+  // A finished comparison is kept on this device (last 10) and counted, once per pair shown.
+  useEffect(() => {
+    if (same || sample) return;
+    void recordComparison(snapshot).then((kept) => kept && track("compare_done"));
+  }, [same, sample, snapshot]);
+  if (same)
     return (
       <div className="mt-4">
         <Alert tone="info">{t("ab.same")}</Alert>
@@ -179,7 +191,8 @@ function AbResult({ a, b, sample }: { a: CurrentProduct; b: CurrentProduct; samp
     );
   return (
     <div className="mt-4 flex flex-col gap-section">
-      <ComparisonView snapshot={{ v: 1, sample: false, goal: data.goal, portion: { value: "100", unit }, original, alternative }} embedded sample={sample} />
+      <ComparisonView snapshot={snapshot} embedded sample={sample} />
     </div>
   );
 }
+

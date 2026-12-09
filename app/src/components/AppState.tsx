@@ -12,7 +12,7 @@ import type { LensTarget } from "@/nutrition/familyLens";
 import type { Goal } from "@/nutrition/alternatives";
 import type { MatchInfo } from "@/lib/match";
 import type { Decision, FieldResult } from "@/nutrition/labelVerify";
-import type { Snapshot } from "@/saved/snapshot";
+import type { Viewed } from "@/components/ComparisonView";
 
 /** Result of checking a database record against the user's packet photo. Both sources are kept unchanged. */
 export interface Verification {
@@ -82,8 +82,8 @@ export interface AppData {
   recovery: RecoveryContext | null;
   /** Scan Food "Checking for" (Stitch): the family member a check is for, carried to Calculate Portion. Never logs. */
   checkingFor: string | null;
-  /** The comparison opened from Choose Better or Saved (a snapshot of both products). */
-  comparison: { snapshot: Snapshot; from: "choose" | "saved" } | null;
+  /** The comparison opened from Choose Better, Saved or recent comparisons (a snapshot of both products). */
+  comparison: { snapshot: Viewed; from: "choose" | "saved" | "history" } | null;
 }
 
 const KEY = "rahasya.state.v1";

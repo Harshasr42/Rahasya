@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useApp } from "@/components/AppState";
 import { RecentList } from "@/components/RecentList";
+import { RecentComparisons } from "@/components/RecentComparisons";
 import { Button, Header, Page, Sym, Toast } from "@/components/ui";
 import { Badge, Banner, ProductTile, SK } from "@/components/stitchKit";
 import { difference, SourceBadge } from "@/components/ComparisonView";
@@ -35,6 +36,7 @@ export default function SavedPage() {
       <Header title={s("headerTitle")} sub={s("headerSub")} />
       <Page pad={184}>
         <Alternatives onToast={setToast} />
+        <RecentComparisons />
         <OnDevice onToast={setToast} />
       </Page>
       <Toast message={toast} onDone={() => setToast(null)} />
