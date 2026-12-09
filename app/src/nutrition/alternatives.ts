@@ -8,6 +8,7 @@ import { isSuspicious } from "./sanity";
 import { identityGaps, marketOf } from "./identity";
 import { validateProduct } from "./fieldValidation";
 import { assessComparability } from "./comparability";
+import { COMPARE_CONFIG } from "./compareConfig";
 import { evaluateProfiles, type Profile } from "./multiNutrient";
 import { assess, type Assessment } from "./recommendation";
 
@@ -17,9 +18,11 @@ export const FRESHNESS_DAYS = 180;
 /** Comparison objectives and their direction. Only goals the original's data supports are offered (availableGoals). */
 export const GOAL_DIRECTION = {
   total_sugars: "lower",
+  added_sugars: "lower",
   sodium: "lower",
-  saturated_fat: "lower",
   protein: "higher",
+  saturated_fat: "lower",
+  fibre: "higher",
 } as const satisfies Partial<Record<NutrientId, "lower" | "higher">>;
 export type Goal = keyof typeof GOAL_DIRECTION;
 export const GOALS = Object.keys(GOAL_DIRECTION) as Goal[];
@@ -100,11 +103,15 @@ export type RejectReason =
   | "category"
   | "sample_mix"
   | "basis_mismatch"
-  | "unit_mismatch";
+  | "unit_mismatch"
+  /** Unrelated food groups. */
+  | "not_comparable"
+  /** Dry mix against ready-to-eat. */
+  | "preparation_differs";
 
 export type AlternativesResult =
   | { status: "ok"; candidates: Candidate[]; rejected: { id: string; reason: RejectReason }[] }
-  | { status: "none"; rejected: { id: string; reason: RejectReason }[]; identityMismatch?: boolean };
+  | { status: "none"; rejected: { id: string; reason: RejectReason }[]; identityMismatch?: boolean; /** The original is not identified well enough: ask the user to confirm it first. */ needsIdentity?: boolean };
 
 export interface AlternativeQuery {
   original: OriginalProduct;
@@ -126,7 +133,7 @@ const same = (a: string | null | undefined, b: string | null | undefined) =>
  * First record of a nutrient that can be calculated at the portion. Only records whose basis is in the portion's own
  * physical dimension are considered: per 100 g ↔ g only, per 100 ml ↔ ml only — never across.
  */
-function amountAt(
+export function amountAt(
   nutrients: NutrientRecord[],
   id: NutrientId,
   portion: AlternativeQuery["portion"],
@@ -165,6 +172,8 @@ export function identityMismatch(original: OriginalProduct, catalogue: Catalogue
 export function findAlternatives(q: AlternativeQuery): AlternativesResult {
   const rejected: { id: string; reason: RejectReason }[] = [];
   if (identityMismatch(q.original, q.catalogue, q.scannedBarcode)) return { status: "none", rejected, identityMismatch: true };
+  const named = !!q.original.name?.trim() && !!q.original.brand?.trim();
+  if (!named && !q.original.barcode && !q.scannedBarcode) return { status: "none", rejected, needsIdentity: true };
 
   const orig = amountAt(q.original.nutrients, q.goal, q.portion);
   if (typeof orig === "string") return { status: "none", rejected };
@@ -217,6 +226,12 @@ export function findAlternatives(q: AlternativeQuery): AlternativesResult {
       reject("data_suspicious");
       continue;
     }
+    const candidateTags = p.categoryTags?.length ? p.categoryTags : p.category ? [p.category] : [];
+    const comparability = assessComparability(originalTags, candidateTags, { original: q.original.name, candidate: p.name });
+    if (comparability.status === "NOT_COMPARABLE") {
+      reject(comparability.reason === "preparation_differs" ? "preparation_differs" : "not_comparable");
+      continue;
+    }
     const noAllergenInfo = !p.allergensDeclared?.trim();
     if (noAllergenInfo && q.allergenRestriction) {
       reject("E6_allergen");
@@ -259,15 +274,14 @@ export function findAlternatives(q: AlternativeQuery): AlternativesResult {
       const o = amountAt(q.original.nutrients, id, q.portion);
       if (typeof a === "string" || typeof o === "string" || !sameUnit(a, o)) continue;
       completeness++;
-      // A trade-off is a change in the less-wanted direction: more of a "lower" nutrient, less protein.
-      const worse = id === "protein" ? displayNumber(a).lt(displayNumber(o)) : displayNumber(a).gt(displayNumber(o));
+      // A trade-off is a change in the less-wanted direction: more of a "lower" nutrient, less protein or fibre.
+      const worse = COMPARE_CONFIG.direction[id] === "higher" ? displayNumber(a).lt(displayNumber(o)) : displayNumber(a).gt(displayNumber(o));
       if (worse) tradeOffs.push({ nutrientId: id, original: shown(o), alternative: shown(a) });
     }
-    const candidateTags = p.categoryTags?.length ? p.categoryTags : p.category ? [p.category] : [];
     const mo = marketOf(q.original.countriesTags);
     const mc = marketOf(p.countriesTags);
     const assessment = assess({
-      comparability: assessComparability(originalTags, candidateTags),
+      comparability,
       originalValidation,
       candidateValidation: validateProduct({ nutrients: p.nutrients, ingredients: p.ingredients, conflicts: p.conflicts, evidence: p.evidenceStatus }).status,
       candidateIdentityComplete: identityGaps({ name: p.name, brand: p.brand, variant: p.variant, packQty: p.netQty, packUnit: p.netUnit }).length === 0,

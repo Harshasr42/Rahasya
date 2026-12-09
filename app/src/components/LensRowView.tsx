@@ -7,6 +7,7 @@ import type { Portion } from "@/types/nutrition";
 import { useId, useState } from "react";
 import { IconChevron } from "./icons";
 import { AnimatedNumber, EvidenceStamp, Tag } from "./ui";
+import { nutrientName } from "./stitchKit";
 
 /** "24.5 × 1 × 30 ÷ 100" → numbers as chips, operators between; tokens rise in sequence when opened. */
 function Equation({ expression, unrounded, display }: { expression: string; unrounded: string | null; display: string }) {
@@ -32,12 +33,28 @@ function Equation({ expression, unrounded, display }: { expression: string; unro
   );
 }
 
-export function LensRowView({ row, portion, servingQty, servingUnit }: { row: LensRow; portion: Portion; servingQty: string | null; servingUnit: "g" | "ml" | null }) {
+export function LensRowView({ row, portion, servingQty, servingUnit, stitch = false }: { row: LensRow; portion: Portion; servingQty: string | null; servingUnit: "g" | "ml" | null; stitch?: boolean }) {
   const p = row.provenance;
   const calculated = row.kind === "calculated";
   const [open, setOpen] = useState(false);
   const id = useId();
-  const head = (
+  // Stitch "Nutrition in your portion" row: name left, big number + small unit right; unavailable is a grey pill.
+  const cut = row.display.lastIndexOf(" ");
+  const stitchHead = (
+    <>
+      <span className="font-body text-body-md font-medium text-on-surface">{nutrientName(row.nutrientId)}</span>
+      {calculated ? (
+        <span className="font-headline text-title-md text-on-surface tabular-nums text-right">
+          {cut > 0 ? row.display.slice(0, cut) : row.display} {cut > 0 && <span className="font-body text-body-sm text-on-surface-variant">{row.display.slice(cut + 1)}</span>}
+        </span>
+      ) : (
+        <span className="px-gutter-sm py-gutter-xs rounded-full bg-surface-container-low font-label text-label-sm text-on-surface-variant text-right">{row.display}</span>
+      )}
+    </>
+  );
+  const head = stitch ? (
+    stitchHead
+  ) : (
     <>
       <span className="flex min-w-0 items-center gap-2">
         <span className="font-bold">{t(`nutrient.${row.nutrientId}`)}</span>
@@ -57,7 +74,7 @@ export function LensRowView({ row, portion, servingQty, servingUnit }: { row: Le
     </>
   );
   return (
-    <li className="border-b border-line last:border-0">
+    <li data-nutrient={row.nutrientId} className={stitch ? "px-gutter-lg" : "border-b border-line last:border-0"}>
       {calculated ? (
         <button
           type="button"
@@ -65,12 +82,12 @@ export function LensRowView({ row, portion, servingQty, servingUnit }: { row: Le
           aria-controls={id}
           aria-label={`${t(`nutrient.${row.nutrientId}`)} ${row.display}: ${t("family.howCalculated")}`}
           onClick={() => setOpen((o) => !o)}
-          className="pressable flex min-h-14 w-full items-center justify-between gap-3 py-2 text-left"
+          className={stitch ? "w-full flex items-center justify-between gap-gutter-sm py-gutter-md text-left" : "pressable flex min-h-14 w-full items-center justify-between gap-3 py-2 text-left"}
         >
           {head}
         </button>
       ) : (
-        <div className="flex min-h-14 items-center justify-between gap-3 py-2">{head}</div>
+        <div className={stitch ? "flex items-center justify-between gap-gutter-sm py-gutter-md" : "flex min-h-14 items-center justify-between gap-3 py-2"}>{head}</div>
       )}
       {row.percentOfTarget && (
         <p className="-mt-1 pb-2 text-[13px] text-ink-2">

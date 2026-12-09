@@ -6,22 +6,16 @@ import Link from "next/link";
 import { PhotoBanner } from "@/components/PhotoBanner";
 import { useRouter } from "next/navigation";
 import { useApp, type CurrentProduct } from "@/components/AppState";
-import { Alert, Button, EmptyState, Header, Page, StatusPill } from "@/components/ui";
+import { Alert, Button, EmptyState, Header, Page, Sym } from "@/components/ui";
 import { IconBarcode, IconChevron, IconClose, IconCompare, IconSearch } from "@/components/icons";
 import { t } from "@/lib/i18n";
 import { quickActions } from "@/lib/productView";
 import { labelOf } from "@/lib/productName";
-import { compareTwo, type CompareSide } from "@/nutrition/compareTwo";
+import { ComparisonView } from "@/components/ComparisonView";
+import { sideFromScan } from "@/saved/build";
+import { SK } from "@/components/stitchKit";
 
 const nameOf = (c: CurrentProduct) => labelOf(c.product);
-const toSide = (c: CurrentProduct): CompareSide => ({
-  label: nameOf(c),
-  nutrients: c.nutrients,
-  categories: c.product.categoryTags?.length ? c.product.categoryTags : c.product.category ? [c.product.category] : [],
-  ingredients: c.ingredients ?? null,
-  allergens: null, // allergen tags are not carried with every source yet: differences are only shown when both declare
-});
-
 export function CompareHub() {
   const { data, update, ready } = useApp();
   const router = useRouter();
@@ -30,6 +24,29 @@ export function CompareHub() {
   const sample = data.mode?.kind === "fixture";
   const can = scan ? quickActions(scan, sample).compare : false;
   const { a, b } = data.compare;
+
+  // A comparison chosen in Choose Better belongs to the product on screen; one opened from Saved stands on its own.
+  const chosen = data.comparison;
+  if (chosen && !data.pickingSlot && (chosen.from === "saved" || chosen.snapshot.original.ref === (scan?.product.barcode ?? scan?.scanId))) {
+    const back = chosen.from === "saved" ? { href: "/saved", label: t("compare3.backSaved") } : { href: "/choose", label: t("stitch.productComparison.backChooseBtn") };
+    return (
+      <>
+        <Header title={t("stitch.productComparison.headerTitle")} sub={t("stitch.productComparison.headerSub")} back={back} />
+        <Page pad={184}>
+          <ComparisonView snapshot={chosen.snapshot} sample={sample} />
+          <div className={SK.actions}>
+            <Link href="/scan" onClick={() => update({ comparison: null })} className={SK.secondary}>
+              <Sym name="qr_code_scanner" className="text-[20px]" />
+              {t("stitch.productComparison.compareAnotherBtn")}
+            </Link>
+            <Link href={back.href} className={SK.secondary}>
+              {back.label}
+            </Link>
+          </div>
+        </Page>
+      </>
+    );
+  }
 
   const pick = (slot: "a" | "b", how: "barcode" | "search") => {
     update({ pickingSlot: slot });
@@ -116,94 +133,28 @@ export function CompareHub() {
               );
             })}
           </div>
-          {a && b && <AbResult a={a} b={b} />}
+          {a && b && <AbResult a={a} b={b} sample={sample} />}
         </section>
       </Page>
     </>
   );
 }
 
-function AbResult({ a, b }: { a: CurrentProduct; b: CurrentProduct }) {
-  const r = compareTwo(toSide(a), toSide(b), a.scanId === b.scanId);
-  const A = nameOf(a);
-  const B = nameOf(b);
-  if (r.status === "same_product")
+/** Both slots filled: the same comparison view, with no winner. */
+function AbResult({ a, b, sample }: { a: CurrentProduct; b: CurrentProduct; sample: boolean }) {
+  const { data } = useApp();
+  const original = sideFromScan(a, { name: nameOf(a), brand: a.product.brand });
+  const alternative = sideFromScan(b, { name: nameOf(b), brand: b.product.brand });
+  const unit = a.nutrients.some((n) => n.basis === "per_100ml") ? "ml" : "g";
+  if (a.scanId === b.scanId)
     return (
       <div className="mt-4">
         <Alert tone="info">{t("ab.same")}</Alert>
       </div>
     );
-  if (r.status === "incompatible_basis")
-    return (
-      <div className="mt-4">
-        <Alert tone="info">{t("ab.basis", { a: r.aUnit ? `100 ${r.aUnit}` : t("ab.noBasis"), b: r.bUnit ? `100 ${r.bUnit}` : t("ab.noBasis") })}</Alert>
-      </div>
-    );
   return (
-    <section aria-label={t("ab.resultTitle")} className="rise mt-4 rounded-2xl border border-line bg-surface p-4 shadow-[var(--shadow-soft)]">
-      <h3 className="text-lg font-extrabold">{t("ab.resultTitle")}</h3>
-      <p className="text-[14px] text-ink-3">{t("ab.per100", { unit: r.unit })}</p>
-      {r.category === "different" && (
-        <div className="mt-2">
-          <Alert tone="info">{t("ab.differentCategory")}</Alert>
-        </div>
-      )}
-      {r.suspicious.length > 0 && (
-        <div className="mt-2">
-          <Alert>{t("ab.suspicious", { name: r.suspicious.map((s) => (s === "a" ? A : B)).join(", ") })}</Alert>
-        </div>
-      )}
-      <table className="mt-3 w-full table-fixed text-[15px]">
-        <thead>
-          <tr className="border-b border-line text-left text-[13px] text-ink-3">
-            <th scope="col" className="w-[36%] py-2 font-bold">
-              <span className="sr-only">{t("fam.nutrient")}</span>
-            </th>
-            <th scope="col" className="py-2 text-right font-bold">
-              <span className="line-clamp-2 [overflow-wrap:anywhere]">{A}</span>
-            </th>
-            <th scope="col" className="py-2 pl-3 text-right font-bold">
-              <span className="line-clamp-2 [overflow-wrap:anywhere]">{B}</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {r.rows.map((row) => (
-            <tr key={row.nutrientId} className="border-b border-line last:border-0">
-              <th scope="row" className="py-2 text-left font-bold [overflow-wrap:anywhere]">
-                {t(`nutrient.${row.nutrientId}`)}
-              </th>
-              {row.k === "both" ? (
-                <>
-                  <td className="num py-2 text-right font-bold">{row.a}</td>
-                  <td className="num py-2 pl-3 text-right font-bold">{row.b}</td>
-                </>
-              ) : (
-                <td colSpan={2} className="py-2 text-right text-[14px] text-ink-3">
-                  {t("ab.cantCompare", { which: row.missingOn === "both" ? t("ab.both") : row.missingOn === "a" ? A : B })}
-                </td>
-              )}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <ul className="mt-3 list-disc space-y-1 pl-5 text-[15px] text-ink-2">
-        {r.rows
-          .filter((x): x is Extract<typeof x, { k: "both" }> => x.k === "both")
-          .map((x) => (
-            <li key={x.nutrientId}>
-              {x.same ? t("ab.sentenceSame", { nutrient: t(`nutrient.${x.nutrientId}`).toLowerCase(), value: x.a }) : t("ab.sentence", { nutrient: t(`nutrient.${x.nutrientId}`).toLowerCase(), A, a: x.a, B, b: x.b })}
-            </li>
-          ))}
-      </ul>
-      {r.allergens.known ? (
-        (r.allergens.onlyA.length > 0 || r.allergens.onlyB.length > 0) && <p className="mt-2 text-[15px]">{t("ab.allergenDiff", { A, a: r.allergens.onlyA.join(", ") || "—", B, b: r.allergens.onlyB.join(", ") || "—" })}</p>
-      ) : (
-        <p className="mt-2 text-[14px] text-ink-3">{t("ab.allergensUnknown")}</p>
-      )}
-      <div className="mt-3">
-        <StatusPill wrap>{t("ab.noWinner")}</StatusPill>
-      </div>
-    </section>
+    <div className="mt-4 flex flex-col gap-section">
+      <ComparisonView snapshot={{ v: 1, sample: false, goal: data.goal, portion: { value: "100", unit }, original, alternative }} embedded sample={sample} />
+    </div>
   );
 }

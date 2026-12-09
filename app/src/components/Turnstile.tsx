@@ -34,14 +34,15 @@ function loadScript(): Promise<void> {
   });
 }
 
-export const Turnstile = forwardRef<TurnstileHandle, { onToken: (t: string | null) => void; onError?: () => void }>(function Turnstile(
-  { onToken, onError },
+/** `quiet`: the widget shows only if the visitor has to interact, and reserves no space until then. */
+export const Turnstile = forwardRef<TurnstileHandle, { onToken: (t: string | null) => void; onError?: () => void; quiet?: boolean }>(function Turnstile(
+  { onToken, onError, quiet },
   ref,
 ) {
   const el = useRef<HTMLDivElement>(null);
   const id = useRef<string | null>(null);
-  const cb = useRef({ onToken, onError });
-  cb.current = { onToken, onError };
+  const cb = useRef({ onToken, onError, quiet });
+  cb.current = { onToken, onError, quiet };
 
   useImperativeHandle(ref, () => ({
     reset: () => {
@@ -58,6 +59,7 @@ export const Turnstile = forwardRef<TurnstileHandle, { onToken: (t: string | nul
         id.current = window.turnstile.render(el.current, {
           sitekey: turnstileSiteKey(),
           theme: "light",
+          ...(cb.current.quiet ? { appearance: "interaction-only" } : {}),
           callback: (t: string) => cb.current.onToken(t),
           "expired-callback": () => cb.current.onToken(null),
           "error-callback": () => cb.current.onError?.(),
@@ -70,5 +72,5 @@ export const Turnstile = forwardRef<TurnstileHandle, { onToken: (t: string | nul
     };
   }, []);
 
-  return <div ref={el} className="min-h-[65px]" />;
+  return <div ref={el} className={quiet ? "" : "min-h-[65px]"} />;
 });

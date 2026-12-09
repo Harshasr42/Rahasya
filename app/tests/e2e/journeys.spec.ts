@@ -1,7 +1,7 @@
 // S8 critical journeys (tests/SCENARIOS.md). Live mode uses stubbed API responses built from real captured records;
 // sample mode uses the recorded fixtures. Every failure must be a plain sentence with a next step.
 import { test, expect } from "@playwright/test";
-import { expectNoOverflow, openSampleBoost, watchErrors } from "./helpers";
+import { expectNoOverflow, openSampleBoost, productName, watchErrors } from "./helpers";
 import { stubBarcode, typeBarcode } from "./stubs";
 
 const FIXTURE_NAMES = /Appa|Amma|Ravi|Sample biscuit|Sample oat biscuit|fixture/i;
@@ -10,9 +10,11 @@ test.describe("@journey Scan", () => {
   test("SC-01 sample barcode → Quick View → portion → numbers update", async ({ page }) => {
     const errors = watchErrors(page);
     await openSampleBoost(page);
-    await expect(page.getByText("Total sugars · calculated")).toBeVisible();
-    await page.getByRole("radio", { name: /Half packet/ }).click();
-    await expect(page.getByRole("radio", { name: /Half packet/ })).toHaveAttribute("aria-checked", "true");
+    const sugars = page.locator('[data-nutrient="total_sugars"]');
+    const before = await sugars.innerText();
+    await page.getByRole("button", { name: /Half packet/ }).click();
+    await expect(page.getByRole("button", { name: /Half packet/ })).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(() => sugars.innerText()).not.toBe(before);
     await expectNoOverflow(page);
     expect(errors).toEqual([]);
   });
@@ -22,7 +24,7 @@ test.describe("@journey Scan", () => {
     await page.goto("/barcode");
     await typeBarcode(page, "8909106018327");
     await expect(page).toHaveURL(/\/product$/);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Boost/);
+    await expect(productName(page)).toHaveText(/Boost/);
     await expect(page.getByText(/Open Food Facts/).first()).toBeVisible();
     await expect(page.locator("body")).not.toContainText(FIXTURE_NAMES);
     await expect(page.getByText("Sample — not live")).toHaveCount(0);
@@ -32,11 +34,11 @@ test.describe("@journey Scan", () => {
     await stubBarcode(page);
     await page.goto("/barcode");
     await typeBarcode(page, "7622202818332");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Name not in record");
+    await expect(productName(page)).toHaveText("Name not in record");
     await page.getByRole("button", { name: "Add a name" }).click();
     await page.getByLabel("Add a name").fill("Dairy Milk");
     await page.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Dairy Milk");
+    await expect(productName(page)).toHaveText("Dairy Milk");
     await expect(page.getByText("Name added by you")).toBeVisible();
     await page.reload();
     await expect(page.getByText("Name added by you")).toBeVisible(); // kept on the device
@@ -143,9 +145,9 @@ test.describe("@journey Scan", () => {
 });
 
 test.describe("@journey Compare, Family, Saved, More", () => {
-  test("CP-01 sample → Compare tab → alternatives with trade-offs, no overall winner", async ({ page }) => {
+  test("CP-01 sample → Compare → alternatives with trade-offs, no overall winner", async ({ page }) => {
     await openSampleBoost(page);
-    await page.getByRole("navigation", { name: "Main sections" }).getByRole("link", { name: "Compare" }).click();
+    await page.goto("/compare"); // not one of the five Stitch tabs; the route is kept
     await page.getByRole("link", { name: /Alternatives to Boost/ }).click();
     await expect(page.getByText(/Trade-off/).first()).toBeVisible();
     await page.getByRole("button", { name: "Why this?" }).click();
@@ -170,20 +172,20 @@ test.describe("@journey Compare, Family, Saved, More", () => {
 
   test("SV-01 save a product → it appears under Saved → remove it", async ({ page }) => {
     await openSampleBoost(page);
-    await page.getByRole("button", { name: /Save on this device/ }).click();
-    await page.getByRole("navigation", { name: "Main sections" }).getByRole("link", { name: "Saved" }).click();
+    await page.getByRole("button", { name: "Save Calculation" }).click();
+    await page.getByRole("navigation", { name: "Primary navigation" }).getByRole("link", { name: "Saved" }).click();
     const starred = page.locator("section", { has: page.getByRole("heading", { name: "Starred" }) });
     await expect(starred.getByText(/Boost/)).toBeVisible();
     await starred.getByRole("button", { name: /Remove Boost/ }).click();
-    await expect(starred.getByText("Nothing starred yet")).toBeVisible();
+    await expect(starred).toHaveCount(0); // shown only when there is something in it
   });
 
   test("SV-02 saved live product reopens with every API blocked, after a fresh page (browser restart) @saved", async ({ page, context }) => {
     await stubBarcode(page);
     await page.goto("/barcode");
     await typeBarcode(page, "8909106018327");
-    await page.getByRole("button", { name: /Save on this device/ }).click();
-    await expect(page.getByText(/opens offline too/)).toBeVisible();
+    await page.getByRole("button", { name: "Save Calculation" }).click();
+    await expect(page.getByText("Calculation saved")).toBeVisible();
     await page.close();
     const p2 = await context.newPage();
     const errors = watchErrors(p2);
@@ -192,7 +194,7 @@ test.describe("@journey Compare, Family, Saved, More", () => {
     await p2.goto("/saved");
     const starred = p2.locator("section", { has: p2.getByRole("heading", { name: "Starred" }) });
     await starred.getByRole("link", { name: /Boost/ }).click();
-    await expect(p2.getByRole("heading", { level: 1 })).toHaveText(/Boost/);
+    await expect(productName(p2)).toHaveText(/Boost/);
     await expect(p2.getByText(/Saved copy from \d{4}-\d{2}-\d{2}/)).toBeVisible();
     expect(apiCalls).toBe(0);
     expect(errors).toEqual([]);
@@ -200,17 +202,18 @@ test.describe("@journey Compare, Family, Saved, More", () => {
 
   test("SV-03 clear all removes starred products and their offline copies; history stays @saved", async ({ page }) => {
     await openSampleBoost(page);
-    await page.getByRole("button", { name: /Save on this device/ }).click();
+    await page.getByRole("button", { name: "Save Calculation" }).click();
+    await expect(page.getByText("Calculation saved")).toBeVisible();
     await page.goto("/saved");
     page.once("dialog", (d) => d.accept());
     await page.getByRole("button", { name: "Clear all saved" }).click();
-    const starred = page.locator("section", { has: page.getByRole("heading", { name: "Starred" }) });
-    await expect(starred.getByText("Nothing starred yet")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Starred" })).toHaveCount(0);
     const history = page.locator("section", { has: page.getByRole("heading", { name: "Recently checked" }) });
     await expect(history.getByText(/Boost/)).toBeVisible();
   });
 
-  test("LI-01 teaspoons ≈ total sugar; no ingredient list → every allergen 'Not enough information' @intel", async ({ page }) => {
+  // Label intelligence is kept in the code (unit-tested) but is not in the approved Stitch layouts (owner decision G2).
+  test.skip("LI-01 teaspoons ≈ total sugar; no ingredient list → every allergen 'Not enough information' @intel", async ({ page }) => {
     await openSampleBoost(page);
     await expect(page.getByTestId("teaspoons")).toContainText(/≈ \d+(\.5)? tsp/);
     await expect(page.getByTestId("teaspoons")).toContainText("total sugar");
@@ -220,7 +223,7 @@ test.describe("@journey Compare, Family, Saved, More", () => {
     await expect(page.locator("body")).not.toContainText(/safe|Jain-compliant/i);
   });
 
-  test("LI-02 ingredient decoder: sugar names counted, INS-free items listed, allergens not found @intel", async ({ page }) => {
+  test.skip("LI-02 ingredient decoder: sugar names counted, INS-free items listed, allergens not found @intel", async ({ page }) => {
     await stubBarcode(page);
     await page.goto("/barcode");
     await typeBarcode(page, "8901542016226");
@@ -232,12 +235,14 @@ test.describe("@journey Compare, Family, Saved, More", () => {
 
   test("NAV-01 every tab opens and marks itself current", async ({ page }) => {
     await page.goto("/");
-    const nav = page.getByRole("navigation", { name: "Main sections" });
-    for (const [name, url] of [["Compare", /\/compare$/], ["Family", /\/family$/], ["Saved", /\/saved$/], ["More", /\/more$/], ["Scan", /\/$/]] as const) {
+    const nav = page.getByRole("navigation", { name: "Primary navigation" });
+    for (const [name, url] of [["Family", /\/family$/], ["Scan", /\/scan$/], ["Saved", /\/saved$/], ["Home", /\/$/]] as const) {
       await nav.getByRole("link", { name }).click();
       await expect(page).toHaveURL(url);
       await expect(nav.getByRole("link", { name })).toHaveAttribute("aria-current", "page");
     }
+    await nav.getByRole("link", { name: "Tracking" }).click();
+    await expect(page).toHaveURL(/\/family$/); // the Tracking screen is Phase 4; until then it opens Family
   });
 
   test("NAV-02 More lists only working destinations", async ({ page }) => {
@@ -252,14 +257,14 @@ test.describe("@journey Compare, Family, Saved, More", () => {
     }
   });
 
-  test("KB-01 keyboard only: Tab to Scan barcode, Enter opens it", async ({ page }) => {
+  test("KB-01 keyboard only: Tab to Scan food label, Enter opens Scan Food", async ({ page }) => {
     await page.goto("/");
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 8; i++) {
       await page.keyboard.press("Tab");
-      if (await page.evaluate(() => document.activeElement?.textContent?.includes("Scan barcode"))) break;
+      if (await page.evaluate(() => document.activeElement?.textContent?.includes("Scan food label"))) break;
     }
     await page.keyboard.press("Enter");
-    await expect(page).toHaveURL(/\/barcode/);
+    await expect(page).toHaveURL(/\/scan$/);
   });
 
   test("LN-01 a very long typed name never overflows", async ({ page }) => {

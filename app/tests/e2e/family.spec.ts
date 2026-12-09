@@ -1,6 +1,6 @@
 // @family — Family Lens journeys (Phase C). Data lives in IndexedDB on the device; each test starts empty.
 import { test, expect, type Page } from "@playwright/test";
-import { expectNoOverflow, openSampleBoost, watchErrors } from "./helpers";
+import { expectNoOverflow, openSampleBoost, watchErrors, addToLog } from "./helpers";
 
 async function addMember(page: Page, name: string, opts: { self?: boolean; age?: string; sodiumMg?: string; consent?: boolean } = {}) {
   await page.goto("/family");
@@ -37,16 +37,15 @@ test.describe("@family", () => {
     await expect(page.getByRole("link", { name: /Amma/ })).toBeVisible();
   });
 
-  test("FM-03 product → Who is this for? → Add to today → member's day shows it with words and %; Undo", async ({ page }) => {
+  test("FM-03 product → Who will consume this? → Add to Food Log → member's day shows it with words and %; Undo", async ({ page }) => {
     const errors = watchErrors(page);
     await addMember(page, "Asha", { self: true });
     await openSampleBoost(page);
-    const who = page.locator("#who");
-    await expect(who.getByRole("heading", { name: "Who is this for?" })).toBeVisible();
-    await expect(who.getByText(/With this, today/).first()).toBeVisible();
-    await who.getByRole("button", { name: "Add to Asha’s today" }).click();
-    await expect(who.getByText("Added to today")).toBeVisible();
-    await who.getByRole("link", { name: "See Asha’s day" }).click();
+    await page.getByRole("group", { name: "Who will consume this?" }).getByRole("button", { name: "Asha" }).click();
+    await expect(page.getByRole("heading", { name: "Asha’s personal targets" })).toBeVisible();
+    await page.getByRole("button", { name: "Add to Food Log" }).click();
+    await expect(page.getByText("Added to food log")).toBeVisible();
+    await page.getByRole("link", { name: "See Asha’s day" }).click();
     await expect(page).toHaveURL(/\/family\/member/);
     await expect(page.getByText(/Boost/).first()).toBeVisible();
     // Sodium uses the WHO adult limit: icon + words + percent, and the colour note is on screen.
@@ -71,8 +70,7 @@ test.describe("@family", () => {
   test("FM-05 a personal limit is used and can turn the day red ('Over the limit')", async ({ page }) => {
     await addMember(page, "Ravi", { self: true, sodiumMg: "1" });
     await openSampleBoost(page);
-    await page.locator("#who").getByRole("button", { name: "Add to Ravi’s today" }).click();
-    await expect(page.locator("#who").getByText("Added to today")).toBeVisible();
+    await addToLog(page, "Ravi");
     await page.goto("/family");
     await page.getByRole("link", { name: /Ravi/ }).click();
     await expect(page.getByText("Your limit").first()).toBeVisible();
@@ -89,8 +87,8 @@ test.describe("@family", () => {
   test("FM-07 change an entry's portion: amounts are recomputed", async ({ page }) => {
     await addMember(page, "Asha", { self: true });
     await openSampleBoost(page);
-    await page.locator("#who").getByRole("button", { name: "Add to Asha’s today" }).click();
-    await page.locator("#who").getByRole("link", { name: "See Asha’s day" }).click();
+    await addToLog(page, "Asha");
+    await page.getByRole("link", { name: "See Asha’s day" }).click();
     const entry = page.locator("li", { has: page.getByText(/^Boost/) }).first();
     const before = await entry.locator("p").last().textContent();
     await entry.getByRole("button", { name: /more/i }).click();

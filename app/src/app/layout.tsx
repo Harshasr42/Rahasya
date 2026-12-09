@@ -1,33 +1,31 @@
 import type { Metadata, Viewport } from "next";
-import { ViewTransition } from "react";
-import { DM_Sans, DM_Serif_Display } from "next/font/google";
+import { Fira_Code, Noto_Sans_Kannada, Outfit, Plus_Jakarta_Sans } from "next/font/google";
 import { AppStateProvider } from "@/components/AppState";
-import { BottomNav } from "@/components/ui";
+import { AppColumn, BottomNav } from "@/components/ui";
 import { LanguageRoot } from "@/components/LanguageRoot";
 import { ServiceWorker } from "@/components/ServiceWorker";
 import "./globals.css";
 
-// Editorial pairing: DM Serif Display for headings and figures, DM Sans for everything you read or tap.
-const display = DM_Serif_Display({ subsets: ["latin"], weight: "400", style: ["normal", "italic"], variable: "--font-serif", display: "swap" });
-const body = DM_Sans({ subsets: ["latin"], variable: "--font-sans-dm", display: "swap", axes: ["opsz"] });
+// Stitch type families and weights, self-hosted by next/font (the export loads the same ones from Google Fonts).
+const outfit = Outfit({ subsets: ["latin"], weight: ["600", "700", "800"], variable: "--font-outfit", display: "swap" });
+const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], weight: ["500", "600", "700"], variable: "--font-jakarta", display: "swap" });
+const fira = Fira_Code({ subsets: ["latin"], weight: ["500"], variable: "--font-fira", display: "swap" });
+const kannada = Noto_Sans_Kannada({ subsets: ["kannada"], weight: ["500", "600", "700"], variable: "--font-kannada", display: "swap" });
 
 export const metadata: Metadata = {
   title: "RAHASYA — Know what’s in your food",
   description: "Scan a packet, understand its declared nutrition for your portion, and compare better choices — every number traceable.",
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#fbe9dc" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#F8F7F0" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${display.variable} ${body.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col">
+    <html lang="en" className={`${outfit.variable} ${jakarta.variable} ${fira.variable} ${kannada.variable}`}>
+      <body className="bg-surface text-on-surface antialiased">
         <AppStateProvider>
           <LanguageRoot>
-            {/* Page changes cross-fade (Next 16 navigations are transitions); reduced motion disables it in CSS. */}
-            <ViewTransition default="page">
-              <div className="flex flex-1 flex-col">{children}</div>
-            </ViewTransition>
+            <AppColumn>{children}</AppColumn>
             <BottomNav />
             <ServiceWorker />
           </LanguageRoot>

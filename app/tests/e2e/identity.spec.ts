@@ -1,7 +1,7 @@
 // @identity — a product's name must be the same on every screen, and the data basis must be honest.
 // Live mode with recorded real OFF records (Dairy Milk has NO product_name/brands in OFF; Boost is complete).
 import { test, expect, type Page } from "@playwright/test";
-import { expectNoOverflow, watchErrors } from "./helpers";
+import { expectNoOverflow, watchErrors, productName } from "./helpers";
 import { LIVE } from "./stubs";
 import { sampleCompare } from "../../src/fixtures/sampleCompare";
 import type { ProductInfo } from "../../src/contracts";
@@ -37,11 +37,11 @@ test("@identity Dairy Milk: nameless OFF record + the user's name → the name s
   const errors = watchErrors(page);
   await stub(page);
   await find(page, "7622202818332");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Name not in record");
+  await expect(productName(page)).toContainText("Name not in record");
   await page.getByRole("button", { name: /Add a name/ }).click();
   await page.locator("#user-name").fill("Dairy Milk");
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Dairy Milk/);
+  await expect(productName(page)).toHaveText(/Dairy Milk/);
   await page.goto("/compare");
   await expect(page.getByText(/Alternatives to Dairy Milk/)).toBeVisible();
   await expect(page.locator("main")).not.toContainText("Name not in record");

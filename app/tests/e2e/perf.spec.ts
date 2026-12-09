@@ -14,12 +14,12 @@ test("@perf Quick View TTI (mid-range Android emulation)", async ({ page, contex
   await page.getByLabel(/type the barcode/i).fill("8909106018327");
   const t1 = Date.now();
   await page.getByRole("button", { name: "Find" }).click();
-  await expect(page.getByText("Total sugars · calculated")).toBeVisible();
-  await expect(page.getByRole("radio", { name: /Half packet/ })).toBeEnabled();
+  await expect(page.locator('[data-nutrient="total_sugars"]')).toBeVisible();
+  await expect(page.getByRole("button", { name: /Half packet/ })).toBeEnabled();
   const quick = Date.now() - t1;
   const cold = Date.now();
   await page.goto("/product");
-  await expect(page.getByText("Total sugars · calculated")).toBeVisible();
+  await expect(page.locator('[data-nutrient="total_sugars"]')).toBeVisible();
   const reload = Date.now() - cold;
   console.log(`PERF barcode screen ready: ${ready} ms · Find → Quick View interactive: ${quick} ms · Quick View cold load: ${reload} ms`);
   void typeBarcode;

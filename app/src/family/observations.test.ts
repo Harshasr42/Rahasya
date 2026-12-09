@@ -5,7 +5,7 @@ import type { LogEntry, Member } from "./model";
 const m: Member = { id: "m1", updatedAt: "", deviceId: "d", deletedAt: null, name: "Amma", ageBand: "adult", sex: "female", colour: 0, diet: "veg", allergens: [], healthNotes: [], references: [], consentAt: "x", isSelf: true, fieldTimes: {} };
 const e = (id: string, day: string, sodium: string | null): LogEntry => ({
   id, updatedAt: "", deviceId: "d", deletedAt: null, memberId: "m1", day, productLabel: "p", productRef: "r", sourceLabel: "s", portion: { kind: "servings", count: "1" },
-  amounts: { energy: { value: null, formula: null }, protein: { value: null, formula: null }, total_sugars: { value: null, formula: null }, added_sugars: { value: null, formula: null }, saturated_fat: { value: null, formula: null }, trans_fat: { value: null, formula: null }, sodium: { value: sodium, formula: null } },
+  amounts: { energy: { value: null, formula: null }, protein: { value: null, formula: null }, total_sugars: { value: null, formula: null }, added_sugars: { value: null, formula: null }, saturated_fat: { value: null, formula: null }, trans_fat: { value: null, formula: null }, sodium: { value: sodium, formula: null }, fibre: { value: null, formula: null } },
   records: [], sample: false,
 });
 const days = ["2026-12-01", "2026-12-02", "2026-12-03"];

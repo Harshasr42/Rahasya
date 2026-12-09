@@ -89,20 +89,20 @@ export function ManualEntry({ onSubmit, onCancel }: { onSubmit: (p: ManualPayloa
       </div>
       {rows.map((r, i) => (
         <div key={i} className="grid grid-cols-2 gap-2 rounded-xl border border-line bg-surface p-2 text-sm">
-          <select className={field} value={r.nutrientId} onChange={(e) => set(i, { nutrientId: e.target.value as NutrientId, unit: UNIT_WHITELIST[e.target.value as NutrientId][0] })} aria-label="nutrient">
+          <select className={field} value={r.nutrientId} onChange={(e) => set(i, { nutrientId: e.target.value as NutrientId, unit: UNIT_WHITELIST[e.target.value as NutrientId][0] })} aria-label={t("stitchx.fieldNutrient")}>
             {NUTRIENT_IDS.map((id) => (
               <option key={id} value={id}>
                 {t(`nutrient.${id}`)}
               </option>
             ))}
           </select>
-          <input className={field} inputMode="decimal" value={r.value} onChange={(e) => set(i, { value: e.target.value })} aria-label="value" />
-          <select className={field} value={r.unit} onChange={(e) => set(i, { unit: e.target.value as DeclaredUnit })} aria-label="unit">
+          <input className={field} inputMode="decimal" value={r.value} onChange={(e) => set(i, { value: e.target.value })} aria-label={t("stitchx.fieldValue")} />
+          <select className={field} value={r.unit} onChange={(e) => set(i, { unit: e.target.value as DeclaredUnit })} aria-label={t("stitchx.fieldUnit")}>
             {UNIT_WHITELIST[r.nutrientId].map((u) => (
               <option key={u}>{u}</option>
             ))}
           </select>
-          <select className={field} value={r.basis} onChange={(e) => set(i, { basis: e.target.value as Basis })} aria-label="basis">
+          <select className={field} value={r.basis} onChange={(e) => set(i, { basis: e.target.value as Basis })} aria-label={t("stitchx.fieldBasis")}>
             {BASES.map((b) => (
               <option key={b} value={b}>
                 {t(`basis.${b === "per_serving" ? "per_serving_short" : b}`)}

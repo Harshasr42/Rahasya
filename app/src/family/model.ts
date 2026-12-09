@@ -28,7 +28,7 @@ export interface PersonalReference {
 }
 
 /** Nutrients the dashboard tracks. Total, added and free sugars are separate and never stand in for each other. */
-export const TRACKED = ["energy", "protein", "total_sugars", "added_sugars", "saturated_fat", "trans_fat", "sodium"] as const;
+export const TRACKED = ["energy", "protein", "total_sugars", "added_sugars", "saturated_fat", "trans_fat", "sodium", "fibre"] as const;
 export type TrackedNutrient = (typeof TRACKED)[number] & NutrientId;
 export const canonicalUnit = (id: TrackedNutrient) => (id === "energy" ? "kcal" : "g");
 

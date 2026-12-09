@@ -3,6 +3,7 @@
 // nutrition summary: same lookup pipeline (catalogue → Open Food Facts), lookups queued 2 at a time, checkout never
 // waits, unknown prices give a partial total, and the customer consents before WhatsApp opens for THEM to send.
 // Session-only: nothing about the customer is stored or sent to a server.
+import { fixtureParam } from "@/fixtures/gate";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -54,7 +55,7 @@ const NUTRIENT_SHORT: Record<string, string> = { energy: "Energy", total_sugars:
 
 export function RetailScreen() {
   const params = useSearchParams();
-  const sample = params.get("fixture") === "retail";
+  const sample = fixtureParam(params) === "retail";
   const [lines, setLines] = useState<Line[]>([]);
   const [step, setStep] = useState<Step>("bill");
   const [code, setCode] = useState("");

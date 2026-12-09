@@ -45,7 +45,7 @@ export interface IdentityBlock {
   incomplete: SourceId[];
 }
 
-function record(hit: SourceHit, candidate: ProductCandidate): EntryRecord | null {
+export function entryRecord(hit: SourceHit, candidate: ProductCandidate): EntryRecord | null {
   const d = hit.detail;
   if (d.k === "catalogue") {
     const product = d.products.find((p) => p.id === candidate.sourceId);
@@ -78,7 +78,7 @@ export function shapeDiscovery(d: Discovery<SourceHit>): { status: number; body:
       body: { error: d.rateLimited ? { code: "rate_limited", message: "Too many lookups right now." } : { code: "service_unavailable", message: "A product database did not answer." }, discovery },
     };
   if (d.kind === "none") return { status: 404, body: { error: { code: "not_found", message: "No exact match." }, discovery } };
-  const entries: EntryView[] = d.entries.map((e, index) => ({ index, source: e.source, matchedCode: e.matchedCode, candidate: e.candidate, nutrition: e.nutrition, cached: e.cached, record: record(e.hit, e.candidate) }));
+  const entries: EntryView[] = d.entries.map((e, index) => ({ index, source: e.source, matchedCode: e.matchedCode, candidate: e.candidate, nutrition: e.nutrition, cached: e.cached, record: entryRecord(e.hit, e.candidate) }));
   const identity: IdentityBlock = {
     verdict: d.verdict,
     reasons: d.reasons,

@@ -8,118 +8,205 @@ import { createPortal } from "react-dom";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { t } from "@/lib/i18n";
+import { setLanguage, useLanguage } from "./LanguageRoot";
 import type { EvidenceStatus, ExtractionState } from "@/types/nutrition";
 import {
   IconAlert,
-  IconBarcode,
-  IconBookmark,
   IconCheck,
   IconChevron,
   IconClose,
-  IconCompare,
   IconInfo,
-  IconMore,
   IconPencil,
   IconQuestion,
   IconRefresh,
-  IconUsers,
 } from "./icons";
 
 gsap.registerPlugin(useGSAP);
 
 const reduceMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-// ---------------------------------------------------------------- brand + header
+// ---------------------------------------------------------------- brand + header (Stitch)
 
 export function SampleBadge() {
   return (
-    <span role="status" className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-accent-wash px-3 py-1 text-[13px] font-bold text-accent-ink">
-      <span className="size-1.5 rounded-full bg-accent" aria-hidden="true" />
+    <span role="status" className="inline-flex shrink-0 items-center gap-gutter-xs whitespace-nowrap rounded-full bg-butter-yellow px-gutter-sm py-gutter-xs font-label text-label-sm text-on-butter-yellow">
       {t("app.sampleBadge")}
     </span>
   );
 }
 
+/** Brand mark from the Stitch Home header (eco on a primary circle) with the app name; used by deferred screens. */
 export function Wordmark() {
   return (
-    <span className="inline-flex items-center gap-2.5">
-      <span aria-hidden="true" className="grid size-9 place-items-center rounded-[10px] bg-primary font-[family-name:var(--font-display)] text-lg font-extrabold leading-none">
-        R
+    <span className="inline-flex items-center gap-gutter-md">
+      <span className="w-10 h-10 rounded-full bg-primary flex items-center justify-center shrink-0">
+        <Sym name="eco" className="text-on-primary text-[20px]" />
       </span>
-      <span className="flex flex-col leading-none">
-        <span className="font-[family-name:var(--font-display)] text-[17px] font-extrabold tracking-[0.06em]">{t("app.name")}</span>
-        <span className="mt-0.5 text-[12px] font-bold text-ink-3">{t("app.nameSub")}</span>
-      </span>
+      <span className="font-headline text-title-lg text-on-surface">{t("app.name")}</span>
     </span>
   );
 }
 
-/**
- * Sticky top bar: wordmark, an optional back link and the sample badge. `step` is accepted for older call sites and
- * ignored: the bottom navigation now says where you are.
- */
-export function Header({ note, back }: { sample: boolean; step?: 1 | 2 | 3; note?: string; back?: { href: string; label: string } }) {
+/** A Material Symbols Outlined glyph, exactly as Stitch writes it. */
+export function Sym({ name, className = "", fill = false }: { name: string; className?: string; fill?: boolean }) {
   return (
-    <header className="sticky top-0 z-30 border-b border-line/70 bg-bg/75 backdrop-blur-md">
-      <div className="mx-auto flex min-h-[3.75rem] max-w-xl items-center justify-between gap-3 px-4 py-2.5 lg:max-w-6xl lg:px-8 lg:pr-[34rem]">
-        {back ? (
-          <Link href={back.href} className="pressable -ml-2 inline-flex min-h-11 items-center gap-1 rounded-xl px-2 font-bold text-ink-2">
-            <IconChevron size={18} className="rotate-180" />
-            {back.label}
-          </Link>
-        ) : (
-          <Link href="/" className="pressable -m-1 rounded-xl p-1" aria-label={t("app.name")}>
-            <Wordmark />
-          </Link>
-        )}
-      </div>
-      {note && (
-        <p role="note" className="border-t border-line bg-info-wash px-4 py-2 text-center text-[14px] font-bold leading-snug text-info">
-          {note}
-        </p>
-      )}
-    </header>
+    <span className={`material-symbols-outlined ${className}`} style={fill ? { fontVariationSettings: "'FILL' 1" } : undefined} aria-hidden="true">
+      {name}
+    </span>
   );
 }
 
-// ---------------------------------------------------------------- bottom navigation (5 core features)
+/** Stitch "EN / ಕನ್ನಡ" chip; switches the app language (kept on this device). */
+export function LangChip({ className = "" }: { className?: string }) {
+  const lang = useLanguage();
+  return (
+    <button
+      type="button"
+      onClick={() => setLanguage(lang === "kn" ? "en" : "kn")}
+      className={`inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-primary-container text-on-primary-container font-label text-label-md hover:bg-sage-green transition-colors duration-state-change ${className}`}
+      aria-label={t("shell.langAria")}
+    >
+      <Sym name="translate" className="text-[16px]" />
+      <span>{lang === "kn" ? "ಕನ್ನಡ / EN" : "EN / ಕನ್ನಡ"}</span>
+    </button>
+  );
+}
 
-const TABS = [
-  { href: "/", key: "tabs.scan", icon: IconBarcode, match: ["/", "/barcode", "/scan", "/search", "/product"] },
-  { href: "/compare", key: "tabs.compare", icon: IconCompare, match: ["/compare", "/choose"] },
-  { href: "/family", key: "tabs.family", icon: IconUsers, match: ["/family"] },
-  { href: "/saved", key: "tabs.saved", icon: IconBookmark, match: ["/saved"] },
-  { href: "/more", key: "tabs.more", icon: IconMore, match: ["/more", "/retail", "/about"] },
-] as const;
+const ICON_BTN =
+  "inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface hover:bg-surface-container-low transition-colors duration-state-change";
+
+/** Stitch round icon button (40 px, outlined). */
+export function IconButton({ icon, label, className = "", ...rest }: React.ButtonHTMLAttributes<HTMLButtonElement> & { icon: string; label: string }) {
+  return (
+    <button type="button" aria-label={label} {...rest} className={`${ICON_BTN} ${className}`}>
+      <Sym name={icon} className="text-[20px]" />
+    </button>
+  );
+}
+
+/**
+ * Stitch sticky header for a sub-screen: back button, title + one line, then the language chip (and any extra actions).
+ * Older call sites that pass only `back` get the same header with the back label as the title.
+ */
+export function Header({
+  title,
+  sub,
+  back,
+  actions,
+  note,
+}: {
+  sample?: boolean;
+  step?: 1 | 2 | 3;
+  title?: string;
+  sub?: string;
+  back?: { href: string; label: string; onClick?: () => void };
+  actions?: ReactNode;
+  note?: string;
+}) {
+  return (
+    <>
+      <header className="sticky top-0 z-30 bg-surface border-b border-outline-variant px-page-margin py-gutter-md flex items-center justify-between gap-gutter-sm">
+        <div className="flex items-center gap-gutter-sm min-w-0">
+          {back && (
+            <Link href={back.href} onClick={back.onClick} aria-label={back.label} className={`${ICON_BTN} shrink-0`}>
+              <Sym name="arrow_back" className="text-[20px]" />
+            </Link>
+          )}
+          <div className="min-w-0">
+            {title ? (
+              <h1 className="font-headline text-title-lg text-on-surface">{title}</h1>
+            ) : (
+              <p className="font-headline text-title-lg text-on-surface">{back?.label ?? t("app.name")}</p>
+            )}
+            {sub && <p className="font-body text-body-sm text-on-surface-variant">{sub}</p>}
+          </div>
+        </div>
+        {actions ? (
+          <div className="flex items-center gap-gutter-xs shrink-0">
+            <LangChip />
+            {actions}
+          </div>
+        ) : (
+          <LangChip className="shrink-0" />
+        )}
+      </header>
+      {note && (
+        <p role="note" className="border-b border-outline-variant bg-surface-container-low px-page-margin py-gutter-sm text-center font-body text-body-sm text-on-surface-variant">
+          {note}
+        </p>
+      )}
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- bottom navigation (Stitch: exactly 5 tabs)
+
+type Tab = { href: string; key: string; icon: string; match: readonly string[] };
+const TABS: readonly Tab[] = [
+  { href: "/", key: "tabs.home", icon: "home", match: ["/"] },
+  { href: "/family", key: "tabs.family", icon: "group", match: ["/family"] },
+  { href: "/scan", key: "tabs.scan", icon: "qr_code_scanner", match: ["/scan", "/barcode", "/search", "/product", "/choose", "/compare"] },
+  { href: "/tracking", key: "tabs.tracking", icon: "monitoring", match: ["/tracking"] },
+  { href: "/saved", key: "tabs.saved", icon: "favorite", match: ["/saved"] },
+];
 
 export function activeTab(pathname: string): string | null {
   return TABS.find((tab) => tab.match.some((m) => (m === "/" ? pathname === "/" : pathname === m || pathname.startsWith(`${m}/`))))?.href ?? null;
 }
 
+/** Content column: 448 px everywhere (Stitch max-w-md); Comparison alone widens to 672 px (sm:max-w-2xl). */
+export const columnClass = (pathname: string) => (pathname.startsWith("/compare") ? "max-w-md sm:max-w-2xl" : "max-w-md");
+
+/** The Stitch app column: <div class="min-h-screen w-full max-w-md mx-auto bg-surface flex flex-col relative">. */
+export function AppColumn({ children }: { children: ReactNode }) {
+  const pathname = usePathname() ?? "/";
+  return <div className={`min-h-screen w-full ${columnClass(pathname)} mx-auto bg-surface flex flex-col relative`}>{children}</div>;
+}
+
 export function BottomNav() {
   const pathname = usePathname() ?? "/";
   const active = activeTab(pathname);
+  // The export draws the Scan circle two ways: with a ring when Scan, Tracking or Saved is the current tab, and plain
+  // on Home and Family. Its label is primary on Scan screens, on-surface on Home/Family and inherited elsewhere.
+  const ring = active === "/scan" || active === "/tracking" || active === "/saved";
+  const scanLabel = active === "/scan" ? "text-primary" : active === "/tracking" || active === "/saved" ? "" : "text-on-surface";
   return (
-    <nav aria-label={t("tabs.label")} className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(var(--inset-b)+0.625rem)] lg:bottom-auto lg:left-auto lg:right-[max(1rem,calc((100vw-72rem)/2+2rem))] lg:top-1.5 lg:px-0 lg:pb-0">
-      <ul className="pointer-events-auto mx-auto grid max-w-md grid-cols-5 gap-1 rounded-full border border-line-strong/70 bg-surface/85 p-1.5 shadow-[var(--shadow-lift)] backdrop-blur-xl lg:flex lg:max-w-none lg:p-1 lg:shadow-[var(--shadow-soft)]">
-        {TABS.map(({ href, key, icon: Icon }) => {
+    <nav
+      aria-label={t("tabs.label")}
+      className={`fixed bottom-0 left-1/2 -translate-x-1/2 w-full ${columnClass(pathname)} z-40 bg-surface-container-lowest border-t border-outline-variant px-gutter-sm pt-gutter-sm`}
+      style={{ paddingBottom: "calc(10px + var(--inset-b))" }}
+    >
+      <div className="grid grid-cols-5 items-center">
+        {TABS.map(({ href, key, icon }) => {
           const on = active === href;
-          return (
-            <li key={href}>
+          if (href === "/scan")
+            return (
               <Link
+                key={href}
                 href={href}
+                data-scan-tab
                 aria-current={on ? "page" : undefined}
-                className={`pressable flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-full text-[12px] font-bold lg:min-h-10 lg:flex-row lg:gap-1.5 lg:px-4 lg:text-[14px] transition-colors duration-200 ${on ? "bg-primary text-on-primary" : "text-ink-3 hover:text-ink"}`}
+                className={`flex flex-col items-center justify-center -mt-4 gap-gutter-xs ${on || !ring ? "text-primary" : "text-on-surface-variant hover:text-on-surface"}`}
               >
-                <span className="grid h-6 place-items-center lg:h-5">
-                  <Icon size={21} />
+                <span className={`w-12 h-12 rounded-full bg-primary text-on-primary shadow-md ${ring ? "ring-4 ring-primary-container " : ""}flex items-center justify-center`}>
+                  <Sym name={icon} className="text-[24px]" />
                 </span>
-                {t(key)}
+                <span className={`font-label text-label-sm ${scanLabel}`.trim()}>{t(key)}</span>
               </Link>
-            </li>
+            );
+          return (
+            <Link
+              key={href}
+              href={href}
+              aria-current={on ? "page" : undefined}
+              className={`flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs ${on ? "text-primary" : "text-on-surface-variant hover:text-on-surface"}`}
+            >
+              <Sym name={icon} className="text-[22px]" fill={on} />
+              <span className={`font-label text-label-sm${on && (href === "/tracking" || href === "/saved") ? " text-primary" : ""}`}>{t(key)}</span>
+            </Link>
           );
         })}
-      </ul>
+      </div>
     </nav>
   );
 }
@@ -127,8 +214,16 @@ export function BottomNav() {
 // ---------------------------------------------------------------- page layout helpers
 
 /** Standard screen body: 16-px gutter, room for the bottom navigation, a calm entrance. */
-export function Page({ children, className = "", wide = false }: { children: ReactNode; className?: string; wide?: boolean }) {
-  return <main className={`page-in mx-auto w-full ${wide ? "max-w-xl lg:max-w-6xl lg:px-8" : "max-w-xl lg:max-w-3xl"} px-4 pb-[calc(var(--nav-h)+2rem)] pt-5 ${className}`}>{children}</main>;
+/** Stitch <main>: page margin, 16-px top, 24-px section gap, room for the fixed bottom navigation. */
+export function Page({ children, className = "", pad = 144 }: { children: ReactNode; className?: string; wide?: boolean; pad?: 144 | 184 }) {
+  return (
+    <main
+      className={`flex-1 px-page-margin pt-gutter-lg ${pad === 184 ? "pb-44" : "pb-36"} flex flex-col gap-section ${className}`}
+      style={{ paddingBottom: `calc(${pad}px + var(--inset-b))` }}
+    >
+      {children}
+    </main>
+  );
 }
 
 export function Card({ children, className = "", as: As = "div" }: { children: ReactNode; className?: string; as?: "div" | "section" | "article" | "li" }) {

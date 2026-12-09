@@ -1,18 +1,20 @@
 "use client";
 // Search RAHASYA's checked catalogue (master plan §8). Debounced, catalogue-only (no Open Food Facts per keystroke).
 // Results are grouped by product; the user picks the exact variant / pack, so values are never mixed across variants.
-// When nothing matches, barcode and photo are one tap away.
+// When nothing matches, barcode and photo are one tap away. The same panel sits inline on Scan Food (Stitch, owner
+// decision G3: results, variants and not-found recovery below the search field; no extra screen).
+import { fixtureParam } from "@/fixtures/gate";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { destinationAfterFind, useApp } from "@/components/AppState";
-import { Alert, Button, Header } from "@/components/ui";
+import { Header, Page, Sym } from "@/components/ui";
+import { Banner, SK } from "@/components/stitchKit";
 import { CandidateCard } from "@/components/IdentityCandidates";
 import { ManualIdentityForm } from "@/components/ManualIdentityForm";
 import { buildManualHandoff } from "@/products/handoff";
 import { buildRecovery } from "@/products/recovery";
 import type { ManualIdentity } from "@/contracts/candidate";
-import { IconBarcode, IconCamera, IconChevron, IconClose } from "@/components/icons";
 import { buildSearchEntry, normalizeQuery } from "@/contracts";
 import { t } from "@/lib/i18n";
 import { searchCatalogue, searchExternal, type SearchMatch } from "@/lib/products";
@@ -33,11 +35,23 @@ type Remote = { for: string; res: Exclude<Res, { k: "idle" }> };
 type Ext = { for: string; res: { k: "loading" } | { k: "done"; candidates: ProductCandidate[] } | { k: "error"; message: string; retry: boolean } };
 const DEBOUNCE_MS = 300;
 
+/** `/search` keeps its own page; Scan Food embeds the same panel under "Or find a product manually". */
 export function SearchScreen() {
+  return (
+    <>
+      <Header title={t("search.title")} sub={t("search.scope")} back={{ href: "/scan", label: t("tabs.scan") }} />
+      <Page>
+        <SearchPanel />
+      </Page>
+    </>
+  );
+}
+
+export function SearchPanel({ heading }: { heading?: string }) {
   const params = useSearchParams();
   const router = useRouter();
   const { data, update, reset, ready } = useApp();
-  const sample = params.get("fixture") === "catalogue";
+  const sample = fixtureParam(params) === "catalogue";
   const q = data.searchDraft;
   const nq = normalizeQuery(q);
   const pq = useMemo(() => parseQuery(nq), [nq]);
@@ -147,21 +161,25 @@ export function SearchScreen() {
   }
 
   if (!ready) return null;
+  const note = "font-body text-body-sm text-on-surface-variant px-gutter-sm";
+  const cardBtn =
+    "w-full text-left bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-md shadow-sm flex items-center gap-gutter-md hover:border-sage-green active:scale-[0.99] transition-colors duration-state-change";
   return (
-    <>
-      <Header sample={sample} step={1} />
-      <main className="page-in mx-auto w-full max-w-xl px-4 pb-[calc(var(--nav-h)+2rem)] pt-5">
-        <h1 className="text-3xl font-semibold sm:text-4xl">{t("search.title")}</h1>
-        <p className="mt-1 text-ink-2">{t("search.scope")}</p>
-        <form
-          role="search"
-          className="relative mt-4"
-          onSubmit={(e) => {
-            e.preventDefault(); // Enter searches at once, without waiting for the pause
-            if (pq.kind === "barcode") lookUpBarcode(pq.code);
-            else if (searchable && !sample) run(nq);
-          }}
-        >
+    <section aria-labelledby="search-heading" className="flex flex-col gap-gutter-sm">
+      <h2 id="search-heading" className={heading ? "font-headline text-title-md text-on-surface" : "sr-only"}>
+        {heading ?? t("search.title")}
+      </h2>
+      <form
+        role="search"
+        className="flex items-center gap-gutter-sm"
+        onSubmit={(e) => {
+          e.preventDefault(); // Enter searches at once, without waiting for the pause
+          if (pq.kind === "barcode") lookUpBarcode(pq.code);
+          else if (searchable && !sample) run(nq);
+        }}
+      >
+        <div className="relative flex-1">
+          <Sym name="search" className="text-on-surface-variant text-[20px] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <label htmlFor="q" className="sr-only">
             {t("search.placeholder")}
           </label>
@@ -186,143 +204,148 @@ export function SearchScreen() {
                 }
               }
             }}
-            placeholder={t("search.placeholder")}
-            className="min-h-14 w-full rounded-2xl border border-line bg-surface px-4 pr-14 text-lg font-bold [&::-webkit-search-cancel-button]:hidden"
+            placeholder={t("stitch.scanFood.searchPlaceholder")}
+            className={`w-full rounded-full border border-outline-variant bg-surface-container-lowest pl-10 ${q ? "pr-10" : "pr-gutter-md"} py-gutter-sm font-body text-body-md text-on-surface placeholder:text-[#6b7280] focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary [&::-webkit-search-cancel-button]:hidden`}
           />
           {q && (
-            <button type="button" onClick={clear} aria-label={t("search.clear")} className="pressable absolute right-1 top-1/2 grid size-12 -translate-y-1/2 place-items-center rounded-xl">
-              <IconClose size={18} />
+            <button type="button" onClick={clear} aria-label={t("search.clear")} className="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface">
+              <Sym name="close" className="text-[18px]" />
             </button>
           )}
-        </form>
-        {q.trim().length === 1 && <p className="mt-2 text-[14px] text-ink-3">{t("search.minChars")}</p>}
-        {pq.kind === "text" && !pq.tokens.length && <p className="mt-2 text-[14px] text-ink-3">{t("search.needsName")}</p>}
-        {pq.kind === "bad_barcode" && <p role="alert" className="mt-2 font-bold text-danger">{t(pq.reason === "bad_check_digit" ? "barcode.badCheckDigit" : "search.badBarcode")}</p>}
-        {pq.kind === "barcode" && (
-          <div className="mt-3 rounded-2xl border border-line bg-surface p-4">
-            <p className="break-words font-bold">{t("search.looksLikeBarcode", { code: pq.code })}</p>
-            <Button className="mt-2 w-full" onClick={() => lookUpBarcode(pq.code)}>
-              <IconBarcode size={20} /> {t("search.lookupBarcode")}
-            </Button>
+        </div>
+        <button type="submit" className="px-gutter-lg py-gutter-sm rounded-full bg-primary-container text-on-primary-container font-label text-label-md shrink-0 hover:bg-sage-green transition-colors duration-state-change">
+          {t("stitch.scanFood.searchBtn")}
+        </button>
+      </form>
+      {q.trim().length === 1 && <p className={note}>{t("search.minChars")}</p>}
+      {pq.kind === "text" && !pq.tokens.length && <p className={note}>{t("search.needsName")}</p>}
+      {pq.kind === "bad_barcode" && (
+        <p role="alert" className="font-label text-label-md text-error px-gutter-sm">
+          {t(pq.reason === "bad_check_digit" ? "barcode.badCheckDigit" : "search.badBarcode")}
+        </p>
+      )}
+      {pq.kind === "barcode" && (
+        <div className={`${SK.card} flex flex-col gap-gutter-sm`}>
+          <p className="font-headline text-title-md text-on-surface break-words">{t("search.looksLikeBarcode", { code: pq.code })}</p>
+          <button type="button" className={SK.primary} onClick={() => lookUpBarcode(pq.code)}>
+            <Sym name="barcode_scanner" className="text-[20px]" /> <span>{t("search.lookupBarcode")}</span>
+          </button>
+        </div>
+      )}
+
+      <div aria-live="polite" className="flex flex-col gap-gutter-sm empty:-mt-gutter-sm" ref={list} onKeyDown={onListKey}>
+        {res.k === "loading" && <p className={note}>{t("search.searching")}</p>}
+        {res.k === "error" && (
+          <Banner tone="error" icon="error" title={t(res.message)} actions={res.retry ? <button type="button" className={SK.pillPrimary} onClick={() => run(nq)}>{t("barcode.tryAgain")}</button> : undefined} />
+        )}
+        {chooseError && <Banner tone="error" icon="error" title={t("search.chooseFailed")} />}
+
+        {open ? (
+          <section aria-labelledby="variant-heading" className="flex flex-col gap-gutter-sm">
+            <div>
+              <h3 id="variant-heading" className="font-headline text-title-md text-on-surface">
+                {open.brand} {open.name}
+              </h3>
+              <p className="font-body text-body-sm text-on-surface-variant">{t("search.pickVariant")}</p>
+            </div>
+            <ul className="flex flex-col gap-gutter-sm">
+              {open.variants.map((p) => (
+                <li key={p.id}>
+                  <button type="button" onClick={() => choose(p)} className={cardBtn}>
+                    <span className="flex-1 min-w-0 font-headline text-title-md text-on-surface">{p.variant}</span>
+                    <span className="flex items-center gap-gutter-xs font-body text-body-sm text-on-surface-variant tabular-nums shrink-0">
+                      {packNote(p.id) && <span>{t("search.packDiffers")} · </span>}
+                      {p.netQty} {p.netUnit} <Sym name="chevron_right" className="text-[18px]" />
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <button type="button" onClick={() => setOpen(null)} className="self-start font-label text-label-md text-primary hover:underline">
+              {t("search.back")}
+            </button>
+          </section>
+        ) : (
+          groups.length > 0 && (
+            <ul className="flex flex-col gap-gutter-sm">
+              {groups.map((g) => (
+                <li key={g.key}>
+                  <button type="button" onClick={() => pickGroup(g)} className={cardBtn}>
+                    <span className="w-10 h-10 rounded-md bg-surface-container-low flex items-center justify-center shrink-0">
+                      <Sym name="inventory_2" className="text-on-surface-variant text-[20px]" />
+                    </span>
+                    <span className="flex-1 min-w-0">
+                      <span className="block font-headline text-title-md text-on-surface">
+                        {g.brand} {g.name}
+                      </span>
+                      <span className="block font-body text-body-sm text-on-surface-variant">
+                        {g.variants.length === 1 ? `${g.variants[0].variant} · ${g.variants[0].netQty} ${g.variants[0].netUnit}` : t("search.variants", { n: g.variants.length })}
+                      </span>
+                    </span>
+                    <Sym name="chevron_right" className="text-on-surface-variant text-[18px] shrink-0" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )
+        )}
+
+        {fuzzyOnly && !open && <p className={note}>{t("search.fuzzy")}</p>}
+        {res.k === "done" && res.hasMore && !open && <p className={note}>{t("search.hasMore")}</p>}
+
+        {res.k === "done" && groups.length === 0 && (
+          <div className="rounded-xl border border-dashed border-outline bg-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-sm">
+            <p className="font-headline text-title-md text-on-surface">{t("search.none")}</p>
+            <div className="flex flex-wrap gap-gutter-xs">
+              <Link href="/barcode" onClick={keepQuery} className={`${SK.pillPrimary} inline-flex items-center gap-gutter-xs`}>
+                <Sym name="barcode_scanner" className="text-[16px]" /> {t("home.scanBarcode")}
+              </Link>
+              <Link href="/scan" onClick={keepQuery} className={`${SK.pillOutline} inline-flex items-center gap-gutter-xs`}>
+                <Sym name="photo_camera" className="text-[16px]" /> {t("home.photoLabel")}
+              </Link>
+            </div>
+            {!sample && (
+              <button type="button" onClick={() => setManualOpen(true)} className="self-start font-label text-label-md text-primary hover:underline">
+                {t("recovery.manualIdentity")}
+              </button>
+            )}
           </div>
         )}
 
-        <div aria-live="polite" className="mt-4" ref={list} onKeyDown={onListKey}>
-          {res.k === "loading" && <p className="font-bold">{t("search.searching")}</p>}
-          {res.k === "error" && (
-            <Alert>
-              <p>{t(res.message)}</p>
-              {res.retry && (
-                <Button variant="secondary" className="mt-2" onClick={() => run(nq)}>
-                  {t("barcode.tryAgain")}
-                </Button>
-              )}
-            </Alert>
-          )}
-          {chooseError && <Alert>{t("search.chooseFailed")}</Alert>}
-
-          {open ? (
-            <section>
-              <h2 className="text-lg font-semibold">
-                {open.brand} {open.name}
-              </h2>
-              <p className="text-ink-2">{t("search.pickVariant")}</p>
-              <ul className="mt-2 divide-y divide-line rounded-2xl border border-line bg-surface">
-                {open.variants.map((p) => (
-                  <li key={p.id}>
-                    <button type="button" onClick={() => choose(p)} className="pressable flex min-h-14 w-full items-center justify-between gap-3 px-4 text-left">
-                      <span className="font-bold">{p.variant}</span>
-                      <span className="flex items-center gap-1 text-ink-2">
-                        {packNote(p.id) && <span className="text-[13px] text-ink-3">{t("search.packDiffers")} · </span>}
-                        {p.netQty} {p.netUnit} <IconChevron size={18} />
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              <button type="button" onClick={() => setOpen(null)} className="mt-2 min-h-11 font-bold underline decoration-primary decoration-2">
-                {t("search.back")}
+        {/* Wider search: an explicit action (never per keystroke). Results are candidates; choosing one runs the barcode lookup. */}
+        {!sample && searchable && (res.k === "done" || res.k === "error") && !open && (
+          <section aria-labelledby="ext-h" className={`${SK.card} flex flex-col gap-gutter-sm`}>
+            <h3 id="ext-h" className="font-headline text-title-md text-on-surface">
+              {t("search.moreTitle")}
+            </h3>
+            <p className="font-body text-body-sm text-on-surface-variant">{t("search.moreNote")}</p>
+            {(!extNow || extNow.k === "error") && (
+              <button type="button" className={`${SK.pillOutline} self-start`} onClick={runExternal}>
+                {t(extNow?.k === "error" && extNow.retry ? "barcode.tryAgain" : "search.moreButton")}
               </button>
-            </section>
-          ) : (
-            groups.length > 0 && (
-              <ul className="divide-y divide-line rounded-2xl border border-line bg-surface">
-                {groups.map((g) => (
-                  <li key={g.key}>
-                    <button type="button" onClick={() => pickGroup(g)} className="pressable flex min-h-14 w-full items-center justify-between gap-3 px-4 py-2 text-left">
-                      <span>
-                        <span className="block font-bold">
-                          {g.brand} {g.name}
-                        </span>
-                        <span className="text-[14px] text-ink-2">
-                          {g.variants.length === 1 ? `${g.variants[0].variant} · ${g.variants[0].netQty} ${g.variants[0].netUnit}` : t("search.variants", { n: g.variants.length })}
-                        </span>
-                      </span>
-                      <IconChevron size={18} />
-                    </button>
-                  </li>
+            )}
+            {extNow?.k === "loading" && <p className={note}>{t("search.searching")}</p>}
+            {extNow?.k === "error" && <Banner tone="error" icon="error" title={t(extNow.message)} />}
+            {extNow?.k === "done" && extNow.candidates.length === 0 && <p className={note}>{t("search.moreNone")}</p>}
+            {extNow?.k === "done" && extNow.candidates.length > 0 && (
+              <ul className="flex flex-col gap-gutter-sm">
+                {extNow.candidates.map((c) => (
+                  <CandidateCard key={c.sourceId} entry={{ candidate: c }} onConfirm={c.barcode ? () => lookUpBarcode(c.barcode!) : undefined} confirmLabel={t("search.lookupThis")} />
                 ))}
               </ul>
-            )
-          )}
-
-          {fuzzyOnly && !open && <p className="mt-2 text-[14px] text-ink-3">{t("search.fuzzy")}</p>}
-          {res.k === "done" && res.hasMore && !open && <p className="mt-2 text-[14px] text-ink-3">{t("search.hasMore")}</p>}
-
-          {res.k === "done" && groups.length === 0 && (
-            <div className="rounded-2xl border border-dashed border-line-strong bg-surface p-4">
-              <p className="font-bold">{t("search.none")}</p>
-              <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                <Link href="/barcode" onClick={keepQuery} className="pressable flex min-h-12 items-center justify-center gap-2 rounded-xl border border-line bg-primary px-4 font-bold">
-                  <IconBarcode size={20} /> {t("home.scanBarcode")}
-                </Link>
-                <Link href="/scan" onClick={keepQuery} className="pressable flex min-h-12 items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 font-bold">
-                  <IconCamera size={20} /> {t("home.photoLabel")}
-                </Link>
-              </div>
-              {!sample && (
-                <button type="button" onClick={() => setManualOpen(true)} className="pressable mt-2 min-h-11 font-bold underline decoration-primary decoration-2">
-                  {t("recovery.manualIdentity")}
-                </button>
-              )}
-            </div>
-          )}
-
-          {/* Wider search: an explicit action (never per keystroke). Results are candidates; choosing one runs the barcode lookup. */}
-          {!sample && searchable && (res.k === "done" || res.k === "error") && !open && (
-            <section aria-labelledby="ext-h" className="mt-4 rounded-2xl border border-line bg-surface p-4">
-              <h2 id="ext-h" className="font-bold">
-                {t("search.moreTitle")}
-              </h2>
-              <p className="mt-1 text-[14px] text-ink-3">{t("search.moreNote")}</p>
-              {(!extNow || extNow.k === "error") && (
-                <Button variant="secondary" className="mt-2" onClick={runExternal}>
-                  {t(extNow?.k === "error" && extNow.retry ? "barcode.tryAgain" : "search.moreButton")}
-                </Button>
-              )}
-              {extNow?.k === "loading" && <p className="mt-2 font-bold">{t("search.searching")}</p>}
-              {extNow?.k === "error" && <Alert><p>{t(extNow.message)}</p></Alert>}
-              {extNow?.k === "done" && extNow.candidates.length === 0 && <p className="mt-2 font-bold">{t("search.moreNone")}</p>}
-              {extNow?.k === "done" && extNow.candidates.length > 0 && (
-                <ul className="mt-3 space-y-3">
-                  {extNow.candidates.map((c) => (
-                    <CandidateCard key={c.sourceId} entry={{ candidate: c }} onConfirm={c.barcode ? () => lookUpBarcode(c.barcode!) : undefined} confirmLabel={t("search.lookupThis")} />
-                  ))}
-                </ul>
-              )}
-            </section>
-          )}
-        </div>
-        {res.k === "idle" && pq.kind !== "barcode" && (
-          <p className="mt-4 text-[14px] text-ink-3">
-            {t("search.tip")}{" "}
-            <Link href="/barcode" className="font-bold underline decoration-primary decoration-2">
-              {t("home.scanBarcode")}
-            </Link>
-          </p>
+            )}
+          </section>
         )}
-      </main>
+      </div>
+      {!heading && res.k === "idle" && pq.kind !== "barcode" && (
+        <p className={note}>
+          {t("search.tip")}{" "}
+          <Link href="/barcode" className="font-label text-primary hover:underline">
+            {t("home.scanBarcode")}
+          </Link>
+        </p>
+      )}
       {manualOpen && <ManualIdentityForm code={null} initialName={nq} onSubmit={submitManual} onClose={() => setManualOpen(false)} />}
-    </>
+    </section>
   );
 }

@@ -4,6 +4,7 @@
 // time and two dates. No family or health data, no photos. Memory fallback when IndexedDB is unavailable.
 import type { Current } from "./productView";
 import type { SanityResult } from "@/nutrition/sanity";
+import type { Portion } from "@/types/nutrition";
 
 export interface Snapshot {
   v: 1;
@@ -13,9 +14,11 @@ export interface Snapshot {
   sanity: Pick<SanityResult, "state" | "version"> | null;
   sample: boolean;
   savedAt: string;
+  /** "Save Calculation": the portion the user chose, restored when the product is reopened. */
+  portion?: Portion;
 }
 
-const KEY_RULE = /^(scan|barcode|catalogue|sample):[\w:-]{1,80}$/;
+const KEY_RULE = /^(scan|barcode|catalogue|sample|local):[\w:-]{1,80}$/;
 export function isValidSnapshot(x: unknown): x is Snapshot {
   if (!x || typeof x !== "object") return false;
   const s = x as Snapshot;
@@ -32,8 +35,8 @@ export function isValidSnapshot(x: unknown): x is Snapshot {
   );
 }
 
-export function makeSnapshot(key: string, current: Current, sanity: SanityResult | null, sample: boolean, now = new Date()): Snapshot {
-  return { v: 1, key, current: structuredClone(current), sanity: sanity ? { state: sanity.state, version: sanity.version } : null, sample, savedAt: now.toISOString() };
+export function makeSnapshot(key: string, current: Current, sanity: SanityResult | null, sample: boolean, now = new Date(), portion?: Portion): Snapshot {
+  return { v: 1, key, current: structuredClone(current), sanity: sanity ? { state: sanity.state, version: sanity.version } : null, sample, savedAt: now.toISOString(), ...(portion ? { portion: structuredClone(portion) } : {}) };
 }
 
 // ---------------------------------------------------------------- storage

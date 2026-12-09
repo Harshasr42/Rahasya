@@ -17,13 +17,23 @@ export function watchErrors(page: Page) {
   return errors;
 }
 
+/** The product's name on Calculate Portion (the h1 is the screen title). */
+export const productName = (page: Page) => page.locator("[data-product-name]");
+
+/** Calculate Portion: pick who will consume it, then "Add to Food Log". */
+export async function addToLog(page: Page, name: string) {
+  await page.getByRole("group", { name: "Who will consume this?" }).getByRole("button", { name }).click();
+  await page.getByRole("button", { name: "Add to Food Log" }).click();
+  await expect(page.getByText("Added to food log")).toBeVisible();
+}
+
 /** Open the recorded Boost record through the sample barcode flow (offline, no network). */
 export async function openSampleBoost(page: Page) {
   await page.goto("/barcode?fixture=barcode");
   await page.getByLabel(/type the barcode/i).fill("8909106018327");
   await page.getByRole("button", { name: "Find" }).click();
   await expect(page).toHaveURL(/\/product$/);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText(/Boost/);
+  await expect(productName(page)).toContainText(/Boost/);
 }
 
 /** A real, decodable, sharp JPEG (noise) made in the page: passes the photo checks without any warning. */
@@ -47,9 +57,7 @@ export async function makePhoto(page: Page): Promise<{ name: string; mimeType: s
 /** Sample-mode label photo flow: choose a photo for the nutrition panel, then "Use these photos". */
 export async function photographLabelInSampleMode(page: Page) {
   const photo = await makePhoto(page);
-  const nut = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Nutrition information panel" }) });
-  const [fc] = await Promise.all([page.waitForEvent("filechooser"), nut.getByRole("button", { name: "Choose from gallery" }).click()]);
+  const [fc] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("button", { name: /Upload from Gallery/ }).click()]);
   await fc.setFiles(photo);
-  await expect(nut.getByRole("img")).toBeVisible();
-  await page.getByRole("button", { name: "Use these photos" }).click();
+  await page.getByRole("button", { name: "Extract Nutrition Information" }).click();
 }

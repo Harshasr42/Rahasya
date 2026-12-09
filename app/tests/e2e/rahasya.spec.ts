@@ -6,7 +6,8 @@ import { expectNoOverflow, openSampleBoost, watchErrors } from "./helpers";
 // 1×1 PNG
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
 
-test("RC-01 evidence photo kept on device → draft (template when AI unavailable) → edit → copy → portal, never submitted @rahasya", async ({ page, context }) => {
+// Rahasya Connect is kept in the code (unit-tested) but is not in the approved visible design (Phase 2 brief, T7).
+test.skip("RC-01 evidence photo kept on device → draft (template when AI unavailable) → edit → copy → portal, never submitted @rahasya", async ({ page, context }) => {
   const errors = watchErrors(page);
   await context.grantPermissions(["clipboard-read", "clipboard-write"]).catch(() => undefined);
   const uploads: string[] = [];

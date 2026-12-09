@@ -4,6 +4,7 @@
 // always on screen, and the typed/scanned code is kept in app state so switching never loses progress.
 // The server asks every product source (src/products/productDiscovery.ts); "not found" opens a recovery flow, never
 // a dead end, and every failure is a plain sentence with a next step.
+import { fixtureParam } from "@/fixtures/gate";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -50,7 +51,7 @@ export function BarcodeScreen() {
   const params = useSearchParams();
   const router = useRouter();
   const { data, update, reset, ready } = useApp();
-  const sample = params.get("fixture") === "barcode";
+  const sample = fixtureParam(params) === "barcode";
   const [phaseState, setPhase] = useState<Phase>({ k: "idle" });
   /** The "name the product yourself" sheet (open for this barcode, or none). */
   const [manual, setManual] = useState<{ code: string | null } | null>(null);

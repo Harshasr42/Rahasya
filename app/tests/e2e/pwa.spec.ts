@@ -1,5 +1,6 @@
 // PWA (FINAL-BUILD-PLAN Phase 6): manifest, and the app shell + a saved product open with the network OFF.
 import { test, expect } from "@playwright/test";
+import { productName } from "./helpers";
 import { stubBarcode, typeBarcode } from "./stubs";
 
 test.use({ serviceWorkers: "allow" });
@@ -14,7 +15,8 @@ test("PWA-02 offline: the Saved page and a saved product open with the network o
   await stubBarcode(page); // context-level SW requests are not stubbed, so this test stays on recorded sample data
   await page.goto("/barcode?fixture=barcode");
   await typeBarcode(page, "8909106018327");
-  await page.getByRole("button", { name: /Save on this device/ }).click();
+  await page.getByRole("button", { name: "Save Calculation" }).click();
+  await expect(page.getByText("Calculation saved")).toBeVisible();
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
   });
@@ -26,7 +28,7 @@ test("PWA-02 offline: the Saved page and a saved product open with the network o
   await expect(page.getByRole("heading", { level: 1, name: "Saved" })).toBeVisible();
   const starred = page.locator("section", { has: page.getByRole("heading", { name: "Starred" }) });
   await starred.getByRole("link", { name: /Boost/ }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Boost/);
+  await expect(productName(page)).toHaveText(/Boost/);
   await expect(page.getByText(/Saved copy from/)).toBeVisible();
   const keys = await page.evaluate(async () => {
     const out: string[] = [];

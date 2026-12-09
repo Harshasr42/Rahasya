@@ -3,10 +3,12 @@
 // reopen the product (DB scan id, barcode, catalogue id or sample name), a label and a time. No photos, no values,
 // no personal data. This is not a server save: the UI says "on this device". (Server-side saved products need
 // migration 0003, which is not yet approved.)
+import { FIXTURES_ENABLED } from "@/fixtures/gate";
 import { useSyncExternalStore } from "react";
 import { clearSnapshots, deleteSnapshot } from "./snapshots";
 
-export type RecentKind = "scan" | "barcode" | "catalogue" | "sample";
+/** "local": typed by the user and held on this device only; it reopens from its saved snapshot. */
+export type RecentKind = "scan" | "barcode" | "catalogue" | "sample" | "local";
 export interface RecentEntry {
   kind: RecentKind;
   /** scan uuid | barcode digits | catalogue id | sample name */
@@ -29,6 +31,7 @@ const REF_RULE: Record<RecentKind, RegExp> = {
   barcode: /^\d{8,14}$/,
   catalogue: /^[\w:-]{1,80}$/,
   sample: /^[a-z]{1,20}$/,
+  local: /^[0-9a-f-]{36}$/i,
 };
 export function isValidEntry(e: unknown): e is RecentEntry {
   if (!e || typeof e !== "object") return false;
@@ -66,7 +69,7 @@ function read(): RecentEntry[] {
   if (cache) return cache;
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? "[]") as unknown;
-    cache = Array.isArray(raw) ? raw.filter(isValidEntry) : [];
+    cache = Array.isArray(raw) ? raw.filter(isValidEntry).filter((e) => FIXTURES_ENABLED || !e.sample) : [];
   } catch {
     cache = []; // private mode / blocked storage: works for this session only
   }

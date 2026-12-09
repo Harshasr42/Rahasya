@@ -2,6 +2,7 @@
 // Client state shared by the screens. An external store kept in sessionStorage (a per-tab convenience only):
 // in live mode the server is the source of truth; fixture state is sample data.
 // useSyncExternalStore reads it without a hydration mismatch (server snapshot = INITIAL) without setState-in-effect.
+import { FIXTURES_ENABLED } from "@/fixtures/gate";
 import { createContext, useCallback, useContext, useMemo, useSyncExternalStore, type ReactNode } from "react";
 import type { IdentityHandoff, ProductEntry, ProductInfo } from "@/contracts";
 import type { RecoveryContext } from "@/products/recovery";
@@ -11,6 +12,7 @@ import type { LensTarget } from "@/nutrition/familyLens";
 import type { Goal } from "@/nutrition/alternatives";
 import type { MatchInfo } from "@/lib/match";
 import type { Decision, FieldResult } from "@/nutrition/labelVerify";
+import type { Snapshot } from "@/saved/snapshot";
 
 /** Result of checking a database record against the user's packet photo. Both sources are kept unchanged. */
 export interface Verification {
@@ -78,6 +80,10 @@ export interface AppData {
   identity: IdentityHandoff | null;
   /** What to keep when identification failed or was rejected (barcode, query, turned-down candidates, provider outcomes). */
   recovery: RecoveryContext | null;
+  /** Scan Food "Checking for" (Stitch): the family member a check is for, carried to Calculate Portion. Never logs. */
+  checkingFor: string | null;
+  /** The comparison opened from Choose Better or Saved (a snapshot of both products). */
+  comparison: { snapshot: Snapshot; from: "choose" | "saved" } | null;
 }
 
 const KEY = "rahasya.state.v1";
@@ -99,6 +105,8 @@ export const INITIAL: AppData = {
   entry: null,
   identity: null,
   recovery: null,
+  checkingFor: null,
+  comparison: null,
 };
 
 // ---- external store ----
@@ -109,6 +117,7 @@ function load(): AppData {
   try {
     const raw = sessionStorage.getItem(KEY);
     state = raw ? { ...INITIAL, ...(JSON.parse(raw) as Partial<AppData>) } : INITIAL;
+    if (!FIXTURES_ENABLED && state.mode?.kind === "fixture") state = INITIAL; // never show sample data as real
   } catch {
     state = INITIAL; // storage unavailable: start fresh
   }
@@ -149,7 +158,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }, []);
   // A new product resets the product state, but never the compare slots the user is building.
   const reset = useCallback<Ctx["reset"]>(
-    (mode) => write({ ...INITIAL, mode, barcodeDraft: load().barcodeDraft, searchDraft: load().searchDraft, compare: load().compare, pickingSlot: load().pickingSlot, verifyRef: load().verifyRef, recovery: load().recovery }),
+    (mode) => write({ ...INITIAL, mode, barcodeDraft: load().barcodeDraft, searchDraft: load().searchDraft, compare: load().compare, pickingSlot: load().pickingSlot, verifyRef: load().verifyRef, recovery: load().recovery, checkingFor: load().checkingFor, comparison: load().comparison }),
     [],
   );
   const value = useMemo(() => ({ data, update, reset, ready }), [data, update, reset, ready]);
@@ -169,6 +178,6 @@ export function useApp(): Ctx {
 export function destinationAfterFind(current: CurrentProduct, update: Ctx["update"]): "/compare" | "/product" {
   const slot = load().pickingSlot;
   if (!slot) return "/product";
-  update((d) => ({ compare: { ...d.compare, [slot]: current }, pickingSlot: null }));
+  update((d) => ({ compare: { ...d.compare, [slot]: current }, pickingSlot: null, comparison: null }));
   return "/compare";
 }

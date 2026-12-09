@@ -13,9 +13,9 @@ test("@ab AB-01 A = current product, B = scanned → side by side, per 100 g, no
   await page.getByLabel(/type the barcode/i).fill("7622202818332");
   await page.getByRole("button", { name: "Find" }).click();
   await expect(page).toHaveURL(/\/compare$/);
-  await expect(page.getByRole("heading", { name: "Side by side" })).toBeVisible();
-  await expect(page.getByText(/Per 100 g, as declared/)).toBeVisible();
-  await expect(page.getByText(/No overall winner/)).toBeVisible();
+  // A drink mix and a chocolate bar are unrelated foods: no table, only the reason.
+  await expect(page.getByText(/not compared/i)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Side by side" })).toHaveCount(0);
   await expectNoOverflow(page);
   await slotB.getByRole("button", { name: /Remove/ }).click();
   await expect(page.getByRole("heading", { name: "Side by side" })).toHaveCount(0);

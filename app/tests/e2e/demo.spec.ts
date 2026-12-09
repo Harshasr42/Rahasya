@@ -3,7 +3,7 @@
 //            route is refused so the labelled standard summary shows, as it does without a key)
 //   offline: every /api request blocked; the same journey on the built-in sample records
 import { test, expect, type Page, type BrowserContext } from "@playwright/test";
-import { expectNoOverflow, watchErrors } from "./helpers";
+import { expectNoOverflow, watchErrors, addToLog, productName } from "./helpers";
 import { LIVE } from "./stubs";
 import { sampleCompare } from "../../src/fixtures/sampleCompare";
 import type { ProductInfo } from "../../src/contracts";
@@ -34,7 +34,7 @@ async function blockApi(context: BrowserContext) {
   await context.route("**/api/**", (r) => r.abort("internetdisconnected"));
 }
 
-const nav = (page: Page, name: string) => page.getByRole("navigation", { name: "Main sections" }).getByRole("link", { name }).click();
+const nav = (page: Page, name: string) => page.getByRole("navigation", { name: "Primary navigation" }).getByRole("link", { name }).click();
 async function find(page: Page, mode: Mode, code: string) {
   await page.goto(mode === "live" ? "/barcode" : "/barcode?fixture=barcode");
   await page.getByLabel(/type the barcode/i).fill(code);
@@ -56,11 +56,9 @@ async function journey(page: Page, context: BrowserContext, mode: Mode) {
   await addMember(page, "Asha", { self: true });
   await addMember(page, "Chinnu", { age: "4–8 years" });
   await find(page, mode, "8909106018327");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Boost/);
-  await page.getByRole("radio", { name: /Half packet/ }).first().click();
-  await expect(page.getByTestId("teaspoons")).toContainText("total sugar");
-  await page.getByRole("button", { name: "Allergens, diet and ingredients" }).click();
-  await expect(page.getByText(/^Milk: /)).toBeVisible();
+  await expect(productName(page)).toHaveText(/Boost/);
+  // Label intelligence (teaspoons, allergens, decoder) is not in the approved Stitch layouts (owner decision G2).
+  await page.getByRole("button", { name: /Half packet/ }).first().click();
   await expectNoOverflow(page);
 
   // 2) Glucon-D → sanity flag (recorded community record; not among the offline samples)
@@ -68,11 +66,11 @@ async function journey(page: Page, context: BrowserContext, mode: Mode) {
     await find(page, mode, "8901542016226");
     await expect(page.getByText("Looks inconsistent — check the packet")).toBeVisible();
     await find(page, mode, "8909106018327");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Boost/);
+    await expect(productName(page)).toHaveText(/Boost/);
   }
 
   // 3) Compare alternatives → Why this?
-  await nav(page, "Compare");
+  await page.goto("/compare");
   await page.getByRole("link", { name: /Alternatives to Boost/ }).click();
   await page.getByRole("button", { name: "Why this?" }).first().click();
   await expect(page.getByText(/records match this category/).first()).toBeVisible();
@@ -86,15 +84,12 @@ async function journey(page: Page, context: BrowserContext, mode: Mode) {
   await slotB.getByRole("button", { name: "Scan or type a barcode" }).click();
   await page.getByLabel(/type the barcode/i).fill("7622202818332");
   await page.getByRole("button", { name: "Find" }).click();
-  await expect(page.getByRole("heading", { name: "Side by side" })).toBeVisible();
-  await expect(page.getByText(/No overall winner/)).toBeVisible();
+  await expect(page.getByText(/different kinds of food/)).toBeVisible(); // a drink mix and a chocolate bar
   await expectNoOverflow(page);
 
   // 5) Family: Who is this for? → Add to today → dashboard
   await find(page, mode, "8909106018327");
-  const who = page.locator("#who");
-  await who.getByRole("button", { name: "Add to Asha’s today" }).click();
-  await expect(who.getByText("Added to today")).toBeVisible();
+  await addToLog(page, "Asha");
   await nav(page, "Family");
   await expect(page.getByText(/Within their limits|Near a limit|Over a limit/).first()).toBeVisible();
   await page.getByRole("link", { name: /Asha/ }).click();
@@ -103,8 +98,8 @@ async function journey(page: Page, context: BrowserContext, mode: Mode) {
 
   // 6) Save → reopen with the network OFF (service worker shell + IndexedDB copy)
   await find(page, mode, "8909106018327");
-  await page.getByRole("button", { name: /Save on this device/ }).click();
-  await expect(page.getByText(/opens offline too/)).toBeVisible();
+  await page.getByRole("button", { name: "Save Calculation" }).click();
+  await expect(page.getByText("Calculation saved")).toBeVisible();
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined)); // shell + its files precached
   await context.setOffline(true);
   await page.goto("/saved");
@@ -137,22 +132,7 @@ async function journey(page: Page, context: BrowserContext, mode: Mode) {
   await expect(page.getByText("WhatsApp opened with your summary.")).toBeVisible();
   await expectNoOverflow(page);
 
-  // 8) Rahasya Connect (sample label: concern needs a product read from the packet)
-  await find(page, "offline", "8909106018327");
-  await page.getByRole("button", { name: "Report a concern" }).first().click();
-  await page.getByRole("button", { name: "I suspect something is wrong" }).click();
-  await page.getByRole("button", { name: /misleading nutrition/ }).click();
-  await page.getByRole("button", { name: "Next" }).click();
-  await page.getByRole("button", { name: "Next" }).click();
-  await page.getByLabel("Describe what you noticed").fill("The front says no added sugar.");
-  await page.getByLabel("Photos of the packet (optional)").setInputFiles({ name: "label.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64") });
-  await expect(page.getByRole("img", { name: "label.png" })).toBeVisible();
-  await page.getByRole("button", { name: "Write a draft for me" }).click();
-  await expect(page.getByText("Standard draft (AI not available)", { exact: false })).toBeVisible();
-  await page.getByRole("button", { name: "Copy message" }).click();
-  await page.getByRole("button", { name: "Next" }).click();
-  await expect(page.getByRole("link", { name: /Open official FSSAI Food Safety Connect/ })).toBeVisible();
-  await page.keyboard.press("Escape");
+  // 8) Rahasya Connect is kept in the code but is not in the approved visible design (Phase 2 brief, T7).
 
   // 9) Frooti → not found → recovery → type values by hand
   await find(page, mode, "8902579000738");

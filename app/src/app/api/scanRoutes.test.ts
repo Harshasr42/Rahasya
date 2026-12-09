@@ -1,0 +1,163 @@
+// Route tests for the Review Nutrition flows: /api/extract (AI mocked — no paid call), nutrient PATCH, confirm and
+// column choice. Auth, rate limits and the database are replaced; the route logic itself runs for real.
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { NutrientRecord } from "@/types/nutrition";
+
+const m = vi.hoisted(() => ({
+  writes: [] as { table: string; op: string; value?: unknown; filters: unknown[][] }[],
+  scan: null as { scan: { id: string }; product: object; nutrients: unknown[] } | null,
+  caller: null as unknown,
+  hitOk: true,
+  extract: vi.fn(),
+  turnstileOk: true,
+  quota: true,
+}));
+
+function chain(table: string) {
+  const w = { table, op: "select", value: undefined as unknown, filters: [] as unknown[][] };
+  const result = () => {
+    if (w.op !== "select") m.writes.push(w);
+    if (table === "scans" && w.op === "insert") return { data: { id: "scan-1", created_at: "2026-12-08T00:00:00.000Z" }, error: null };
+    if (table === "extract_idempotency" && w.op === "select") return { data: null, error: null };
+    return { data: [{ id: "n1" }], error: null };
+  };
+  const q: Record<string, unknown> = {};
+  for (const op of ["update", "delete", "insert", "upsert"]) q[op] = (v?: unknown) => ((w.op = op), (w.value = v), q);
+  for (const f of ["eq", "in", "gte"]) q[f] = (...a: unknown[]) => (w.filters.push([f, ...a]), q);
+  q.select = () => q;
+  q.single = async () => result();
+  q.maybeSingle = async () => result();
+  q.then = (res: (v: unknown) => unknown) => Promise.resolve(result()).then(res);
+  return q;
+}
+const caller = { userId: "u", householdId: "house-123456", db: { from: chain, rpc: async () => ({ data: m.quota, error: null }) } };
+
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/server", async (orig) => {
+  const real = await orig<typeof import("@/lib/server")>();
+  return {
+    ...real,
+    route: (_b: string, _n: number, h: (r: Request, c: unknown, ctx: unknown) => Promise<Response>) => (r: Request, ctx: unknown) => h(r, caller, ctx),
+    requireCaller: async () => caller,
+    hit: async () => m.hitOk,
+    hitIp: async () => m.hitOk,
+  };
+});
+vi.mock("@/lib/loaders", () => ({ loadScan: async () => m.scan }));
+vi.mock("@/lib/extractor", () => ({ extractProvider: () => "mock", extractModel: () => "mock-model", extractLabel: m.extract }));
+vi.mock("@/lib/turnstile", () => ({ verifyTurnstile: async () => ({ ok: m.turnstileOk }) }));
+vi.mock("@/lib/upload", () => ({ MAX_BYTES: 5 * 1024 * 1024, checkUpload: () => ({ ok: true, type: "image/jpeg" }) }));
+vi.mock("@/nutrition/extraction", () => ({
+  mapExtraction: (o: { retake?: boolean }) => (o.retake ? { status: "retake", issues: ["blur"] } : { status: "ok", product: { name: "Millet Cereal" }, nutrients: [{ nutrientId: "protein" }] }),
+}));
+vi.mock("@/lib/scanRows", () => ({ NUT_COLS: "*", SCAN_COLS: "*", recordToRow: (n: object) => n, rowToRecord: (n: object) => n }));
+
+import { POST as extract } from "./extract/route";
+import { POST as confirm } from "./scans/[id]/confirm/route";
+import { POST as column } from "./scans/[id]/column/route";
+import { PATCH } from "./scans/[id]/nutrients/[nid]/route";
+
+const rec = (o: Partial<NutrientRecord>) => ({
+  id: "11111111-1111-4111-8111-111111111111", nutrientId: "protein", printedName: "Protein", declaredValue: "11.3", declaredUnit: "g", basis: "per_100g",
+  extractionState: "awaiting_confirmation", source: "package_photo", unavailableReason: null, servingQty: "30", servingUnit: "g", ...o,
+});
+const A = "11111111-1111-4111-8111-111111111111";
+const B = "22222222-2222-4222-8222-222222222222";
+const post = (body: unknown, method = "POST") => new Request("http://x/api", { method, body: JSON.stringify(body) });
+const params = <T,>(p: T) => ({ params: Promise.resolve(p) });
+const scanOf = (...n: unknown[]) => ({ scan: { id: "s1" }, product: { name: "x" }, nutrients: n });
+
+beforeEach(() => {
+  m.writes.length = 0;
+  m.scan = scanOf(rec({}));
+  m.hitOk = true;
+  m.turnstileOk = true;
+  m.quota = true;
+  m.extract.mockReset().mockResolvedValue({ ok: true, model: "mock-model", output: { product: {} } });
+});
+
+describe("POST /api/extract (AI mocked)", () => {
+  const send = (over: Record<string, string | Blob | null> = {}) => {
+    const f = new FormData();
+    const all: Record<string, string | Blob | null> = { image: new Blob([new Uint8Array([1])]), turnstileToken: "t", idempotencyKey: "key-12345678", qualityVersion: "QUALITY_V1", ...over };
+    for (const [k, v] of Object.entries(all)) if (v !== null) f.set(k, v);
+    return extract(new Request("http://x/api/extract", { method: "POST", body: f }));
+  };
+  it("returns the mapped values", async () => {
+    const r = await send();
+    expect(r.status).toBe(200);
+    expect(await r.json()).toMatchObject({ status: "ok", scanId: "scan-1" });
+    expect(m.extract).toHaveBeenCalledTimes(1);
+  });
+  it("a retake verdict returns no values and removes the empty scan", async () => {
+    m.extract.mockResolvedValue({ ok: true, model: "mock-model", output: { retake: true, product: {} } });
+    expect(await (await send()).json()).toEqual({ status: "retake", issues: ["blur"] });
+    expect(m.writes.some((w) => w.table === "scans" && w.op === "delete")).toBe(true);
+  });
+  it.each([
+    ["timeout", 504],
+    ["error", 502],
+  ])("a provider %s is a typed %i", async (reason, status) => {
+    m.extract.mockResolvedValue({ ok: false, reason });
+    expect((await send()).status).toBe(status);
+  });
+  it("never calls the model without a valid human check, key, image or quota", async () => {
+    m.turnstileOk = false;
+    expect((await send()).status).toBe(403);
+    m.turnstileOk = true;
+    expect((await send({ idempotencyKey: "x" })).status).toBe(400);
+    expect((await send({ image: null })).status).toBe(400);
+    m.quota = false;
+    expect((await send()).status).toBe(429);
+    m.quota = true;
+    m.hitOk = false;
+    expect((await send()).status).toBe(429);
+    expect(m.extract).not.toHaveBeenCalled();
+  });
+});
+
+describe("PATCH nutrient", () => {
+  const patch = (body: unknown, nid = A) => PATCH(post(body, "PATCH"), params({ id: "s1", nid }));
+  it("saves a correction and keeps the original value", async () => {
+    expect((await patch({ declaredValue: "12", declaredUnit: "g", basis: "per_100g" })).status).toBe(200);
+    expect(m.writes[0].value).toMatchObject({ declared_value: "12", extraction_state: "corrected_by_user", original_value: "11.3" });
+  });
+  it("clearing a value stores null with a reason, never 0", async () => {
+    await patch({ declaredValue: null, declaredUnit: null, basis: "per_100g" });
+    expect(m.writes[0].value).toMatchObject({ declared_value: null, declared_unit: null, unavailable_reason: "not_declared" });
+  });
+  it("refuses a wrong unit, a negative value and an unknown row without writing", async () => {
+    expect((await patch({ declaredValue: "12", declaredUnit: "kcal", basis: "per_100g" })).status).toBe(400);
+    expect((await patch({ declaredValue: "-1", declaredUnit: "g", basis: "per_100g" })).status).toBe(400);
+    expect((await patch({ declaredValue: "1", declaredUnit: "g", basis: "per_100g" }, B)).status).toBe(404);
+    expect(m.writes).toHaveLength(0);
+  });
+});
+
+describe("POST confirm", () => {
+  it("confirms only rows that are awaiting confirmation with a value", async () => {
+    m.scan = scanOf(rec({}), rec({ id: B, nutrientId: "sodium", extractionState: "needs_review" }));
+    expect((await confirm(post({ nutrientIds: [A, B] }), params({ id: "s1" }))).status).toBe(200);
+    expect(m.writes[0].filters).toContainEqual(["in", "id", [A]]);
+  });
+  it("another household's scan is a 404", async () => {
+    m.scan = null;
+    expect((await confirm(post({ nutrientIds: [A] }), params({ id: "s1" }))).status).toBe(404);
+    expect(m.writes).toHaveLength(0);
+  });
+  it("rejects a malformed body", async () => {
+    expect((await confirm(post({ nutrientIds: "all" }), params({ id: "s1" }))).status).toBe(400);
+  });
+});
+
+describe("POST column", () => {
+  it("drops the other column's rows only", async () => {
+    m.scan = scanOf(rec({}), rec({ id: B, basis: "per_serving", declaredValue: "9" }));
+    expect((await column(post({ keep: "per_100g" }), params({ id: "s1" }))).status).toBe(200);
+    const del = m.writes.find((w) => w.op === "delete")!;
+    expect(del.filters).toContainEqual(["in", "id", [B]]);
+  });
+  it("rejects an unknown column", async () => {
+    expect((await column(post({ keep: "per_pack" }), params({ id: "s1" }))).status).toBe(400);
+  });
+});

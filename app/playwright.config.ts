@@ -1,4 +1,5 @@
 // Playwright: E2E against the PRODUCTION build (next start), at the three widths the plan requires.
+// Build first with `npm run build:e2e`: a plain `npm run build` has sample mode off and the fixture tests fail.
 // Run: npx playwright test            (all)
 //      npx playwright test --grep @visual   (S6 screenshots + axe)
 //      REPEAT=10 npx playwright test --grep @repeat   (10× robustness)

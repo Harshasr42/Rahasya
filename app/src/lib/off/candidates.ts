@@ -94,7 +94,7 @@ export async function compareWithCommunity(
       .filter((p): p is NonNullable<typeof p> => !!p && p.categoriesTags.includes(tag) && p.countriesTags.includes(COUNTRY_TAG))
       .map((p) => ({ ...p, category: tag }));
     const result = findAlternatives({
-      original: { ...original, category: tag, isSample: false },
+      original: { ...original, barcode: original.id.replace(/^off:/, ""), category: tag, isSample: false },
       catalogue: [...curated, ...mapped],
       goal,
       portion: { value: "100", unit: dim },

@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:e2e": "node --env-file=tests/e2e/e2e.env node_modules/next/dist/bin/next build",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",

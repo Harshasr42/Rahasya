@@ -5,11 +5,10 @@
 // Matching and ranking are deterministic and live in src/products/search.ts; the database only narrows the rows.
 import { fail, json, publicRoute, anonClient } from "@/lib/server";
 import { CATALOGUE_SELECT, rowToCatalogue, type CatalogueRow } from "@/lib/catalogueRows";
-import { dbTerms, parseQuery, rankProducts } from "@/products/search";
+import { queryCatalogue } from "@/products/catalogueSearch";
+import { dbTerms, parseQuery } from "@/products/search";
 
 const PAGE = 30;
-/** Rows fetched per narrowing term; reaching it means the database had more (reported as hasMore, never hidden). */
-const NARROW = 200;
 
 export const GET = publicRoute("search_ip", 60, async (req) => {
   const url = new URL(req.url);
@@ -29,27 +28,10 @@ export const GET = publicRoute("search_ip", 60, async (req) => {
   if (parsed.kind === "empty") return fail(400, "bad_request", "Type at least 2 characters.");
   if (parsed.kind === "barcode") return json({ products: [], hasMore: false, barcode: parsed.code });
   if (parsed.kind === "bad_barcode") return json({ products: [], hasMore: false, badBarcode: parsed.reason });
-  const terms = dbTerms(parsed);
-  if (!parsed.tokens.length || !terms.length) return json({ products: [], hasMore: false, needsName: true });
-
-  // One narrowing query per term (PostgREST `or` with the characters that carry filter meaning removed); a row must
-  // appear for every term. The final, exact matching happens locally.
-  const sets = await Promise.all(
-    terms.map((term) => {
-      const pat = `%${term.replace(/[^\p{L}\p{M}\p{N}]/gu, "")}%`;
-      return db.from("catalogue_products").select(CATALOGUE_SELECT).or(`name.ilike.${pat},brand.ilike.${pat},variant.ilike.${pat}`).limit(NARROW + 1);
-    }),
-  );
-  if (sets.some((s) => s.error)) return fail(500, "db_error", "Could not search the catalogue.");
-  const truncated = sets.some((s) => (s.data?.length ?? 0) > NARROW);
-  const rows = new Map<string, CatalogueRow>();
-  const counts = new Map<string, number>();
-  for (const s of sets) for (const r of (s.data ?? []) as unknown as CatalogueRow[]) {
-    rows.set(r.id, r);
-    counts.set(r.id, (counts.get(r.id) ?? 0) + 1);
-  }
-  const candidates = [...rows.values()].filter((r) => counts.get(r.id) === terms.length).map(rowToCatalogue);
-  const ranked = rankProducts(candidates, parsed);
+  if (!parsed.tokens.length || !dbTerms(parsed).length) return json({ products: [], hasMore: false, needsName: true });
+  const found = await queryCatalogue(db, parsed);
+  if (found.kind === "error") return fail(500, "db_error", "Could not search the catalogue.");
+  const { ranked, truncated } = found;
   return json({
     products: ranked.slice(0, PAGE).map((r) => r.product),
     // The explicit "more" signal: more ranked matches than shown, or the database itself had more rows than it returned.

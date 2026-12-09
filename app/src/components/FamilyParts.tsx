@@ -24,14 +24,19 @@ import { NOTE_SUGGESTS, type ResolvedReference } from "@/nutrition/references";
 import { formatNutrient } from "@/nutrition/format";
 import Decimal from "decimal.js";
 
-const COLOURS = ["bg-[#E7F2EA] text-[#17603C]", "bg-[#E9F0F7] text-[#2B5C8A]", "bg-[#FDEEDC] text-[#94500C]", "bg-[#F1E9F6] text-[#6B3C86]", "bg-[#FCEBEA] text-[#9E2A22]", "bg-[#EEF0E6] text-[#4B5A1E]"];
+// Stitch avatar discs (Home / Family Lens): soft-mint, butter-yellow, soft-peach, lavender, with two-letter initials.
+const COLOURS = ["bg-soft-mint text-on-soft-mint", "bg-butter-yellow text-on-butter-yellow", "bg-soft-peach text-on-soft-peach", "bg-lavender text-on-lavender"];
 
-export function MemberAvatar({ m, size = "md" }: { m: Pick<Member, "name" | "colour">; size?: "sm" | "md" | "lg" }) {
-  const s = size === "lg" ? "size-14 text-2xl" : size === "sm" ? "size-8 text-sm" : "size-11 text-lg";
+/** Stitch initials: the first two letters of the name, upper-case ("Ananya" → "AN"). */
+export const initials = (name: string) => (name.trim().slice(0, 2) || "?").toUpperCase();
+
+export function MemberAvatar({ m, size = "md" }: { m: Pick<Member, "name" | "colour">; size?: "sm" | "md" | "lg" | "pill" }) {
+  // "pill": the 40 px disc of the Stitch member pickers (Scan Food "Checking for", Calculate Portion "Who will consume this?").
+  const s = size === "lg" ? "w-14 h-14" : size === "sm" ? "w-8 h-8" : size === "pill" ? "w-10 h-10" : "w-11 h-11";
   return (
-    <span aria-hidden="true" className={`grid shrink-0 place-items-center rounded-full font-[family-name:var(--font-display)] font-extrabold ${s} ${COLOURS[m.colour % COLOURS.length]}`}>
-      {(m.name.trim()[0] ?? "?").toUpperCase()}
-    </span>
+    <div aria-hidden="true" className={`${s} rounded-full ${COLOURS[m.colour % COLOURS.length]} flex items-center justify-center shrink-0 overflow-hidden`}>
+      <span className={`${size === "pill" ? "font-label text-label-md" : "font-headline text-label-lg"}`}>{initials(m.name)}</span>
+    </div>
   );
 }
 
@@ -118,6 +123,7 @@ function Chips<T extends string>({ label, options, value, onChange, multi = fals
 const REF_TYPE_FOR: Record<TrackedNutrient, PersonalReference["type"]> = {
   energy: "estimated_requirement",
   protein: "recommended_intake",
+  fibre: "recommended_intake",
   total_sugars: "personal_limit",
   added_sugars: "personal_limit",
   saturated_fat: "personal_limit",

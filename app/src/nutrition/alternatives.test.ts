@@ -223,3 +223,31 @@ describe("availableGoals", () => {
     expect(availableGoals(n)).toEqual(["total_sugars"]);
   });
 });
+
+describe("comparability and identity gates", () => {
+  const low = [{ nutrientId: "total_sugars" as const, declaredValue: "5" }];
+  it("unrelated food group and preparation mismatch are rejected with their reason", () => {
+    const chips = cat("N", low, { categoryTags: ["en:chips"] });
+    expect(q([chips]).rejected).toEqual([{ id: "N", reason: "not_comparable" }]);
+    const r = findAlternatives({
+      original: { ...original, categoryTags: ["en:beverages", "en:ready-to-drink-beverages"] },
+      catalogue: [cat("M", low, { categoryTags: ["en:beverages", "en:beverage-preparations"] })],
+      goal: "total_sugars",
+      portion: { value: "30", unit: "g" },
+      today,
+    });
+    expect(r.rejected).toEqual([{ id: "M", reason: "preparation_differs" }]);
+  });
+  it("an unidentified original asks for confirmation instead of suggesting anything", () => {
+    const r = findAlternatives({ original: { ...original, brand: null }, catalogue: [cat("P", low)], goal: "total_sugars", portion: { value: "30", unit: "g" } });
+    expect(r).toMatchObject({ status: "none", needsIdentity: true });
+  });
+  it("fibre is a higher-is-wanted goal: more fibre is never reported as a trade-off", () => {
+    const o = { ...original, nutrients: [...original.nutrients, rec({ nutrientId: "fibre", declaredValue: "2", basis: "per_100g" })] };
+    const more = cat("Q", [{ nutrientId: "fibre", declaredValue: "8" }, { nutrientId: "total_sugars", declaredValue: "20" }]);
+    const r = findAlternatives({ original: o, catalogue: [more], goal: "fibre", portion: { value: "30", unit: "g" }, today });
+    if (r.status !== "ok") throw new Error("expected ok");
+    expect(r.candidates[0].tradeOffs.map((x) => x.nutrientId)).not.toContain("fibre");
+    expect(q([more], { original: o }).status).toBe("ok");
+  });
+});

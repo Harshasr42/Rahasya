@@ -265,3 +265,31 @@ timings, not human ones, and include server and OFF latency only:
 | 2026-12-06 | final-build (submission) | **Live Gemini** (approved by user): `LIVE_AI=1 npx playwright test live-ai.spec` | 3 calls: bill summary ×2, concern draft ×1 — all `source: ai`, 0 dropped | 0 | — | Call 1 exposed raw ids ("total_sugars") and English copied into text_kn → fact wording + prompt fixed, non-Kannada text_kn dropped (unit test); call 2 natural sentences, all passed validation |
 | 2026-12-06 | final-build (redesign) | Full gate after the visual redesign (dark cocoa + saffron, Fraunces display, arched food-photo cards, floating nav) | tsc ✓ · vitest **503** · eslint 0 · build ✓ · secret scan 0 · Playwright **294 / 294** (axe serious/critical 0 at 360/412/1366) | 0 | Real phone | Fixed on the way: IndexedDB writes (family, saved copies) now resolve on transaction commit, not request success (a reload right after Save could lose the write); camera viewers kept black; visual QA waits for photos |
 | 2026-12-06 | final-build | **Live Supabase** after the owner applied 0002→0003→0004: service-key checks on `share_links` | insert ✓, personal-key payload refused (23514) ✓, >30-day expiry refused (23514) ✓, anon read denied (42501) ✓, revoke ✓ | 0 | Browser click-through (needs Turnstile) | One revoked check row left; expires in 7 days |
+
+## 9. Stitch UI rebuild, Phase 2 (Home, Scan Food, Review Label, Review Details, Calculate Portion)
+
+| Req | Implementation | Test | Status |
+|---|---|---|---|
+| Home (corrected) | `app/page.tsx` | `stitch.spec.ts` home_dashboard | Implemented; differences listed below |
+| Scan Food, inline search (G3) | `app/scan/ScanFoodHome.tsx`, `app/search/SearchScreen.tsx` `SearchPanel` | `@entry`, `@stitch` | Tested (fixture E2E) |
+| Review Label: crop / rotate / zoom, blur + low light only (G6) | `app/scan/ReviewLabel.tsx`, `lib/imageEdit.ts` | `imageEdit.test.ts`, PH-01..08 | Tested (fixture E2E) |
+| Review Details, basis view, per-field verification badges (G1) | `app/scan/ReviewDetails.tsx`, `nutrition/basisView.ts` | `basisView.test.ts`, `@verify` | Tested (fixture E2E) |
+| extract (mocked AI), PATCH, confirm, column routes | unchanged routes | `app/api/scanRoutes.test.ts` | Tested |
+| Calculate Portion, save, add to log | `app/product/CalculatePortion.tsx` | `@family`, SC-01, SV-01..03 | Tested (fixture E2E) |
+| English / Kannada parity for Phase 2 screens | `messages/*.json` | `messages/parity.test.ts`, `@stitch a11y` | Tested; Kannada needs native review |
+
+### Intentional differences from the Stitch export
+
+| Screen | Difference | Reason |
+|---|---|---|
+| All | Bell has no unread dot; bell and profile do nothing | Owner decisions; no notifications exist (G4) |
+| All | Product photos and member avatars are icon tiles / initials | The original image assets are not available |
+| All | One avatar colour and initials per member | The export's own screens disagree (AN peach on Scan, mint on Home; "RJ" vs "RA") |
+| Home | "Rao Family" and focus labels exist only in the test capture | No household name or structured focus field (Phase 4); real title is "<own name>'s Family" |
+| Home | Ananya "Approaching", not "On track" | Existing status thresholds kept |
+| Home | "Portions logged" 3, not 2 | The sample figures themselves need three logged entries |
+| Home | No "Needs attention" card on a recent check | Recent entries do not store a verification result |
+| Review Label | Badge reads "Label area", not "Detected label area" (owner decision, Phase 3) | No label detection exists; the dashed frame is only the crop guide |
+| Review Details | "N value(s) need review" line | Safety message: those values are left out of every calculation |
+| Calculate Portion | Pack / half pack / piece chips when the label supports them; member targets also show "Logged today" | Existing supported portions and day context kept |
+| Scan Food | "Enter values manually" appears when Help is open | Manual entry kept without changing the default layout |
