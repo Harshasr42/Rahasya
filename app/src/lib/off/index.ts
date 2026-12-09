@@ -2,10 +2,11 @@
 import "server-only";
 import { hitIp, serviceClient } from "@/lib/server";
 import pkg from "../../../package.json";
-import { lru, memoryBudget, OFF_BUDGET_PER_MIN, type OffBudget, type OffConfig } from "./client";
+import { createFeatureAllow, lru, memoryBudget, OFF_BUDGET_PER_MIN, OFF_FEATURE_SEARCH_PER_MIN, type OffBudget, type OffConfig } from "./client";
 import { createBarcodeLookup, type LookupCache } from "./lookup";
 import { createCategorySearch, type SearchPage } from "./candidates";
-import { createTextSearch } from "./textSearch";
+import { createTextSearch, type TextSearchResult } from "./textSearch";
+import { normalizeText } from "@/products/normalise";
 import { OFF_API_VERSION } from "./mapper";
 
 const TTL_MS = { ok: 7 * 86_400_000, not_found: 86_400_000 } as const;
@@ -103,3 +104,35 @@ export const searchText = createTextSearch(offConfig, {
   allow,
   random: Math.random,
 });
+
+/** Retail's own OFF search budget: at most 3 of the provider-wide 8 per minute (see createFeatureAllow). */
+const retailAllow = createFeatureAllow({
+  cap: OFF_FEATURE_SEARCH_PER_MIN.retail,
+  shared: (cap) => hitIp("server", "off:search:retail", 60, cap),
+  provider: allow,
+});
+export const allowFeature = (feature: "retail", budget: OffBudget) => (feature === "retail" ? retailAllow(budget) : Promise.resolve(false));
+
+const searchTextRetailLive = createTextSearch(offConfig, {
+  fetch: (...a) => fetch(...a),
+  sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
+  now: () => new Date(),
+  allow: (b) => allowFeature("retail", b),
+  random: Math.random,
+});
+type TextOk = Extract<TextSearchResult, { kind: "ok" }>;
+/** Bill-line text search: memory LRU (inside createTextSearch) + external_product_cache "text:<query>" for 6 h; failures never cached. */
+export async function searchTextRetail(query: string): Promise<TextSearchResult> {
+  const key = `text:${normalizeText(query)}`.slice(0, 400);
+  const db = serviceClient();
+  if (db) {
+    const r = await db.from("external_product_cache").select("payload,retrieved_at").eq("source", "open_food_facts").eq("key", key).maybeSingle();
+    if (!r.error && r.data && Date.now() - new Date(r.data.retrieved_at as string).getTime() <= SEARCH_TTL) return { ...(r.data.payload as TextOk), cached: true };
+  }
+  const res = await searchTextRetailLive(query);
+  if (res.kind === "ok" && !res.cached && db) {
+    const w = await db.from("external_product_cache").upsert({ source: "open_food_facts", key, payload: { kind: "ok", candidates: res.candidates, retrievedAt: res.retrievedAt }, api_version: "sal-text", retrieved_at: res.retrievedAt });
+    if (w.error) console.error(JSON.stringify({ route: "off_text_cache", error: w.error.code ?? "db" }));
+  }
+  return res;
+}

@@ -85,14 +85,36 @@ export async function offGet(c: Partial<OffConfig>, path: string, budget: OffBud
 }
 
 /** In-process sliding-window budget (first line; a shared DB budget is layered on in ./index.ts). */
-export function memoryBudget(now: () => number = Date.now) {
+export function memoryBudget(now: () => number = Date.now, limits: Record<OffBudget, number> = OFF_BUDGET_PER_MIN) {
   const hits: Record<OffBudget, number[]> = { product: [], search: [] };
   return (budget: OffBudget): boolean => {
     const t = now();
     hits[budget] = hits[budget].filter((x) => t - x < 60_000);
-    if (hits[budget].length >= OFF_BUDGET_PER_MIN[budget]) return false;
+    if (hits[budget].length >= limits[budget]) return false;
     hits[budget].push(t);
     return true;
+  };
+}
+
+/** Per-feature OFF search caps, carved out of the provider-wide budget: Retail may use at most 3 of the 8 search
+ *  slots a minute, so at least 5 stay for the Search screen and the other callers. */
+export const OFF_FEATURE_SEARCH_PER_MIN = { retail: 3 } as const;
+
+/**
+ * Budget for one feature: its own cap first (in-process window, then the shared cross-instance counter), and only then
+ * the provider-wide budget. A request refused by the feature cap never touches the provider counter. Retail only
+ * searches; any other budget is refused.
+ */
+export function createFeatureAllow(opts: { cap: number; shared: (cap: number) => Promise<boolean>; provider: (b: OffBudget) => Promise<boolean>; now?: () => number }) {
+  const local = memoryBudget(opts.now, { product: 0, search: opts.cap });
+  return async (budget: OffBudget): Promise<boolean> => {
+    if (budget !== "search" || !local(budget)) return false;
+    try {
+      if (!(await opts.shared(opts.cap))) return false;
+    } catch {
+      return false; // shared limiter unavailable → fail closed
+    }
+    return opts.provider(budget);
   };
 }
 

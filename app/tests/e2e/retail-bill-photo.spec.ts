@@ -27,7 +27,7 @@ test("@retail @billphoto bill photo → review → ₹300 bill; unmatched names 
   await review.getByRole("button", { name: "Add 2 item(s) to the bill" }).click();
 
   await expect(page.getByText("from bill")).toHaveCount(2);
-  await expect(page.getByText("No single RAHASYA catalogue product matches this bill name.", { exact: false })).toHaveCount(2);
+  await expect(page.getByText("Couldn't identify this item from the bill.", { exact: false })).toHaveCount(2);
   await expect(page.getByText("₹265.00")).toBeVisible();
 
   // A wrong code is explained next to the line; the camera sheet opens and closes (no camera in CI → honest message).

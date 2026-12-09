@@ -83,7 +83,7 @@ test.describe("@retail checklist", () => {
     await expect(page.locator("a", { hasText: "Open WhatsApp" })).toHaveAttribute("aria-disabled", "true");
     await page.getByLabel(/Yes, this is my number/).check();
     await page.getByText("Preview the message").click();
-    await expect(page.locator("pre")).toContainText("RAHASYA grocery nutrition summary");
+    await expect(page.locator("pre")).toContainText("Here is your RAHASYA grocery summary");
     // storage never holds the number, at any point
     const stored = async () => page.evaluate(() => JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }));
     expect(await stored()).not.toContain(PHONE.slice(-6));

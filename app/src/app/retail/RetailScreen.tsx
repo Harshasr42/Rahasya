@@ -13,11 +13,15 @@ import { BillInsights } from "@/components/BillInsights";
 import { BillPhotoImport, type ConfirmedItem } from "@/components/BillPhotoImport";
 import { ScanBarcodeButton } from "@/components/BarcodeScanSheet";
 import { catalogueToCurrent } from "@/lib/productView";
-import { searchCatalogue } from "@/lib/products";
-import { matchByName, searchWord } from "@/retail/nameMatch";
+import { apiUrl } from "@/lib/apiUrl";
+import { bearer } from "@/lib/browser";
+import { keyOf, recordRecent, setSaved } from "@/lib/recents";
+import { WhoIsThisFor } from "@/components/WhoIsThisFor";
+import { candidateLabel, identifyBill, type IdentifyResult, type MatchCandidate } from "@/retail/billIdentify";
+import { atAGlance, buildMessage, glanceText, isConfirmed, itemCard, purchase, purchaseText } from "@/retail/billView";
 import { Button, Wordmark } from "@/components/ui";
 import { IconBarcode, IconCheck, IconClose, IconExternal, IconMinus, IconPlus } from "@/components/icons";
-import { t } from "@/lib/i18n";
+import { currentLang, t, type Lang } from "@/lib/i18n";
 import { cleanBarcode, gtinValid } from "@/lib/productView";
 import { knownLabel } from "@/lib/productName";
 import { checkSanity } from "@/nutrition/sanity";
@@ -31,12 +35,12 @@ import {
   restoreBill,
   serializeBill,
   setManualName,
+  confirmedBy,
   statsCsv,
   type LookupTicket,
   type StoreStats,
-  basketSummary,
   billTotal,
-  buildMessage,
+  setLineLookup,
   maskPhone,
   normalisePhone,
   removeLine,
@@ -53,6 +57,7 @@ import { ITEM_MASTER, STORE } from "@/retail/store";
 import { liveRetailLookup } from "@/retail/liveLookup";
 
 type Step = "bill" | "summary" | "consent" | "opened";
+const freshId = (prefix: string) => `${prefix}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 const NUTRIENT_SHORT: Record<string, string> = { energy: "Energy", total_sugars: "Sugar", sodium: "Sodium", saturated_fat: "Sat. fat", protein: "Protein" };
 
 export function RetailScreen() {
@@ -70,35 +75,19 @@ export function RetailScreen() {
   const queue = useRef<LookupTicket[]>([]);
   const running = useRef(false);
   // S2: every lookup carries this bill's id and this page session's id; answers for another bill are dropped.
-  const session = useRef(`s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`);
-  const billId = useRef(`b${Date.now().toString(36)}`);
-  const live = useRef({ billId: billId.current, sessionId: session.current, lines });
-  live.current = { billId: billId.current, sessionId: session.current, lines };
+  // Set once on mount (ids are not computed during render).
+  const session = useRef("");
+  const billId = useRef("");
+  /** Label of the candidate the user confirmed, per line (shown if the record then turns out to have no nutrition). */
+  const chosen = useRef<Record<string, string>>({});
+  /** What async lookups read: kept in step with each render (and set directly where a lookup starts before it). */
+  const live = useRef({ billId: "", sessionId: "", lines });
+  useEffect(() => {
+    live.current = { billId: billId.current, sessionId: session.current, lines };
+  });
   const STORE_KEY = `rahasya.retail.bill.v1${sample ? ".sample" : ""}`;
 
-  // A refresh keeps the bill (this tab only); the customer's number lives only in the consent form's memory.
-  useEffect(() => {
-    const r = restoreBill(sessionStorage.getItem(STORE_KEY));
-    if (!r || r.lines.length === 0) return;
-    billId.current = r.billId;
-    seq.current = r.lines.length + 1;
-    setLines(r.lines); // eslint-disable-line react-hooks/set-state-in-effect -- one-time restore from this tab's storage
-    setResumed(true);
-    for (const l of r.lines) if (l.lookup.k === "pending") queue.current.push({ billId: r.billId, sessionId: session.current, barcode: l.barcode });
-    pump();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  useEffect(() => {
-    try {
-      if (lines.length) sessionStorage.setItem(STORE_KEY, serializeBill(billId.current, lines));
-      else sessionStorage.removeItem(STORE_KEY);
-    } catch {
-      /* storage blocked: the bill lives for this page only */
-    }
-  }, [lines, STORE_KEY]);
-
   async function resolve(barcode: string): Promise<Lookup> {
-    if (isBillLine({ barcode })) return resolveByName(live.current.lines.find((l) => l.barcode === barcode)?.manualName ?? "");
     if (sample) {
       const { sampleRetailLookup } = await import("@/fixtures/sampleRetail");
       await new Promise((r) => setTimeout(r, 350)); // visible "pending" state even offline
@@ -106,37 +95,70 @@ export function RetailScreen() {
     }
     return liveRetailLookup(barcode);
   }
-  /** A bill line has no barcode: one clear catalogue match by name, or nothing (never a guess). */
-  async function resolveByName(name: string): Promise<Lookup> {
-    const word = searchWord(name);
-    if (word.length < 2) return { k: "unidentified" };
-    let products;
-    if (sample) products = (await import("@/fixtures")).SAMPLE_CATALOGUE;
-    else {
-      const r = await searchCatalogue({ q: word });
-      if (!r.ok) return { k: "failed", reason: r.message === "lookup.rateLimited" ? "rate_limited" : r.message === "app.offline" ? "offline" : "unavailable" };
-      products = r.products;
+  /**
+   * Bill lines have no barcode: their names go to /api/retail/identify (sample mode: the same pure matcher on the sample
+   * catalogue) and come back as CANDIDATES. Lines the server could not finish (busy) are retried later, at most 3 times.
+   */
+  async function identify(targets: Line[], tries = 0) {
+    const todo = targets.filter((l) => l.manualName);
+    if (!todo.length) return;
+    const bill = billId.current;
+    const input = todo.map((l) => ({ name: l.manualName!, suggestedName: l.bill?.suggestedName ?? null, packText: l.bill?.packText ?? null, isFood: l.bill?.isFood ?? null }));
+    let results: IdentifyResult[] = [];
+    let failure: Extract<Lookup, { k: "failed" }>["reason"] | null = null;
+    if (sample) {
+      const cat = (await import("@/fixtures")).SAMPLE_CATALOGUE;
+      results = await identifyBill(input, { catalogue: async () => cat, off: async () => ({ kind: "ok", candidates: [] }) });
+    } else {
+      for (let i = 0; i < input.length && !failure; i += 40) {
+        try {
+          const res = await fetch(apiUrl("/api/retail/identify"), { method: "POST", headers: { "Content-Type": "application/json", ...(await bearer()) }, body: JSON.stringify({ lines: input.slice(i, i + 40) }), cache: "no-store" });
+          const body = (await res.json().catch(() => null)) as { results?: IdentifyResult[] } | null;
+          if (res.ok && Array.isArray(body?.results)) results.push(...body.results);
+          else failure = res.status === 429 ? "rate_limited" : res.status === 503 ? "service_unavailable" : "unavailable";
+        } catch {
+          failure = "offline";
+        }
+      }
     }
-    const hit = matchByName(name, products);
-    if (!hit) return { k: "unidentified" };
-    const c = catalogueToCurrent(hit);
-    if (!c.nutrients.some((n) => n.declaredValue !== null)) return { k: "no_nutrition", product: c.product };
-    return { k: "nutrition", product: c.product, nutrients: c.nutrients, missing: c.missingEssentials ?? [], ingredients: c.ingredients ?? null, source: sample ? "sample" : "catalogue", byName: true };
+    if (bill !== billId.current) return; // a new bill started meanwhile
+    const byId = new Map(todo.map((l, i) => [l.id, results[i]]));
+    const waiting = (l: Line) => l.lookup.k === "pending" || (l.lookup.k === "match" && l.lookup.status === "pending_retry");
+    setLines((ls) =>
+      ls.map((l) => {
+        if (!byId.has(l.id) || !waiting(l)) return l;
+        const r = byId.get(l.id);
+        return { ...l, lookup: r ? { k: "match", status: r.status, candidates: r.candidates, tries } : { k: "failed", reason: failure ?? "unavailable" } };
+      }),
+    );
+    const again = todo.filter((l) => byId.get(l.id)?.status === "pending_retry");
+    if (again.length && tries < 2) setTimeout(() => void identify(live.current.lines.filter((l) => again.some((a) => a.id === l.id) && waiting(l)), tries + 1), 20_000);
   }
   function addFromBill(items: ConfirmedItem[]) {
-    const start = seq.current;
     const next = addBillLines(lines, items, () => ++seq.current);
     setLines(next);
-    live.current = { ...live.current, lines: next }; // the queue reads names before the next render
-    for (const l of next.slice(lines.length)) queue.current.push({ billId: billId.current, sessionId: session.current, barcode: l.barcode });
-    if (seq.current > start) pump();
+    live.current = { ...live.current, lines: next };
+    void identify(next.slice(lines.length));
   }
-  function link(l: Line, raw: string) {
+  /** The user tapped Yes on a candidate: only now is it used. Identity is "user"; the values keep their own source. */
+  function confirmCandidate(l: Line, c: MatchCandidate) {
+    const label = candidateLabel(c);
+    chosen.current[l.id] = label;
+    if (c.catalogue) {
+      const cur = catalogueToCurrent(c.catalogue);
+      const lk: Lookup = cur.nutrients.some((n) => n.declaredValue !== null)
+        ? { k: "nutrition", product: cur.product, nutrients: cur.nutrients, missing: cur.missingEssentials ?? [], ingredients: cur.ingredients ?? null, source: c.catalogue.isSample ? "sample" : "catalogue", ref: c.catalogue.id }
+        : { k: "identified_no_record", label };
+      setLines((ls) => setLineLookup(ls, l.id, lk, "user"));
+    } else if (c.barcode && gtinValid(c.barcode)) link(l, c.barcode, "user");
+    else setLines((ls) => setLineLookup(ls, l.id, { k: "identified_no_record", label }, "user"));
+  }
+  function link(l: Line, raw: string, by: "barcode" | "user" = "barcode") {
     const c = cleanBarcode(raw);
     if (!gtinValid(c)) return setLinkErr({ id: l.id, message: t("barcode.invalid") });
     setLinkErr(null);
     const isNew = !lines.some((x) => x.barcode === c);
-    setLines((ls) => linkBarcode(ls, l.id, c, ITEM_MASTER));
+    setLines((ls) => linkBarcode(ls, l.id, c, ITEM_MASTER, by));
     if (isNew) {
       queue.current.push({ billId: billId.current, sessionId: session.current, barcode: c });
       pump();
@@ -149,13 +171,42 @@ export function RetailScreen() {
     const batch = queue.current.splice(0);
     runQueue(batch, async (ticket) => {
       if (ticket.billId !== live.current.billId) return; // the bill changed before this lookup started
-      const lk = await resolve(ticket.barcode).catch((): Lookup => ({ k: "failed", reason: "unavailable" }));
+      let lk = await resolve(ticket.barcode).catch((): Lookup => ({ k: "failed", reason: "unavailable" }));
+      const line = live.current.lines.find((x) => x.barcode === ticket.barcode);
+      // The user said what it is, but discovery has no record: say exactly that, never "not found" for the product.
+      if (line?.identityConfirmedBy === "user" && lk.k === "unidentified") lk = { k: "identified_no_record", label: chosen.current[line.id] ?? line.manualName ?? "" };
       setLines((ls) => applyLookup({ ...live.current, lines: ls }, ticket, lk));
     }).finally(() => {
       running.current = false;
       if (queue.current.length) pump();
     });
   }
+  // A refresh keeps the bill (this tab only); the customer's number lives only in the consent form's memory.
+  useEffect(() => {
+    session.current = freshId("s");
+    billId.current = freshId("b");
+    live.current = { ...live.current, billId: billId.current, sessionId: session.current };
+    const r = restoreBill(sessionStorage.getItem(STORE_KEY));
+    if (!r || r.lines.length === 0) return;
+    billId.current = r.billId;
+    live.current = { billId: r.billId, sessionId: session.current, lines: r.lines };
+    seq.current = r.lines.length + 1;
+    setLines(r.lines); // eslint-disable-line react-hooks/set-state-in-effect -- one-time restore from this tab's storage
+    setResumed(true);
+    for (const l of r.lines) if (l.lookup.k === "pending" && !isBillLine(l)) queue.current.push({ billId: r.billId, sessionId: session.current, barcode: l.barcode });
+    pump();
+    void identify(r.lines.filter((l) => isBillLine(l) && l.lookup.k === "pending"));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    try {
+      if (lines.length) sessionStorage.setItem(STORE_KEY, serializeBill(billId.current, lines));
+      else sessionStorage.removeItem(STORE_KEY);
+    } catch {
+      /* storage blocked: the bill lives for this page only */
+    }
+  }, [lines, STORE_KEY]);
+
   function add(raw: string) {
     const c = cleanBarcode(raw);
     if (!gtinValid(c)) return setErr(t("barcode.invalid"));
@@ -170,15 +221,30 @@ export function RetailScreen() {
   }
 
   const total = billTotal(lines);
-  const summary = useMemo(() => basketSummary(lines), [lines]);
+  const cards = useMemo(() => lines.map((l) => itemCard(l)), [lines]);
+  const glance = useMemo(() => atAGlance(lines), [lines]);
+  const confirmedCount = lines.filter(isConfirmed).length;
+  const [familyFor, setFamilyFor] = useState<string | null>(null);
+  const [savedNote, setSavedNote] = useState<string | null>(null);
+  /** Confirmed lines only, on this device (recents + star). */
+  function saveProducts() {
+    let n = 0;
+    for (const l of lines) {
+      if (!isConfirmed(l) || l.lookup.k !== "nutrition") continue;
+      const p = l.lookup.product;
+      const entry = l.lookup.ref ? { kind: "catalogue" as const, ref: l.lookup.ref } : { kind: "barcode" as const, ref: p.barcode ?? l.barcode };
+      if (recordRecent({ ...entry, label: knownLabel(p) || l.manualName || entry.ref, checkedAt: p.retrievedAt ?? null, sample: l.lookup.source === "sample" }) && setSaved(keyOf(entry), true)) n++;
+    }
+    setSavedNote(t("retail.r.savedN", { n }));
+  }
 
   function finish() {
     setStats((s) => ({
       ...s,
       bills: s.bills + 1,
       processed: s.processed + lines.length,
-      identified: s.identified + lines.filter((l) => l.lookup.k === "nutrition" || l.lookup.k === "no_nutrition").length,
-      missing: s.missing + lines.filter((l) => l.lookup.k !== "nutrition").length,
+      identified: s.identified + lines.filter((l) => confirmedBy(l) !== null && l.lookup.k !== "pending" && l.lookup.k !== "match").length,
+      missing: s.missing + lines.filter((l) => !isConfirmed(l)).length,
       summaries: s.summaries + 1,
     }));
     setStep("summary");
@@ -308,8 +374,19 @@ export function RetailScreen() {
                         <span className="text-ink-3">{l.item?.category ?? t("retail.notInMaster")}</span>
                         {/^2\d{12}$/.test(l.barcode) && <span className="text-ink-3">{t("retail.storeCode")}</span>}
                         {!l.item && l.manualName && <span className="text-ink-3">{t(isBillLine(l) ? "retail.fromBill" : "retail.namedByHand")}</span>}
+                        {l.bill && (l.bill.packText || l.bill.soldWeight) && <span className="text-ink-2">{purchaseText(purchase(l))}</span>}
                       </div>
-                      {!l.item && l.manualName && (l.lookup.k === "unidentified" || l.lookup.k === "no_nutrition" || l.lookup.k === "failed") && (
+                      {l.bill?.suggestedName && confirmedBy(l) === null && <p className="mt-1 text-[13px] text-ink-2">{t("retail.r.ourReading", { name: l.bill.suggestedName })}</p>}
+                      {l.lookup.k === "match" && (
+                        <MatchPanel
+                          lookup={l.lookup}
+                          name={l.manualName ?? ""}
+                          onYes={(c) => confirmCandidate(l, c)}
+                          onNo={() => setLines((ls) => setLineLookup(ls, l.id, { k: "match", status: "unidentified", candidates: [] }))}
+                        />
+                      )}
+                      {l.lookup.k === "identified_no_record" && <p className="mt-1 text-[13px] font-bold text-ink-2">{t("retail.r.noRecord")}</p>}
+                      {!l.item && l.manualName && (l.lookup.k === "unidentified" || l.lookup.k === "no_nutrition" || l.lookup.k === "failed" || l.lookup.k === "identified_no_record" || (l.lookup.k === "match" && l.lookup.status === "unidentified")) && (
                         <form
                           className="mt-1.5"
                           onSubmit={(e) => {
@@ -332,6 +409,7 @@ export function RetailScreen() {
                           )}
                         </form>
                       )}
+                      {l.lookup.k === "match" && l.lookup.status === "unidentified" && <UnidentifiedActions name={l.manualName ?? ""} onLoose={() => setLines((ls) => setLineLookup(ls, l.id, { k: "loose" }))} />}
                       {!l.item && !isBillLine(l) && (
                         <label className="mt-1.5 flex items-center gap-1.5 text-[13px] font-bold">
                           {t("retail.manualName")}
@@ -406,44 +484,96 @@ export function RetailScreen() {
           <section className="mt-5">
             <h1 className="text-3xl font-semibold">{t("retail.summaryTitle")}</h1>
             <p className="mt-1 text-lg">
-              {t("retail.summaryCounts", { total: summary.total, ok: summary.withNutrition, check: summary.needsChecking })}
+              {t("retail.summaryCounts", { total: lines.length, ok: confirmedCount, check: lines.length - confirmedCount })}
             </p>
             <p className="mt-1 text-[14px] text-ink-2">{t("retail.summaryNote")}</p>
+            {glance.length > 0 && (
+              <section aria-labelledby="glance-h" className="mt-3 rounded-2xl border border-line bg-surface p-3">
+                <h2 id="glance-h" className="font-extrabold">
+                  {t("retail.r.glanceTitle")}
+                </h2>
+                <ul className="mt-1 space-y-1 text-[14px]">
+                  {glance.map((g) => (
+                    <li key={`${g.nutrientId}-${g.basis}`}>{glanceText(g)}</li>
+                  ))}
+                </ul>
+              </section>
+            )}
             <ul className="mt-3 space-y-2">
-              {summary.products.map((p, i) => (
-                <li key={p.barcode} className="rise rounded-[20px] border border-line bg-surface p-3" style={{ animationDelay: `${i * 70}ms` }}>
-                  <div className="flex flex-col items-start gap-1 sm:flex-row sm:justify-between sm:gap-2">
-                    <div className="font-extrabold">
-                      {p.name}
-                      {p.qty > 1 && <span className="font-normal text-ink-2"> · {t("retail.bought", { n: p.qty })}</span>}
+              {cards.map((card, i) => {
+                const l = lines[i];
+                const lk = l.lookup;
+                return (
+                  <li key={l.id} className="rise rounded-[20px] border border-line bg-surface p-3" style={{ animationDelay: `${i * 70}ms` }}>
+                    <div className="flex flex-col items-start gap-1 sm:flex-row sm:justify-between sm:gap-2">
+                      <div className="font-extrabold">
+                        {card.name}
+                        <span className="font-normal text-ink-2"> · {card.purchase}</span>
+                      </div>
+                      <StatusChip lookup={lk} />
                     </div>
-                    <StatusChip lookup={lines[i].lookup} />
-                  </div>
-                  {lines[i].lookup.k === "nutrition" && checkSanity((lines[i].lookup as Extract<Lookup, { k: "nutrition" }>).nutrients, (lines[i].lookup as Extract<Lookup, { k: "nutrition" }>).ingredients ?? null).state === "suspicious" && (
-                    <p className="mt-1 text-[13px] font-bold text-danger">{t("retail.suspicious")}</p>
-                  )}
-                  {p.status === "nutrition" ? (
-                    <>
-                      <div className="mt-2 grid grid-cols-5 gap-1 text-center">
-                        {p.rows.map((r) => (
-                          <div key={r.nutrientId} className="rounded-lg bg-muted px-1 py-1.5">
-                            <div className="text-[10px] font-bold uppercase tracking-[0.04em] text-ink-3">{NUTRIENT_SHORT[r.nutrientId]}</div>
-                            <div className="num text-[15px] font-extrabold">{r.per100 ?? "—"}</div>
-                          </div>
-                        ))}
-                      </div>
-                      <div className="mt-1 text-[12px] text-ink-3">
-                        {t("retail.per100", { unit: p.basisUnit ?? "g" })}
-                        {p.netQty && ` · ${t("retail.packOf", { qty: p.netQty })}`}
-                        {p.missing.length > 0 && ` · ${t("retail.notAvailable", { list: p.missing.map((m) => NUTRIENT_SHORT[m]).join(", ") })}`}
-                      </div>
-                    </>
-                  ) : (
-                    <p className="mt-1 text-[14px] text-ink-2">{t("retail.unavailableLine")}</p>
-                  )}
-                </li>
-              ))}
+                    {lk.k === "nutrition" && card.confirmedBy ? (
+                      <>
+                        <p className="mt-1 text-[12px] text-ink-2">
+                          {t(card.confirmedBy === "user" ? "retail.r.matchedByYou" : "retail.r.matchedByBarcode")} · {t(card.source === "open_food_facts" ? "retail.r.valuesOff" : card.source === "sample" ? "retail.r.valuesSample" : "retail.r.valuesCatalogue")}
+                        </p>
+                        {checkSanity(lk.nutrients, lk.ingredients ?? null).state === "suspicious" && <p className="mt-1 text-[13px] font-bold text-danger">{t("retail.suspicious")}</p>}
+                        <div className="mt-2 grid grid-cols-5 gap-1 text-center">
+                          {card.per100.map((r) => (
+                            <div key={r.nutrientId} className="rounded-lg bg-muted px-1 py-1.5">
+                              <div className="text-[10px] font-bold uppercase tracking-[0.04em] text-ink-3">{NUTRIENT_SHORT[r.nutrientId]}</div>
+                              <div className="num text-[15px] font-extrabold">{r.display ?? "—"}</div>
+                            </div>
+                          ))}
+                        </div>
+                        <div className="mt-1 text-[12px] text-ink-3">{t("retail.per100", { unit: card.basisUnit ?? "g" })}</div>
+                        {"blocked" in card.whole ? (
+                          <p className="mt-1 text-[13px] text-ink-2">{t("retail.r.cantWhole", { reason: t(`reason.${card.whole.blocked}`) })}</p>
+                        ) : (
+                          <p className="mt-1 text-[13px]">
+                            <span className="font-bold">{t("retail.r.wholeTitle")}:</span>{" "}
+                            {card.whole
+                              .filter((w) => w.display)
+                              .map((w) => `${NUTRIENT_SHORT[w.nutrientId]} ${w.display}`)
+                              .join(" · ")}
+                          </p>
+                        )}
+                        {card.per100.some((r) => !r.display) && (
+                          <p className="mt-1 text-[12px] text-ink-3">
+                            {t("retail.r.notOnRecord", { list: card.per100.filter((r) => !r.display).map((r) => NUTRIENT_SHORT[r.nutrientId]).join(", ") })}{" "}
+                            <Link href="/scan" className="font-bold text-primary-ink underline">
+                              {t("retail.r.photoLabel")}
+                            </Link>
+                          </p>
+                        )}
+                        <button type="button" aria-expanded={familyFor === l.id} onClick={() => setFamilyFor(familyFor === l.id ? null : l.id)} className="pressable mt-2 min-h-11 font-bold text-primary-ink underline">
+                          {t(familyFor === l.id ? "retail.r.hideFamily" : "retail.r.checkFamily")}
+                        </button>
+                        {familyFor === l.id && (
+                          <WhoIsThisFor records={lk.nutrients} productLabel={card.name} productRef={lk.ref ? `cat:${lk.ref}` : (lk.product.barcode ?? l.barcode)} sourceLabel={t(card.source === "open_food_facts" ? "retail.src.off" : card.source === "sample" ? "retail.src.sample" : "retail.src.catalogue")} sample={card.source === "sample"} />
+                        )}
+                      </>
+                    ) : (
+                      <p className="mt-1 text-[14px] text-ink-2">
+                        {t(lk.k === "loose" ? "retail.r.looseNote" : lk.k === "identified_no_record" ? "retail.r.noRecord" : lk.k === "match" && lk.status === "not_food" ? "retail.r.notFood" : lk.k === "match" ? "retail.r.notConfirmed" : "retail.unavailableLine")}
+                      </p>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
+            {confirmedCount > 0 && (
+              <div className="mt-3">
+                <Button variant="secondary" onClick={saveProducts}>
+                  {t("retail.r.save")}
+                </Button>
+                {savedNote && (
+                  <p role="status" className="mt-1 text-[13px]">
+                    {savedNote}
+                  </p>
+                )}
+              </div>
+            )}
 
             <BillInsights lines={lines} sample={sample} store={STORE.name} />
 
@@ -481,15 +611,18 @@ function StatusChip({ lookup }: { lookup: Lookup }) {
     no_nutrition: { cls: "border-danger bg-danger-wash text-danger", key: "retail.status.no_nutrition" },
     unidentified: { cls: "border-danger bg-danger-wash text-danger", key: "retail.status.unidentified" },
     failed: { cls: "border-primary bg-accent-wash text-ink", key: "retail.status.failed" },
+    match: { cls: "border-primary bg-accent-wash text-ink", key: "retail.status.match" },
+    identified_no_record: { cls: "border-danger bg-danger-wash text-danger", key: "retail.status.identified_no_record" },
+    loose: { cls: "border-ink-3 text-ink-2", key: "retail.status.loose" },
   };
-  const m = map[lookup.k];
+  const matchKey = lookup.k === "match" ? { pending_retry: "retail.status.pending", unidentified: "retail.status.unidentified", not_food: "retail.status.not_food", suggested: null, choose: null }[lookup.status] : null;
+  const m = matchKey ? { ...map[lookup.k], key: matchKey } : map[lookup.k];
   const src = lookup.k === "nutrition" ? (lookup.source === "open_food_facts" ? t("retail.src.off") : lookup.source === "sample" ? t("retail.src.sample") : t("retail.src.catalogue")) : null;
   return (
     <span className={`inline-flex max-w-full items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-bold ${m.cls}`}>
       {lookup.k === "nutrition" && <IconCheck size={11} />}
       {t(m.key)}
       {src && ` · ${src}`}
-      {lookup.k === "nutrition" && lookup.byName && ` · ${t("retail.byName")}`}
       {lookup.k === "failed" && ` · ${t(`retail.fail.${lookup.reason}`)}`}
     </span>
   );
@@ -500,6 +633,7 @@ function Consent({ lines, onOpened, onCancel, opened, onNewBill }: { lines: Line
   const [prices, setPrices] = useState(false);
   const [phone, setPhone] = useState("");
   const [confirmed, setConfirmed] = useState(false);
+  const [lang, setLang] = useState<Lang>(currentLang());
   // S1: the number exists only in this component's memory. Cleared on share, cancel and new bill (unmount), and when
   // the page is hidden for unload or the back-forward cache.
   useEffect(() => {
@@ -509,7 +643,7 @@ function Consent({ lines, onOpened, onCancel, opened, onNewBill }: { lines: Line
   }, []);
   const e164 = normalisePhone(phone);
   const appUrl = typeof window !== "undefined" ? publicOrigin() : "";
-  const message = buildMessage(lines, { includePrices: prices, storeName: STORE.name, appUrl });
+  const message = buildMessage(lines, { includePrices: prices, storeName: STORE.name, appUrl, lang });
   if (opened)
     return (
       <div className="rise mt-6 rounded-2xl border border-line bg-primary-wash p-4">
@@ -535,6 +669,17 @@ function Consent({ lines, onOpened, onCancel, opened, onNewBill }: { lines: Line
         <input type="checkbox" className="mt-1 size-5 accent-[var(--color-ink)]" checked={prices} onChange={(e) => setPrices(e.target.checked)} />
         {t("retail.consentPrices")}
       </label>
+      <fieldset className="mt-2">
+        <legend className="text-[13px] font-bold uppercase tracking-[0.06em] text-ink-3">{t("retail.r.msgLang")}</legend>
+        <div className="mt-1 flex gap-2">
+          {(["en", "kn"] as const).map((x) => (
+            <label key={x} className="flex min-h-11 items-center gap-2 font-bold">
+              <input type="radio" name="msg-lang" className="size-5 accent-[var(--color-ink)]" checked={lang === x} onChange={() => setLang(x)} />
+              {x === "en" ? "English" : "ಕನ್ನಡ"}
+            </label>
+          ))}
+        </div>
+      </fieldset>
       <label htmlFor="ph" className="mt-2 block text-[13px] font-bold uppercase tracking-[0.06em] text-ink-3">
         {t("retail.phone")}
       </label>
@@ -582,5 +727,57 @@ function Consent({ lines, onOpened, onCancel, opened, onNewBill }: { lines: Line
         </Button>
       </div>
     </section>
+  );
+}
+
+/** Bill line → candidates. Nothing about a candidate is shown as fact or used until the user taps Yes. */
+function UnidentifiedActions({ name, onLoose }: { name: string; onLoose: () => void }) {
+  return (
+    <div className="mt-1 flex flex-wrap gap-x-4 text-[13px]">
+      <Link href={`/search?q=${encodeURIComponent(name)}`} className="inline-flex min-h-11 items-center font-bold text-primary-ink underline">
+        {t("retail.r.search")}
+      </Link>
+      <button type="button" onClick={onLoose} className="min-h-11 font-bold text-primary-ink underline">
+        {t("retail.r.loose")}
+      </button>
+    </div>
+  );
+}
+
+function MatchPanel({ lookup, name, onYes, onNo }: { lookup: Extract<Lookup, { k: "match" }>; name: string; onYes: (c: MatchCandidate) => void; onNo: () => void }) {
+  if (lookup.status === "pending_retry") return <p className="mt-1 text-[13px] text-ink-2">{t("retail.r.busy")}</p>;
+  if (lookup.status === "not_food") return <p className="mt-1 text-[13px] text-ink-2">{t("retail.r.notFood")}</p>;
+  if (lookup.status === "unidentified") return null; // explained by the barcode form below, then UnidentifiedActions
+  const [first] = lookup.candidates;
+  return (
+    <div className="mt-1.5 rounded-xl border border-line bg-bg p-2 text-[14px]" role="group" aria-label={t("retail.r.matchFor", { name })}>
+      {lookup.status === "suggested" && first ? (
+        <>
+          <p className="font-bold">{t("retail.r.isThis", { name: candidateLabel(first) })}</p>
+          <div className="mt-1 flex gap-2">
+            <button type="button" onClick={() => onYes(first)} className="pressable min-h-11 rounded-lg border border-primary bg-primary px-3 font-bold text-bg">
+              {t("retail.r.yes")}
+            </button>
+            <button type="button" onClick={onNo} className="pressable min-h-11 rounded-lg border border-line-strong px-3 font-bold">
+              {t("retail.r.notThis")}
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          <p className="font-bold">{t("retail.r.whichOne")}</p>
+          <div className="mt-1 flex flex-col gap-1.5">
+            {lookup.candidates.map((c) => (
+              <button key={c.catalogueId ?? c.barcode} type="button" onClick={() => onYes(c)} className="pressable min-h-11 rounded-lg border border-line-strong px-3 py-2 text-left font-bold">
+                {candidateLabel(c)}
+              </button>
+            ))}
+            <button type="button" onClick={onNo} className="pressable min-h-11 rounded-lg px-3 text-left font-bold text-ink-2 underline">
+              {t("retail.r.noneOfThese")}
+            </button>
+          </div>
+        </>
+      )}
+    </div>
   );
 }

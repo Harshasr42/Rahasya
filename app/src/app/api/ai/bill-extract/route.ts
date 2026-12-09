@@ -1,10 +1,14 @@
 // POST /api/ai/bill-extract (multipart: image) → the bill's item lines, re-parsed and arithmetic-checked.
 // Paid vision call: needs a signed-in caller (anonymous sign-in is Turnstile-protected), a per-user limit and the daily
 // household AI quota, on top of the per-IP limit. 5 MB / type / dimension checks first; the image is never stored. The operator reviews every line before it joins the bill.
+// Logs carry operational metadata only (status, model id, duration, line count, error code): never item names, prices,
+// quantities or anything else read from the bill.
 import { fail, hit, json, publicRoute, requireCaller, isError, spendAiQuota } from "@/lib/server";
 import { billExtractAi } from "@/lib/billExtract";
 import { checkUpload, MAX_BYTES } from "@/lib/upload";
-import { validateBillExtraction } from "@/retail/billExtraction";
+
+const log = (status: number, started: number, extra: { model?: string | null; lines?: number; error?: string; attempts?: number }) =>
+  (status < 400 ? console.log : console.error)(JSON.stringify({ route: "bill_extract", status, ms: Date.now() - started, ...extra }));
 
 export const maxDuration = 30;
 
@@ -26,9 +30,13 @@ export const POST = publicRoute("bill_extract_ip", 6, async (req) => {
   const spend = await spendAiQuota(caller); // after the cheap checks, so a bad file costs nothing
   if (spend === "unavailable") return fail(503, "quota_unavailable", "Please try again shortly.");
   if (spend === "exhausted") return fail(429, "quota_exhausted", "Today's reading limit is reached.");
+  const started = Date.now();
   const ai = await billExtractAi(bytes, up.type);
-  if (!ai.ok) return ai.reason === "not_configured" ? fail(503, "not_configured", "Bill reading is not configured.") : fail(502, ai.reason, "Could not read the bill.");
-  const out = validateBillExtraction(ai.output);
-  if (!out) return fail(502, "invalid_output", "Could not read the bill.");
-  return json({ ...out, model: ai.model });
+  if (!ai.ok) {
+    const status = ai.reason === "not_configured" ? 503 : 502;
+    log(status, started, { model: ai.model, error: ai.reason, attempts: ai.attempts });
+    return status === 503 ? fail(503, "not_configured", "Bill reading is not configured.") : fail(502, ai.reason, "Could not read the bill.");
+  }
+  log(200, started, { model: ai.model, lines: ai.extraction.items.length, attempts: ai.attempts });
+  return json({ ...ai.extraction, model: ai.model });
 });

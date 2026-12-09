@@ -8,6 +8,8 @@ import { formatNutrient, type DisplayUnit } from "@/nutrition/format";
 import type { NutrientId, NutrientRecord } from "@/types/nutrition";
 import type { ProductInfo } from "@/contracts";
 import { displayName } from "@/lib/productView";
+import type { SoldWeight } from "./billExtraction";
+import type { IdentifyStatus, MatchCandidate } from "./billIdentify";
 
 export interface StoreItem {
   barcode: string;
@@ -20,10 +22,25 @@ export interface StoreItem {
 
 export type Lookup =
   | { k: "pending" }
-  | { k: "nutrition"; product: ProductInfo; nutrients: NutrientRecord[]; missing: NutrientId[]; source: "open_food_facts" | "catalogue" | "sample"; ingredients?: string | null; byName?: boolean }
+  /** `ref`: the catalogue id when the record came from the catalogue (to save it for later). */
+  | { k: "nutrition"; product: ProductInfo; nutrients: NutrientRecord[]; missing: NutrientId[]; source: "open_food_facts" | "catalogue" | "sample"; ingredients?: string | null; ref?: string }
   | { k: "no_nutrition"; product: ProductInfo | null }
   | { k: "unidentified" }
-  | { k: "failed"; reason: "rate_limited" | "service_unavailable" | "offline" | "unavailable" };
+  | { k: "failed"; reason: "rate_limited" | "service_unavailable" | "offline" | "unavailable" }
+  /** Bill line: candidates from the bill name. Nothing about a candidate is used until the user taps Yes. */
+  | { k: "match"; status: IdentifyStatus; candidates: MatchCandidate[]; tries?: number }
+  /** The user confirmed what it is, but no nutrition record exists for it. */
+  | { k: "identified_no_record"; label: string }
+  /** The user said it has no packet label (loose item). Their choice, never ours. */
+  | { k: "loose" };
+
+/** What the bill printed for a line (besides name and price). suggestedName is the bill reader's guess, shown as such. */
+export interface BillInfo {
+  suggestedName: string | null;
+  packText: string | null;
+  soldWeight: SoldWeight | null;
+  isFood: boolean | null;
+}
 
 export interface Line {
   id: string;
@@ -35,7 +52,13 @@ export interface Line {
   /** Operator-typed name for an item not in the item master, labelled "named by hand". */
   manualName?: string | null;
   lookup: Lookup;
+  bill?: BillInfo;
+  /** Who said this line is this product: a scanned barcode, or the user tapping Yes. Never a nutrition claim. */
+  identityConfirmedBy?: "barcode" | "user" | null;
 }
+
+/** A barcode line is confirmed by its barcode; a bill line only once the user confirmed a match. */
+export const confirmedBy = (l: Pick<Line, "barcode" | "identityConfirmedBy">): "barcode" | "user" | null => l.identityConfirmedBy ?? (isBillLine(l) ? null : "barcode");
 
 export const BarcodeZ = z.string().regex(/^\d{8,14}$/);
 /** Key of a line read from a bill photo (no barcode printed on the bill). */
@@ -50,7 +73,7 @@ export function addLine(lines: Line[], barcode: string, master: StoreItem[], id:
   return [...lines, { id, barcode: code, qty: 1, item: master.find((m) => m.barcode === code) ?? null, manualPricePaise: null, lookup: { k: "pending" } }];
 }
 /** Lines confirmed from a bill photo: name and price as printed (labelled "from bill"), nutrition looked up by name. */
-export function addBillLines(lines: Line[], items: { name: string; qty: number; pricePaise: number | null }[], nextSeq: () => number): Line[] {
+export function addBillLines(lines: Line[], items: ({ name: string; qty: number; pricePaise: number | null } & Partial<BillInfo>)[], nextSeq: () => number): Line[] {
   const added = items.map((it): Line => {
     const n = nextSeq();
     return {
@@ -61,23 +84,27 @@ export function addBillLines(lines: Line[], items: { name: string; qty: number; 
       manualName: z.string().trim().min(1).max(60).parse(it.name),
       manualPricePaise: it.pricePaise === null ? null : z.number().int().min(1).max(10_000_000).parse(it.pricePaise),
       lookup: { k: "pending" },
+      bill: BillInfoZ.parse({ suggestedName: it.suggestedName ?? null, packText: it.packText ?? null, soldWeight: it.soldWeight ?? null, isFood: it.isFood ?? null }),
+      identityConfirmedBy: null,
     };
   });
   return [...lines, ...added];
 }
 /** A bill line gets its real barcode (scanned at the counter): keeps the bill's name and price, looks the code up. */
-export function linkBarcode(lines: Line[], id: string, barcode: string, master: StoreItem[]): Line[] {
+export function linkBarcode(lines: Line[], id: string, barcode: string, master: StoreItem[], by: "barcode" | "user" = "barcode"): Line[] {
   const code = BarcodeZ.parse(barcode);
   const line = lines.find((l) => l.id === id);
   if (!line) return lines;
   const same = lines.find((l) => l.barcode === code);
   if (same) return lines.filter((l) => l.id !== id).map((l) => (l === same ? { ...l, qty: Math.min(99, l.qty + line.qty) } : l));
   // The price printed on the bill is what the customer paid: the store's item master only fills in a missing price.
-  return lines.map((l) => (l.id === id ? { ...l, barcode: code, item: l.manualPricePaise === null ? (master.find((m) => m.barcode === code) ?? null) : null, lookup: { k: "pending" } } : l));
+  return lines.map((l) => (l.id === id ? { ...l, barcode: code, item: l.manualPricePaise === null ? (master.find((m) => m.barcode === code) ?? null) : null, lookup: { k: "pending" }, identityConfirmedBy: by } : l));
 }
 export const setQty = (lines: Line[], id: string, qty: number) => lines.map((l) => (l.id === id ? { ...l, qty: QtyZ.parse(qty) } : l));
 export const removeLine = (lines: Line[], id: string) => lines.filter((l) => l.id !== id);
 export const setLookup = (lines: Line[], barcode: string, lookup: Lookup) => lines.map((l) => (l.barcode === barcode ? { ...l, lookup } : l));
+/** The user's answer for a bill line: a confirmed record (identityConfirmedBy "user"), or a status like "not this". */
+export const setLineLookup = (lines: Line[], id: string, lookup: Lookup, by?: "user") => lines.map((l) => (l.id === id ? { ...l, lookup, ...(by ? { identityConfirmedBy: by } : {}) } : l));
 export const setManualPrice = (lines: Line[], id: string, paise: number | null) =>
   lines.map((l) => (l.id === id ? { ...l, manualPricePaise: paise === null ? null : z.number().int().min(1).max(10_000_000).parse(paise) } : l));
 
@@ -104,6 +131,13 @@ export function applyLookup(current: { billId: string; sessionId: string; lines:
 }
 
 // ---- refresh mid-bill: the bill survives in this tab; the customer's number never does (S1) ----
+const Short = z.string().max(60).nullable();
+export const BillInfoZ = z.object({
+  suggestedName: Short,
+  packText: Short,
+  soldWeight: z.object({ amount: z.string().regex(/^\d{1,6}(\.\d{1,3})?$/), unit: z.enum(["g", "ml"]) }).nullable(),
+  isFood: z.boolean().nullable(),
+});
 const SavedLineZ = z.object({
   id: z.string().max(20),
   barcode: BarcodeZ.or(BillKeyZ),
@@ -111,7 +145,9 @@ const SavedLineZ = z.object({
   item: z.object({ barcode: z.string(), name: z.string().max(80), category: z.string().max(40), pricePaise: z.number().int() }).nullable(),
   manualPricePaise: z.number().int().min(1).max(10_000_000).nullable(),
   manualName: z.string().max(60).nullable().optional(),
-  lookup: z.object({ k: z.enum(["pending", "nutrition", "no_nutrition", "unidentified", "failed"]) }).passthrough(),
+  lookup: z.object({ k: z.enum(["pending", "nutrition", "no_nutrition", "unidentified", "failed", "match", "identified_no_record", "loose"]) }).passthrough(),
+  bill: BillInfoZ.optional(),
+  identityConfirmedBy: z.enum(["barcode", "user"]).nullable().optional(),
 });
 const SavedBillZ = z.object({ v: z.literal(1), billId: z.string().max(40), lines: z.array(SavedLineZ).max(200) });
 /** Only the bill: lines, quantities, prices, lookups. No phone, consent or customer field exists in this shape. */
@@ -122,7 +158,7 @@ export function restoreBill(raw: string | null): { billId: string; lines: Line[]
     const r = SavedBillZ.safeParse(JSON.parse(raw));
     if (!r.success) return null;
     // A lookup that was in flight when the page closed is asked again.
-    const lines = r.data.lines.map((l) => (l.lookup.k === "pending" ? { ...l, lookup: { k: "pending" } } : l)) as Line[];
+    const lines = r.data.lines.map((l) => (l.lookup.k === "pending" || (l.lookup.k === "match" && l.lookup.status === "pending_retry") ? { ...l, lookup: { k: "pending" } } : l)) as Line[];
     return { billId: r.data.billId, lines };
   } catch {
     return null;
@@ -201,7 +237,7 @@ export function productSummary(l: Line): ProductSummary {
     name,
     qty: l.qty,
     status: "nutrition",
-    source: l.lookup.byName ? "catalogue_by_name" : l.lookup.source,
+    source: l.lookup.source,
     rows,
     basisUnit: basis === "per_100ml" ? "ml" : basis === "per_100g" ? "g" : null,
     netQty: product.netQty && product.netUnit ? `${product.netQty} ${product.netUnit}` : null,
@@ -227,40 +263,6 @@ export const normalisePhone = (raw: string): string | null => {
   return r.success ? `91${r.data.slice(-10)}` : null;
 };
 export const maskPhone = (e164: string) => `+91 ${e164.slice(2, 4)}xxxxxx${e164.slice(-2)}`;
-
-const NAME: Record<NutrientId, string> = {
-  energy: "Energy", protein: "Protein", carbohydrate: "Carbohydrate", total_sugars: "Sugar", added_sugars: "Added sugar",
-  total_fat: "Fat", saturated_fat: "Sat. fat", trans_fat: "Trans fat", sodium: "Sodium", salt: "Salt", fibre: "Fibre", cholesterol: "Cholesterol",
-};
-
-export function buildMessage(lines: Line[], opts: { includePrices: boolean; storeName: string; appUrl: string }): string {
-  const s = basketSummary(lines);
-  const out: string[] = [
-    `Hello! Here is your RAHASYA grocery nutrition summary from ${opts.storeName} (simulated store demo).`,
-    ``,
-    `You bought ${s.total} product${s.total === 1 ? "" : "s"}. Nutrition information is available for ${s.withNutrition}; ${s.needsChecking} need checking on the packet.`,
-    ``,
-  ];
-  s.products.forEach((p, i) => {
-    const line = lines[i];
-    const price = opts.includePrices && unitPrice(line) ? ` — ${rupees(unitPrice(line)!.paise * line.qty)}` : "";
-    out.push(`${i + 1}. ${p.name}${p.qty > 1 ? ` ×${p.qty}` : ""}${price}`);
-    if (p.status === "nutrition") {
-      const vals = p.rows.filter((r) => r.per100).map((r) => `${NAME[r.nutrientId]} ${r.per100}`);
-      out.push(`   Per 100 ${p.basisUnit ?? "g"}: ${vals.join(", ")}`);
-      if (p.missing.length) out.push(`   Not available: ${p.missing.map((m) => NAME[m]).join(", ")}`);
-      out.push(`   Source: ${p.source === "open_food_facts" ? "Open Food Facts community data — check the packet" : p.source === "sample" ? "sample data" : p.source === "catalogue_by_name" ? "RAHASYA catalogue, matched by the bill's item name — check the packet" : "RAHASYA catalogue"}`);
-    } else {
-      out.push(`   Nutrition information unavailable — please check the packet label.`);
-    }
-  });
-  if (opts.includePrices) {
-    const t = billTotal(lines);
-    out.push(``, `Total: ${rupees(t.paise)}${t.partial ? " (partial — some prices unavailable)" : ""} (simulated prices)`);
-  }
-  out.push(``, `Values are per 100 g/ml as declared, not what anyone ate. Explore any product: ${opts.appUrl}`);
-  return out.join("\n");
-}
 
 export function waLink(phoneE164: string, text: string): string {
   if (!/^91[6-9]\d{9}$/.test(phoneE164)) throw new Error("invalid phone");

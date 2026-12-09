@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { addLine, basketSummary, billTotal, buildMessage, maskPhone, normalisePhone, removeLine, runQueue, setLookup, setManualPrice, setQty, waLink, type Line, type StoreItem } from "./basket";
+import { addLine, basketSummary, billTotal, maskPhone, normalisePhone, removeLine, runQueue, setLookup, setManualPrice, setQty, waLink, type Line, type StoreItem } from "./basket";
 import { rec } from "@/nutrition/testkit";
+import { buildMessage } from "./billView";
 
 const master: StoreItem[] = [{ barcode: "8901063139374", name: "Britannia Bourbon 60g", category: "Biscuits", pricePaise: 3000 }];
 const product = { name: "BOURBON", brand: "Britannia", variant: "60g", netQty: "60", netUnit: "g" as const, servingQty: null, servingUnit: null, piecesPerServing: null, fssaiLicence: null };
@@ -42,12 +43,11 @@ describe("simulated billing", () => {
     l = setLookup(l, "8901063139374", { k: "nutrition", product, nutrients: nutr, missing: ["sodium"], source: "open_food_facts" });
     l = setLookup(l, "8901234567890", { k: "unidentified" });
     const m = buildMessage(l, { includePrices: false, storeName: "Demo Mart", appUrl: "https://x" });
-    expect(m).toContain("You bought 2 products. Nutrition information is available for 1; 1 need checking");
-    expect(m).toContain("Britannia BOURBON");
-    expect(m).toContain("Sugar 37.0 g");
-    expect(m).toMatch(/Not available: .*Sodium/);
+    expect(m).toContain("1. Britannia BOURBON · 1 × 60 g pack (60 g bought) · per 100 g: Total sugars 37.0 g");
+    expect(m).toMatch(/Check these on the packet:\n- Item 8901234567890/);
+    expect(m).not.toContain("Sodium"); // not on the record: left out, never filled in
     expect(m).not.toContain("₹");
-    expect(buildMessage(l, { includePrices: true, storeName: "Demo Mart", appUrl: "https://x" })).toContain("(partial — some prices unavailable)");
+    expect(buildMessage(l, { includePrices: true, storeName: "Demo Mart", appUrl: "https://x" })).toContain("Total: ₹30.00 (partial, some prices unavailable)");
   });
   it("phone validation and masking; link only for a valid number", () => {
     expect(normalisePhone("98765 43210")).toBe("919876543210");

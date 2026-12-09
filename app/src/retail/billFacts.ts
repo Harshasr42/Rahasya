@@ -7,7 +7,7 @@ import { formatNutrient, type DisplayUnit } from "@/nutrition/format";
 import { checkSanity } from "@/nutrition/sanity";
 import { displayName } from "@/lib/productView";
 import type { NutrientId } from "@/types/nutrition";
-import type { Line } from "./basket";
+import { confirmedBy, type Line } from "./basket";
 
 export const FACT_NUTRIENTS = ["total_sugars", "sodium", "saturated_fat"] as const satisfies readonly NutrientId[];
 export type FactNutrient = (typeof FACT_NUTRIENTS)[number];
@@ -41,8 +41,9 @@ function perPackGrams(l: Line, id: FactNutrient): Decimal | null {
   return null;
 }
 
+/** A product's name is used only once the line's identity is confirmed (barcode or the user's Yes). */
 export const itemName = (l: Line) =>
-  (l.lookup.k === "nutrition" ? displayName(l.lookup.product.brand, l.lookup.product.name) : "") || l.item?.name || l.manualName || `Item ${l.barcode}`;
+  (l.lookup.k === "nutrition" && confirmedBy(l) ? displayName(l.lookup.product.brand, l.lookup.product.name) : "") || l.item?.name || l.manualName || `Item ${l.barcode}`;
 
 export function billFacts(lines: Line[]): BillFact[] {
   const facts: BillFact[] = [];
@@ -51,7 +52,7 @@ export function billFacts(lines: Line[]): BillFact[] {
   const sums = new Map<FactNutrient, { g: Decimal; known: number; missing: number }>(FACT_NUTRIENTS.map((id) => [id, { g: new Decimal(0), known: 0, missing: 0 }]));
   for (const l of lines) {
     const item = itemName(l);
-    if (l.lookup.k !== "nutrition") {
+    if (l.lookup.k !== "nutrition" || !confirmedBy(l)) {
       facts.push({ id: next(), kind: "missing", item, nutrientId: null });
       FACT_NUTRIENTS.forEach((id) => sums.get(id)!.missing++);
       continue;

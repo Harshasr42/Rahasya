@@ -1,7 +1,8 @@
 "use client";
 // "Add from a bill photo" for the store counter: photo → AI transcription (server) → the operator checks and edits
 // every line → lines join the bill. Arithmetic flags come from the server's deterministic check; nothing is added
-// without the operator pressing Add. The photo is sent once for reading and never stored.
+// without the operator pressing Add. The photo is sent once to the bill reader (Google's Gemini service) and RAHASYA
+// does not keep it. The reader's suggested name is shown as "Our reading", never as a product fact.
 import { decimalInput, nameInput } from "@/lib/inputRules";
 import { apiUrl } from "@/lib/apiUrl";
 import { bearer } from "@/lib/browser";
@@ -11,10 +12,19 @@ import { IconCamera, IconClose } from "./icons";
 import { t } from "@/lib/i18n";
 import { parseRupees, rupees } from "@/retail/basket";
 import { cleanItemName, type BillExtraction } from "@/retail/billExtraction";
+import type { BillInfo } from "@/retail/basket";
+import { purchase, purchaseText } from "@/retail/billView";
 
-type Row = { name: string; qty: string; price: string; flag: boolean };
+type Row = { name: string; qty: string; price: string; flag: boolean; bill: BillInfo };
 type State = { k: "idle" } | { k: "reading" } | { k: "review"; rows: Row[]; ex: BillExtraction } | { k: "error"; message: string };
-export type ConfirmedItem = { name: string; qty: number; pricePaise: number | null };
+export type ConfirmedItem = { name: string; qty: number; pricePaise: number | null } & BillInfo;
+
+/** "2 × 100 g pack (200 g bought)" / "500 g bought" for a review row (display only). */
+const rowPurchase = (r: Row) => {
+  const qty = Number(r.qty);
+  if (!r.bill.soldWeight && !r.bill.packText) return null;
+  return purchaseText(purchase({ id: "", barcode: "bill-0", qty: Number.isInteger(qty) && qty >= 1 ? qty : 1, item: null, manualPricePaise: null, lookup: { k: "pending" }, bill: r.bill }));
+};
 
 const toRupees = (p: number | null) => (p === null ? "" : (p / 100).toFixed(2));
 
@@ -36,7 +46,7 @@ export function BillPhotoImport({ onAdd }: { onAdd: (items: ConfirmedItem[]) => 
         return setS({ k: "error", message: code === "not_configured" ? "retail.billNotConfigured" : code === "rate_limited" ? "lookup.rateLimited" : code === "unauthenticated" ? "retail.billSignIn" : code === "quota_exhausted" ? "retail.billQuota" : code === "too_large" || code === "bad_type" || code === "bad_dimensions" || code === "unreadable_header" ? "retail.billBadImage" : "retail.billError" });
       }
       if (!body.items.length) return setS({ k: "error", message: "retail.billNone" });
-      setS({ k: "review", ex: body, rows: body.items.map((i) => ({ name: i.name, qty: String(i.qty), price: toRupees(i.unitPricePaise), flag: i.check === "mismatch" })) });
+      setS({ k: "review", ex: body, rows: body.items.map((i) => ({ name: i.name, qty: String(i.qty), price: toRupees(i.unitPricePaise), flag: i.check === "mismatch", bill: { suggestedName: i.suggestedName ?? null, packText: i.packText ?? null, soldWeight: i.soldWeight ?? null, isFood: i.isFood ?? null } })) });
     } catch {
       setS({ k: "error", message: "app.offline" });
     }
@@ -48,8 +58,8 @@ export function BillPhotoImport({ onAdd }: { onAdd: (items: ConfirmedItem[]) => 
       const name = cleanItemName(r.name);
       const qty = Number(r.qty);
       const pricePaise = r.price.trim() ? parseRupees(r.price) : null;
-      if (!name || !Number.isInteger(qty) || qty < 1 || qty > 99 || (r.price.trim() && pricePaise === null)) return setErr(t("retail.billFix"));
-      items.push({ name, qty, pricePaise });
+      if (!name || !Number.isInteger(qty) || qty < 1 || qty > 99 || (r.bill.soldWeight && qty !== 1) || (r.price.trim() && pricePaise === null)) return setErr(t("retail.billFix"));
+      items.push({ name, qty, pricePaise, ...r.bill });
     }
     onAdd(items);
     setS({ k: "idle" });
@@ -114,13 +124,18 @@ export function BillPhotoImport({ onAdd }: { onAdd: (items: ConfirmedItem[]) => 
             <div className="mt-2 flex gap-2">
               <label className="w-20 text-[12px] font-bold text-ink-3">
                 {t("retail.billQty")}
-                <input inputMode="numeric" value={r.qty} onChange={(e) => set(i, { qty: e.target.value.replace(/[^\d]/g, "").slice(0, 2), flag: false })} className="mt-0.5 block w-full rounded-lg border border-line-strong bg-bg px-2 py-1.5 text-ink" />
+                <input inputMode="numeric" value={r.qty} readOnly={Boolean(r.bill.soldWeight)} onChange={(e) => set(i, { qty: e.target.value.replace(/[^\d]/g, "").slice(0, 2), flag: false })} className="mt-0.5 block w-full rounded-lg border border-line-strong bg-bg px-2 py-1.5 text-ink" />
               </label>
               <label className="w-28 text-[12px] font-bold text-ink-3">
                 {t("retail.billPrice")}
                 <input inputMode="decimal" value={r.price} onChange={(e) => set(i, { price: decimalInput(e.target.value, 6, 2), flag: false })} className="mt-0.5 block w-full rounded-lg border border-line-strong bg-bg px-2 py-1.5 text-ink" />
               </label>
             </div>
+            {(r.bill.suggestedName || rowPurchase(r)) && (
+              <p className="mt-1 text-[13px] text-ink-2">
+                {[r.bill.suggestedName && t("retail.r.ourReading", { name: r.bill.suggestedName }), rowPurchase(r)].filter(Boolean).join(" · ")}
+              </p>
+            )}
             {r.flag && <p className="mt-1 text-[13px] font-bold text-danger">{t("retail.billMismatch")}</p>}
           </li>
         ))}

@@ -17,7 +17,7 @@ test.describe("@retail", () => {
   test("RT-01 repeat scan increases quantity; sample bill → standard summary, labelled", async ({ page }) => {
     const errors = watchErrors(page);
     await sampleBill(page);
-    await expect(page.getByText(/bought 2|× ?2|2 bought/i).first()).toBeVisible();
+    await expect(page.getByText(/\b2 × .+ pack \(.+ bought\)|Qty 2/).first()).toBeVisible();
     await page.getByRole("button", { name: "Summarise this bill" }).click();
     await expect(page.getByText("Standard summary (AI not available)")).toBeVisible();
     await expect(page.getByText(/Most of the sugar in this bill comes from/)).toBeVisible();
