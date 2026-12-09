@@ -31,7 +31,7 @@ const checked = (ns: NutrientRecord[]) => {
 
 export function sideFromScan(scan: CurrentProduct, name?: { name: string | null; brand: string | null }): Side {
   const p = scan.product;
-  const source = p.dataSource === "open_food_facts" ? "open_food_facts" : p.dataSource === "catalogue" ? "rahasya_catalogue" : p.dataSource === "manual" ? "manual" : "packet";
+  const source = p.dataSource === "open_food_facts" ? "open_food_facts" : p.dataSource === "catalogue" ? "rahasya_catalogue" : p.dataSource === "community" ? "rahasya_community" : p.dataSource === "manual" ? "manual" : "packet";
   const nutrients = slim(scan.nutrients);
   return {
     ref: (gtin(p.barcode) ?? scan.scanId).slice(0, 120),
@@ -95,7 +95,7 @@ export const scanFromSide = (s: Side): CurrentProduct => ({
     piecesPerServing: null,
     fssaiLicence: null,
     barcode: s.barcode,
-    dataSource: s.source === "open_food_facts" ? "open_food_facts" : s.source === "rahasya_catalogue" ? "catalogue" : s.source === "manual" ? "manual" : "package_photo",
+    dataSource: s.source === "open_food_facts" ? "open_food_facts" : s.source === "rahasya_catalogue" ? "catalogue" : s.source === "rahasya_community" ? "community" : s.source === "manual" ? "manual" : "package_photo",
     retrievedAt: s.retrievedAt,
     sourceLastModified: s.lastModified,
     categoryTags: s.categories,

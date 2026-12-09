@@ -99,3 +99,37 @@ describe("migration 0004 share links (static; behaviour: supabase/checks/pglite-
     for (const k of ["phone", "members", "family", "health", "allergens"]) expect(m4).toContain(`'${k}'`);
   });
 });
+
+describe("migration 0007 shared catalogue (static; behaviour: supabase/checks/pglite-0007.mjs)", () => {
+  const m7 = strip(read("migrations/0007_shared_catalogue.sql"));
+  const r7 = strip(read("rollback/0007_rollback.sql"));
+  const tables = ["contributors", "contributions", "catalogue_versions", "version_evidence", "version_reviews", "search_picks"];
+  it("one transaction; never alters household, scan or log tables", () => {
+    expect(m7.trim().startsWith("begin;")).toBe(true);
+    expect(m7.trim().endsWith("commit;")).toBe(true);
+    expect(m7).not.toMatch(/alter table public\.(scans|scan_nutrients|households|profiles|log_entries|catalogue_products)/i);
+    expect(m7).not.toMatch(/\bdelete\s+from\s+public\.(?!search_picks|contributors)/i);
+  });
+  it("every new table: RLS on and all client privileges revoked first", () => {
+    for (const t of tables) {
+      expect(m7, t).toMatch(new RegExp(`alter table public\\.${t} enable row level security`));
+      expect(m7, t).toMatch(new RegExp(`revoke all on table public\\.${t} from public, anon, authenticated`));
+    }
+  });
+  it("contributor_id is never in the public column grant; versions are immutable; no ids in value_sources", () => {
+    const pub = /grant select \(([^)]*)\)\s+on public\.contributions to anon, authenticated/.exec(m7)?.[1] ?? "";
+    expect(pub).toContain("nutrients");
+    expect(pub).not.toContain("contributor_id");
+    expect(m7).toMatch(/before update or delete on public\.catalogue_versions/);
+    expect(m7).toMatch(/before truncate on public\.catalogue_versions/);
+    expect(m7).toMatch(/value_sources::text !~\* '\[0-9a-f\]\{8\}-/);
+  });
+  it("search_picks holds no user, IP or session column", () => {
+    const def = /create table if not exists public\.search_picks \(([\s\S]*?)\n\);/.exec(m7)?.[1] ?? "";
+    expect(def).not.toMatch(/user|ip\b|session|household/i);
+  });
+  it("the rollback drops what 0007 created and keeps the OFF cache rows", () => {
+    for (const t of tables) expect(r7).toContain(`drop table if exists public.${t}`);
+    expect(r7).not.toMatch(/drop table if exists public\.external_product_cache/);
+  });
+});

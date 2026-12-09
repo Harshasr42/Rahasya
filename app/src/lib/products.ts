@@ -19,6 +19,12 @@ export async function lookupBarcodeClient(code: string, signal?: AbortSignal): P
   }
 }
 
+/** Search learning: tell the server which result was opened for this query (it keeps only the words both share). */
+export function recordPick(q: string, id: string): void {
+  if (isOffline()) return;
+  void fetch(apiUrl("/api/search/pick"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ q, id }), keepalive: true, cache: "no-store" }).catch(() => undefined);
+}
+
 export interface SearchMatch {
   id: string;
   quality: "exact" | "prefix" | "compact" | "fuzzy";

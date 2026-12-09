@@ -166,6 +166,7 @@ export function ProductScreen() {
     );
 
   const src = quickSource(scan, sample);
+  const srcLabel = t(`product.source.${src}`, { date: (scan.product.retrievedAt ?? "").slice(0, 10) || t("product.dateUnknown") });
   const actions = quickActions(scan, sample);
   const fresh = freshnessOf(scan.product.retrievedAt ?? scan.nutrients[0]?.capturedAt);
   const external = scan.nutrients.filter((n) => n.extractionState === "external_record" && n.declaredValue !== null);
@@ -316,13 +317,13 @@ export function ProductScreen() {
         scan={scan}
         title={label}
         brand={scan.product.brand}
-        status={{ confirmed, text: confirmed ? t("stitch.calculatePortion.statusConfirmed") : t(`product.source.${src}`) }}
+        status={{ confirmed, text: confirmed ? t("stitch.calculatePortion.statusConfirmed") : srcLabel }}
         chips={chips}
         portion={portion}
         rows={chips.length ? rows : []}
         setPortion={setPortion}
         productLabel={[label, scan.product.variant].filter(Boolean).join(" · ")}
-        sourceName={t(`product.source.${src}`)}
+        sourceName={srcLabel}
         sample={sample}
         onSave={saveCalculation}
         backLink={fromLabel ? { href: "/scan?review=1", label: t("stitch.calculatePortion.backDetailsBtn") } : actions.compare ? { href: "/choose", label: t("stitchx.chooseBetter") } : null}

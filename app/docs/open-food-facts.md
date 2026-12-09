@@ -69,6 +69,34 @@ files.
 
 ## Caching
 - An in-process LRU sits in front of the `external_product_cache` table (migration 0003; service-role only).
-- `ok`/`incomplete` results are kept 7 days and `not_found` 1 day. Failures are **never** cached.
+- `ok`/`incomplete` results are kept 60 days (Phase A; was 7) and `not_found` 1 day. Failures are **never** cached.
+- After 60 days the record is refreshed. If the refresh fails, the old record is served, labelled with the date it was fetched ("Open Food Facts · fetched {date}").
+- Bill-line text searches (Retail, Phase R) are cached under `text:<query>` for 6 hours.
 - A cached record keeps its original `retrievedAt`, so it's never shown as freshly checked.
 - Until migration 0003 is run, the DB layer is skipped silently and only the memory cache is used.
+
+## Licence (ODbL): how RAHASYA keeps OFF data (Phase A, 2026-12-09)
+
+**What we do**
+- OFF records stay in `external_product_cache`, separate and unmodified, with their own provenance: source URL, fetched date and `licence` (`ODbL-1.0`, column added by migration 0007).
+- Every OFF view is attributed ("Open Food Facts · fetched {date}", plus the community note on the product screen), and About has an Open Food Facts section with the ODbL mention and a link.
+- OFF values are **never** fed into community consensus or into `catalogue_versions`. Community versions are built only from RAHASYA users' own label entries (`contributions`), and the curated catalogue only from the team's double transcription.
+- Discovery keeps sources apart: a candidate carries its source (`rahasya_catalogue`, `rahasya_community`, `open_food_facts`, `off_search`), and candidates from different sources are compared, never merged.
+
+**Licensing assumption, for review by a qualified person (not a legal conclusion)**
+We assume that keeping OFF records separate, attributed and traceable lets RAHASYA use them alongside its own data without the RAHASYA catalogue becoming a *Derivative Database* that would have to be published under ODbL. This relies on ODbL §4.2–4.6:
+- §4.2 Notices: attribution on each view and on About.
+- §4.3 Notice for using output (Produced Works).
+- §4.4 Share alike: applies to Derivative Databases and to Produced Works built from them.
+- §4.5 Limitations of share alike: a Collective Database, where the OFF data is included unchanged alongside independent material, is not a Derivative Database.
+- §4.6 Access to the Derivative Database.
+
+Separate tables do **not**, by themselves, guarantee that the result is treated as a collective database.
+
+**Open questions for the reviewer**
+1. Is the OFF cache, served next to (but never merged with) curated and community records, a Collective Database under §4.5?
+2. Does showing OFF and community values on the same screen (each with its own label) count as a Produced Work under §4.3? If so, is the attribution sufficient?
+3. Does the 60-day cache with stale serving need any extra notice?
+4. Anything required for the Android app, where the same attribution is shown?
+
+I know of nothing that blocks storing and attributing OFF data. Merging OFF values into community versions would clearly need ODbL publication, and that is not planned.

@@ -112,7 +112,7 @@ function judgeByName(req: TrustRequest, c: ProductCandidate): { offer: boolean; 
 
 export async function verifyProduct(req: TrustRequest, deps: TrustDeps, signal?: AbortSignal): Promise<TrustReport> {
   const now = deps.now?.() ?? new Date();
-  const status: Record<CheckedSource, SourceStatus> = { rahasya_catalogue: "not_searched", open_food_facts: "not_searched", off_search: "not_searched", store_master: "not_configured" };
+  const status: Record<CheckedSource, SourceStatus> = { rahasya_catalogue: "not_searched", rahasya_community: "not_searched", open_food_facts: "not_searched", off_search: "not_searched", store_master: "not_configured" };
   const report = (id: CheckedSource, s: SourceStatus) => {
     if (WEIGHT[s] > WEIGHT[status[id]]) status[id] = s;
   };
@@ -141,7 +141,7 @@ export async function verifyProduct(req: TrustRequest, deps: TrustDeps, signal?:
     } else if (d.kind === "bad_barcode") reasons.push("barcode_invalid");
     else if (d.kind !== "cancelled") {
       for (const p of d.providers)
-        report(p.source, p.status === "match" || p.status === "multiple" ? "matched" : p.status === "timeout" ? "unavailable" : p.status);
+        report(p.source, p.status === "match" || p.status === "multiple" ? "matched" : p.status === "timeout" ? "unavailable" : p.status === "skipped" ? "not_searched" : p.status);
     }
     if (d?.kind === "found") {
       const best = d.groups[0];

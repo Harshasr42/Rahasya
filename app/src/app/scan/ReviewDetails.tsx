@@ -18,6 +18,8 @@ import { UNIT_WHITELIST } from "@/nutrition/validate";
 import { pendingRows } from "@/lib/productView";
 import { basisLabel, sourceLabel } from "@/lib/labels";
 import { t } from "@/lib/i18n";
+import { api } from "@/lib/browser";
+import { contributionFromScan } from "@/catalogue/fromScan";
 import { BASES, type Basis, type DeclaredUnit, type NutrientId, type NutrientRecord } from "@/types/nutrition";
 
 const s = (k: string) => t(`stitch.reviewNutritionDetails.${k}`);
@@ -162,6 +164,22 @@ export function ReviewDetails({
   const [name, setName] = useState(product.name ?? "");
   const [brand, setBrand] = useState(product.brand ?? "");
   const pending = pendingRows(nutrients);
+  // Opt-in sharing with other RAHASYA users: unticked by default, offered only when the shared identity is complete.
+  const [share, setShare] = useState(false);
+  const [shareNote, setShareNote] = useState<string | null>(null);
+  const shareable = !isLocal && contributionFromScan(product, nutrients, pending.awaiting) !== null;
+  async function confirmAndShare() {
+    const rows = pending.awaiting;
+    const body = share ? contributionFromScan(product, nutrients, rows) : null;
+    await onConfirm(rows);
+    if (!body) return;
+    try {
+      await api("/api/catalogue/contribute", { method: "POST", body: JSON.stringify(body) });
+      setShareNote(t("share.done"));
+    } catch {
+      setShareNote(t("share.failed"));
+    }
+  }
   const rows = [...nutrients].sort((a, b) => ORDER.indexOf(a.nutrientId) - ORDER.indexOf(b.nutrientId));
   const doubled = new Set(nutrients.filter((n, i) => nutrients.findIndex((m) => m.nutrientId === n.nutrientId) !== i).map((n) => n.nutrientId));
   const results = reference ? verifyLabel({ product: reference.product, nutrients: reference.nutrients, ingredients: reference.ingredients, allergenTags: reference.allergenTags }, { product, nutrients }) : [];
@@ -345,8 +363,19 @@ export function ReviewDetails({
         </div>
       </InfoNote>
 
+      {shareable && pending.awaiting.length > 0 && (
+        <label className="flex min-h-11 items-start gap-3 font-body text-body-sm text-on-surface">
+          <input type="checkbox" className="mt-1 size-5 shrink-0 accent-[var(--color-primary)]" checked={share} onChange={(e) => setShare(e.target.checked)} />
+          {t("share.checkbox")}
+        </label>
+      )}
+      {shareNote && (
+        <p role="status" className="font-body text-body-sm text-on-surface-variant">
+          {shareNote}
+        </p>
+      )}
       <div className={SK.actions}>
-        <button type="button" disabled={pending.awaiting.length === 0} onClick={() => void onConfirm(pending.awaiting)} className={SK.primary}>
+        <button type="button" disabled={pending.awaiting.length === 0} onClick={() => void confirmAndShare()} className={SK.primary}>
           <Sym name="check_circle" className="text-[20px]" />
           <span>{s("confirmBtn")}</span>
         </button>

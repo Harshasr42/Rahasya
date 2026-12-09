@@ -17,7 +17,7 @@ import { buildRecovery } from "@/products/recovery";
 import type { ManualIdentity } from "@/contracts/candidate";
 import { buildSearchEntry, normalizeQuery } from "@/contracts";
 import { t } from "@/lib/i18n";
-import { searchCatalogue, searchExternal, type SearchMatch } from "@/lib/products";
+import { recordPick, searchCatalogue, searchExternal, type SearchMatch } from "@/lib/products";
 import { parseQuery } from "@/products/search";
 import type { ProductCandidate } from "@/contracts/candidate";
 import { catalogueToCurrent, groupVariants, searchLocal, type ProductGroup } from "@/lib/productView";
@@ -128,6 +128,7 @@ export function SearchPanel({ heading }: { heading?: string }) {
       return;
     }
     setChooseError(false);
+    if (!sample && !p.isSample) recordPick(nq, p.id);
     reset(sample ? { kind: "fixture", name: "catalogue" } : { kind: "live" });
     const c = catalogueToCurrent(p);
     update({ scan: c, portions: {}, entry, recovery: null });

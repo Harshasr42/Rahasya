@@ -52,7 +52,7 @@ export const ProductInfoZ = z.object({
   piecesPerServing: z.string().nullable(),
   fssaiLicence: z.string().nullable(),
   /** Where the product record came from. Absent on older scans = package photo. */
-  dataSource: z.enum(["package_photo", "manual", "open_food_facts", "catalogue"]).optional(),
+  dataSource: z.enum(["package_photo", "manual", "open_food_facts", "catalogue", "community"]).optional(),
   barcode: z.string().regex(/^\d{8,14}$/).nullable().optional(),
   /** External reference (e.g. OFF product URL) — never a user identifier. */
   sourceRef: z.string().max(300).nullable().optional(),

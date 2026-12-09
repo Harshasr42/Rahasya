@@ -21,7 +21,9 @@ export type Source =
   | "user_entry"
   | "catalogue_double_transcription"
   | "manufacturer"
-  | "open_food_facts";
+  | "open_food_facts"
+  /** Shared by RAHASYA users (0007): one entry, or a community-agreed version. Never "checked by RAHASYA". */
+  | "community";
 
 /** Keys for the exact doc 03 §2 statuses; wording lives in messages/en.json (evidence.*). */
 export type EvidenceStatus =
@@ -36,7 +38,12 @@ export type EvidenceStatus =
   | "failed"
   | "not_applicable"
   /** Community data (Open Food Facts) — not checked against the user's packet. Ranks 0: never "verified". */
-  | "external_community";
+  | "external_community"
+  /** RAHASYA users' shared values (0007): matching entries from 3 users / one user / users differ / chosen in review. */
+  | "community_agreed"
+  | "community_single"
+  | "community_conflict"
+  | "community_admin";
 
 /** Evidence ladder rank (steps 1–5). Mixed/limited statuses rank 0. */
 export const EVIDENCE_RANK: Record<EvidenceStatus, number> = {
@@ -51,6 +58,10 @@ export const EVIDENCE_RANK: Record<EvidenceStatus, number> = {
   failed: 0,
   not_applicable: 0,
   external_community: 0,
+  community_agreed: 0,
+  community_single: 0,
+  community_conflict: 0,
+  community_admin: 0,
 };
 
 export const NUTRIENT_IDS = [

@@ -7,13 +7,16 @@
 //   matched. Candidates from different sources are compared, never merged.
 // - Identity and nutrition are separate: each source says whether usable nutrition came with the record.
 // - The caller's AbortSignal cancels the whole discovery (the user left); circuit breakers live in the adapters.
+// - Two stages (Phase A2): stage 1 asks the local sources (curated catalogue, community records). When one of them
+//   settles the scan (an EXACT match from a curated or community-agreed record with nutrition), stage-2 sources (Open
+//   Food Facts) are not asked and are reported "skipped". Otherwise stage 2 runs and everything is resolved together.
 // Pure: adapters are injected, so the whole workflow is unit-tested without network.
 import type { IdentityVerdict, NutritionStatus, ProductCandidate, ProviderStatus } from "@/contracts/candidate";
 import { alternateCodes, checkBarcode } from "./barcode";
 import { resolveCandidates, type Group, type IdentityRequest } from "./classify";
 import { canonicalGtin } from "./normalise";
 
-export type SourceId = "rahasya_catalogue" | "open_food_facts" | "store_master";
+export type SourceId = "rahasya_catalogue" | "rahasya_community" | "open_food_facts" | "store_master";
 
 export type AttemptStatus = "found" | "not_found" | "unavailable" | "rate_limited" | "timeout" | "not_configured" | "skipped";
 export interface Attempt {
@@ -40,6 +43,10 @@ export interface SourceAdapter<T extends HasCandidates> {
   priority: number;
   /** Store-internal codes only make sense to the store master; GTINs to the product databases. */
   accepts: "gtin" | "store_internal";
+  /** 1 = local (default), 2 = network sources asked only when stage 1 did not settle the scan. */
+  stage?: 1 | 2;
+  /** True when this source's record for `candidate` is authoritative enough to skip stage 2 (it still needs an exact verdict). */
+  settles?(payload: T, candidate: ProductCandidate): boolean;
   lookup(code: string, signal: AbortSignal): Promise<AdapterResult<T>>;
 }
 
@@ -151,7 +158,7 @@ function outcome(id: SourceId, attempts: Attempt[], found: number): ProviderOutc
   if (found > 1) return { source: id, status: "multiple", ms };
   if (found === 1) return { source: id, status: "match", ms };
   const last = mine[mine.length - 1]?.status;
-  const status: ProviderStatus = !last || last === "skipped" ? "not_configured" : last === "found" || last === "not_found" ? "no_match" : last;
+  const status: ProviderStatus = last === "skipped" ? "skipped" : !last ? "not_configured" : last === "found" || last === "not_found" ? "no_match" : last;
   return { source: id, status, ms };
 }
 
@@ -169,24 +176,42 @@ export async function discoverByBarcode<T extends HasCandidates>(raw: string, ad
   // e.g. a store-internal code with no store master connected: no database can know it, so go straight to recovery.
   if (!usable.length) return { kind: "none", verdict: "none", reasons: ["no_eligible_source"], ...base([]) };
 
-  // Sources run in parallel; each is isolated (its own timeout and error handling).
-  const results = await Promise.all(usable.map((a) => trySource(a, codes, opts, attempts).then((hit) => ({ a, hit }))));
-  if (opts.signal?.aborted) return { kind: "cancelled", scannedCode };
-
+  // Sources in one stage run in parallel; each is isolated (its own timeout and error handling).
   const entries: Entry<T>[] = [];
   const counts = new Map<SourceId, number>();
-  for (const { a, hit } of results) {
-    if (!hit || hit.r.kind !== "found") continue;
-    const f = hit.r;
-    counts.set(a.id, f.payload.candidates.length);
-    for (const candidate of f.payload.candidates)
-      entries.push({ source: a.id, matchedCode: hit.code, candidate, nutrition: f.payload.nutrition, hit: f.payload, sourceRef: f.sourceRef, retrievedAt: f.retrievedAt, cached: f.cached });
+  const runStage = async (stage: SourceAdapter<T>[]) => {
+    const results = await Promise.all(stage.map((a) => trySource(a, codes, opts, attempts).then((hit) => ({ a, hit }))));
+    for (const { a, hit } of results) {
+      if (!hit || hit.r.kind !== "found") continue;
+      const f = hit.r;
+      counts.set(a.id, f.payload.candidates.length);
+      for (const candidate of f.payload.candidates)
+        entries.push({ source: a.id, matchedCode: hit.code, candidate, nutrition: f.payload.nutrition, hit: f.payload, sourceRef: f.sourceRef, retrievedAt: f.retrievedAt, cached: f.cached });
+    }
+  };
+  const evidence = { ...opts.evidence, barcode: scannedCode };
+  const local = usable.filter((a) => (a.stage ?? 1) === 1);
+  const network = usable.filter((a) => a.stage === 2);
+  await runStage(local);
+  if (opts.signal?.aborted) return { kind: "cancelled", scannedCode };
+  let res = resolveCandidates(evidence, entries.map((e) => e.candidate));
+  const settled =
+    res.verdict === "exact" &&
+    !!res.groups[0]?.members.some((i) => {
+      const e = entries[i];
+      const a = usable.find((x) => x.id === e.source);
+      return e.nutrition !== "none" && !!a?.settles?.(e.hit, e.candidate);
+    });
+  if (settled) for (const a of network) attempts.push({ source: a.id, code: scannedCode, status: "skipped", ms: 0 });
+  else if (network.length) {
+    await runStage(network);
+    if (opts.signal?.aborted) return { kind: "cancelled", scannedCode };
+    res = resolveCandidates(evidence, entries.map((e) => e.candidate));
   }
   const providers = usable.map((a) => outcome(a.id, attempts, counts.get(a.id) ?? 0));
   const failed = attempts.filter((x) => x.status === "unavailable" || x.status === "timeout" || x.status === "rate_limited");
   const incomplete = [...new Set(failed.map((x) => x.source))];
 
-  const res = resolveCandidates({ ...opts.evidence, barcode: scannedCode }, entries.map((e) => e.candidate));
   if (res.verdict !== "none" && res.groups.length) {
     return { kind: "found", verdict: res.verdict, reasons: res.reasons, entries, groups: res.groups, incomplete, ...base(providers) };
   }

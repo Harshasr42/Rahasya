@@ -24,6 +24,7 @@ export const SOURCE_KEY: Record<Source, string> = {
   catalogue_double_transcription: "scan.fromCatalogue",
   manufacturer: "scan.fromManufacturer",
   open_food_facts: "scan.fromOpenFoodFacts",
+  community: "scan.fromCommunity",
 };
 export const sourceLabel = (s: Source) => t(SOURCE_KEY[s]);
 

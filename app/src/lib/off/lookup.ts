@@ -20,6 +20,8 @@ type Cacheable = Extract<BarcodeLookup, { kind: "ok" | "incomplete" | "not_found
 
 export interface LookupCache {
   get(key: string): Promise<Cacheable | undefined>;
+  /** An expired product entry, used only when the refresh failed; it keeps its original fetched date. */
+  getStale?(key: string): Promise<Cacheable | undefined>;
   set(key: string, value: Cacheable, retrievedAt: string | null): Promise<void>;
 }
 
@@ -41,7 +43,11 @@ export function createBarcodeLookup(config: () => Partial<OffConfig>, deps: OffD
         await cache.set(code, { kind: "not_found" }, null).catch(() => undefined);
         return { kind: "not_found" };
       }
-      if (r.kind !== "ok") return r;
+      if (r.kind !== "ok") {
+        // Refresh failed: an expired record is still better than nothing, labelled with the date it was fetched.
+        const stale = await cache.getStale?.(code).catch(() => undefined);
+        return stale && stale.kind !== "not_found" ? { ...stale, cached: true } : r;
+      }
       const idn = mapOffIdentity(r.body, code, r.retrievedAt);
       if (idn.kind === "code_mismatch") return { kind: "code_mismatch", returned: idn.returned };
       const identity = idn.kind === "ok" ? idn.candidate : null;

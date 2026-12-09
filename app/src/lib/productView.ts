@@ -123,9 +123,13 @@ export function asProduct(v: BarcodeView): { current: Current; incomplete: boole
   return entryToCurrent(v.entries[v.identity.groups[0].lead]);
 }
 
+export const isCommunity = (p: Pick<CatalogueProduct, "provenance">) => p.provenance?.sourceType === "RAHASYA_COMMUNITY";
+
 export function catalogueToCurrent(p: CatalogueProduct): Current {
+  const community = isCommunity(p);
   return {
-    scanId: p.isSample ? p.id : `cat:${p.id}`,
+    // Community records keep their own id space: they are never mistaken for the curated catalogue.
+    scanId: p.isSample ? p.id : community ? p.id : `cat:${p.id}`,
     product: {
       name: p.name,
       brand: p.brand,
@@ -136,9 +140,9 @@ export function catalogueToCurrent(p: CatalogueProduct): Current {
       servingUnit: p.servingUnit,
       piecesPerServing: p.nutrients[0]?.piecesPerServing ?? null,
       fssaiLicence: p.fssaiLicence,
-      dataSource: "catalogue",
+      dataSource: community ? "community" : "catalogue",
       barcode: p.barcode,
-      retrievedAt: p.lastVerifiedAt,
+      retrievedAt: community ? (p.provenance?.retrievedAt ?? p.lastVerifiedAt) : p.lastVerifiedAt,
       category: p.category,
     },
     nutrients: p.nutrients,
@@ -178,14 +182,19 @@ export function quickRows(records: NutrientRecord[], portion: Portion): LensRow[
 }
 export const essentialRows = (rows: LensRow[]) => ESSENTIALS.map((id) => rows.find((r) => r.nutrientId === id)).filter((r): r is LensRow => !!r);
 
-export type QuickSource = "photo" | "manual" | "open_food_facts" | "catalogue" | "sample";
+export type QuickSource = "photo" | "manual" | "open_food_facts" | "catalogue" | "catalogue_checked" | "community_agreed" | "community_single" | "community_conflict" | "community_admin" | "sample";
 export function quickSource(c: Current, sample: boolean): QuickSource {
   if (sample) return "sample";
   switch (c.product.dataSource) {
     case "open_food_facts":
       return "open_food_facts";
     case "catalogue":
-      return "catalogue";
+      // "double-checked from the packet" only for double-transcribed rows (0001 requires transcriber A, B and the date).
+      return c.nutrients.some((n) => n.evidenceStatus === "double_transcribed") ? "catalogue_checked" : "catalogue";
+    case "community": {
+      const e = c.nutrients.find((n) => n.evidenceStatus.startsWith("community_"))?.evidenceStatus;
+      return e === "community_agreed" || e === "community_single" || e === "community_admin" ? e : "community_conflict";
+    }
     case "manual":
       return "manual";
     default:
@@ -200,7 +209,7 @@ export function quickActions(c: Current, sample: boolean): { family: boolean; co
   const hasValues = c.nutrients.some((n) => n.declaredValue !== null);
   // Barcode (OFF) products: community comparison + on-device Family Lens. Catalogue records: on-device Family Lens.
   const off = c.product.dataSource === "open_food_facts" && !!c.product.barcode && hasValues;
-  const catalogue = c.product.dataSource === "catalogue" && hasValues;
+  const catalogue = (c.product.dataSource === "catalogue" || c.product.dataSource === "community") && hasValues;
   return { family: sample || persisted || off || catalogue, compare: sample || persisted || off, concern: fromPackage || sample };
 }
 
@@ -234,6 +243,7 @@ export function recentRef(c: Current, sample: SampleName | null): { kind: Recent
   if (sample && sample !== "catalogue") return { kind: "sample", ref: sample };
   if (c.scanId.startsWith("off:")) return { kind: "barcode", ref: c.scanId.slice(4) };
   if (c.scanId.startsWith("cat:")) return { kind: "catalogue", ref: c.scanId.slice(4) };
+  if (c.scanId.startsWith("com:") && c.product.barcode) return { kind: "barcode", ref: c.product.barcode };
   if (sample === "catalogue") return { kind: "catalogue", ref: c.scanId };
   if (/^[0-9a-f-]{36}$/i.test(c.scanId)) return { kind: "scan", ref: c.scanId };
   return null;

@@ -7,7 +7,7 @@ import { displayName } from "@/lib/productView";
 import { getUserName, useUserName } from "@/products/userNames";
 
 export type NameSource = "record" | "ocr" | "user" | "none";
-export type ValuesSource = "photo" | "manual" | "open_food_facts" | "catalogue";
+export type ValuesSource = "photo" | "manual" | "open_food_facts" | "catalogue" | "community";
 
 export interface ResolvedProduct {
   /** Heading text. Never empty, undefined or a raw key. */
@@ -26,7 +26,7 @@ export function resolveProduct(p: Named, userName?: string | null): ResolvedProd
   const valuesSource: ValuesSource = src === "package_photo" ? "photo" : src;
   const fromRecord = displayName(p.brand, p.name);
   const user = userName?.trim() || "";
-  const nameSource: NameSource = fromRecord ? (src === "open_food_facts" || src === "catalogue" ? "record" : "ocr") : user ? "user" : "none";
+  const nameSource: NameSource = fromRecord ? (src === "open_food_facts" || src === "catalogue" || src === "community" ? "record" : "ocr") : user ? "user" : "none";
   const text = fromRecord || user;
   const fallback = t(src === "open_food_facts" ? "product.nameUnknown" : "scan.productNotOnPhoto");
   return {

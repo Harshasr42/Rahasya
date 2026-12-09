@@ -10,7 +10,8 @@ import { pathToFileURL } from "node:url";
 
 export const PUBLIC_KEYS = ["NEXT_PUBLIC_API_BASE", "NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_ANON_KEY", "NEXT_PUBLIC_TURNSTILE_SITE_KEY"];
 // manifest.ts is the web install manifest: not used inside the app, and a static export cannot emit it as written.
-const LEFT_OUT = ["src/app/api", "src/proxy.ts", "src/app/manifest.ts"];
+// /admin is web only (cookie session against the hosted server): never inside the APK.
+const LEFT_OUT = ["src/app/api", "src/app/admin", "src/proxy.ts", "src/app/manifest.ts"];
 const COPIED = ["src", "public", "package.json", "next.config.ts", "tsconfig.json", "next-env.d.ts", "postcss.config.mjs"];
 
 const parse = (text) =>
@@ -76,7 +77,7 @@ function main() {
   symlinkSync(join(root, "node_modules"), join(work, "node_modules"), "junction");
 
   // A clean environment: whatever server secrets this shell holds do not reach the build.
-  const clean = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/SUPABASE|GEMINI|ANTHROPIC|TURNSTILE|SARVAM|WHATSAPP|OFF_|^NEXT_PUBLIC_/.test(k)));
+  const clean = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/SUPABASE|GEMINI|ANTHROPIC|TURNSTILE|SARVAM|WHATSAPP|OFF_|ADMIN|^NEXT_PUBLIC_/.test(k)));
   const r = spawnSync(process.execPath, [join(root, "node_modules/next/dist/bin/next"), "build"], {
     cwd: work,
     stdio: "inherit",

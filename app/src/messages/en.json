@@ -177,7 +177,8 @@
       "too_many_pixels": "This photo is too large to process on this phone. Use your camera’s normal (not high-resolution) mode, or take a screenshot of the photo.",
       "encode_failed": "We couldn’t prepare that photo. Try again, or take a new photo."
     },
-    "localOnly": "Saved on this device only, as added by you. Nothing is shared."
+    "localOnly": "Saved on this device only, as added by you. Nothing is shared.",
+    "fromCommunity": "Shared by RAHASYA users"
   },
   "state": {
     "awaiting_confirmation": "Awaiting confirmation",
@@ -214,7 +215,11 @@
     "unavailable": "Unavailable",
     "failed": "Failed",
     "not_applicable": "Not applicable",
-    "external_community": "Community data (Open Food Facts) — not checked against your packet"
+    "external_community": "Community data (Open Food Facts) — not checked against your packet",
+    "community_agreed": "Community values · matching entries from 3 or more RAHASYA users · not checked by RAHASYA",
+    "community_single": "Shared by one RAHASYA user · not checked",
+    "community_conflict": "Values shared by users differ · check your packet",
+    "community_admin": "Community values · chosen in RAHASYA review from users’ entries · not checked against your packet"
   },
   "lookup": {
     "notConfigured": "Barcode lookup isn't set up yet. Photograph the label or search instead.",
@@ -451,9 +456,14 @@
     "source": {
       "photo": "From your photo — confirmed by you",
       "manual": "Entered by you from the packet",
-      "open_food_facts": "Community data (Open Food Facts) — not checked against your packet",
-      "catalogue": "RAHASYA catalogue — double-transcribed from the packet",
-      "sample": "Sample — not live"
+      "open_food_facts": "Open Food Facts · fetched {date}",
+      "catalogue": "RAHASYA catalogue",
+      "sample": "Sample — not live",
+      "catalogue_checked": "RAHASYA catalogue · double-checked from the packet",
+      "community_agreed": "Community values · matching entries from 3 or more RAHASYA users · not checked by RAHASYA",
+      "community_single": "Shared by one RAHASYA user · not checked",
+      "community_conflict": "Values shared by users differ · check your packet",
+      "community_admin": "Community values · chosen in RAHASYA review from users’ entries · not checked against your packet"
     },
     "notChecked": "Not checked",
     "retrieved": "Retrieved {date}",
@@ -503,7 +513,8 @@
     "savedCopyStale": "Saved copy from {date}. The data may be out of date; open it online to refresh.",
     "refresh": "Check for newer data",
     "savedOffline": "Saved — it opens offline too.",
-    "savedNoOffline": "Saved, but this device couldn't keep an offline copy."
+    "savedNoOffline": "Saved, but this device couldn't keep an offline copy.",
+    "dateUnknown": "date not recorded"
   },
   "barcode": {
     "title": "Scan barcode",
@@ -819,9 +830,10 @@
       "UNKNOWN": "Market not stated"
     },
     "source": {
-      "rahasya_catalogue": "RAHASYA checked catalogue",
+      "rahasya_catalogue": "RAHASYA catalogue",
       "open_food_facts": "Open Food Facts",
-      "off_search": "Open Food Facts search"
+      "off_search": "Open Food Facts search",
+      "rahasya_community": "Shared by RAHASYA users"
     },
     "nutrition": {
       "available": "Nutrition values in record",
@@ -1069,7 +1081,10 @@
         "Not on your device: alternatives you save and your “like” / “not relevant” answers are kept on the server, under an anonymous account for this browser. They hold product data only."
       ]
     },
-    "photos": "Photographs: Zoshua Colah, Anju Ravindranath, fuseviews and Pratiksha Mohanty on Unsplash (Unsplash License)."
+    "photos": "Photographs: Zoshua Colah, Anju Ravindranath, fuseviews and Pratiksha Mohanty on Unsplash (Unsplash License).",
+    "offTitle": "Open Food Facts",
+    "offBody": "Some product records come from Open Food Facts, a free, open database by its contributors, available under the Open Database Licence (ODbL). RAHASYA keeps these records separate and unmodified, with their source and the date they were fetched.",
+    "communityBody": "Values shared by RAHASYA users stay separate from Open Food Facts and from the RAHASYA catalogue, and are labelled as not checked."
   },
   "fam": {
     "title": "Family Lens",
@@ -1286,7 +1301,8 @@
       "Product scans: the product and nutrition values read from a label. Photos are not stored.",
       "Saved alternatives, likes and “not relevant” marks, and your shopping list.",
       "A count of AI requests used today, to limit cost. This record stays even after you delete your data.",
-      "Sign-in is anonymous and belongs to this browser or phone: there is no sync to another device."
+      "Sign-in is anonymous and belongs to this browser or phone: there is no sync to another device.",
+      "Label values you choose to share with other RAHASYA users are kept with a random contributor id, not your name. “Delete all my data” removes your shared entries; values already published from several users’ entries keep only the product facts and counts, with nothing that points back to you."
     ],
     "leaves": "When information leaves the app",
     "leavesRules": [
@@ -2108,7 +2124,8 @@
       "rahasya_catalogue": "Rahasya catalogue",
       "open_food_facts": "Open Food Facts (barcode)",
       "off_search": "Open Food Facts (name search)",
-      "store_master": "Store product list"
+      "store_master": "Store product list",
+      "rahasya_community": "Shared by RAHASYA users"
     },
     "status": {
       "matched": "Matched",
@@ -2116,7 +2133,8 @@
       "unavailable": "Unavailable",
       "rate_limited": "Rate limited",
       "not_configured": "Not configured",
-      "not_searched": "Not searched"
+      "not_searched": "Not searched",
+      "skipped": "Not asked: a RAHASYA record answered"
     },
     "official": "Official source",
     "officialNone": "None supported",
@@ -2342,7 +2360,11 @@
     "noValues": "No nutrition values available.",
     "source": "Source: {source}",
     "sanity": "Note: some of these numbers do not fit together. Check the packet.",
-    "footer": "Shared from RAHASYA. Label information, not medical advice."
+    "footer": "Shared from RAHASYA. Label information, not medical advice.",
+    "checkbox": "Share these label values with other RAHASYA users. Only product details are shared, nothing about you or your family.",
+    "needs": "Sharing needs the product's barcode and pack size.",
+    "done": "Thank you. Your values are shared and shown as “Shared by one RAHASYA user · not checked” until others match them.",
+    "failed": "Your scan is saved, but the values could not be shared right now."
   },
   "p5": {
     "profile": "My profile",
@@ -2395,5 +2417,40 @@
       "picking": "Choosing product {slot} to compare",
       "compareWith": "Compare with another"
     }
+  },
+  "admin": {
+    "title": "Shared catalogue review",
+    "token": "Admin token",
+    "signIn": "Sign in",
+    "signOut": "Sign out",
+    "wrongToken": "That token was not accepted.",
+    "error": "Something went wrong. Try again.",
+    "done": "Saved.",
+    "none": "Nothing here right now.",
+    "reducedTitle": "Published values with withdrawn support",
+    "reducedLine": "{nutrient}: {remaining} of {published} supporting entries remain",
+    "decision": {
+      "kept": "Keep",
+      "withdrawn": "Withdraw",
+      "needs_more_evidence": "Needs more entries"
+    },
+    "waitingTitle": "Waiting for agreement",
+    "eligible": "{n} entries count (accounts at least 3 days old, one each)",
+    "state": {
+      "published": "agreed",
+      "close_not_identical": "values close but not identical",
+      "conflict": "values differ",
+      "insufficient": "not enough entries yet"
+    },
+    "pick": "Use {value}",
+    "entries": "Entries ({n})",
+    "status": {
+      "unconfirmed": "unconfirmed",
+      "conflict": "conflict",
+      "agreed": "agreed",
+      "rejected": "rejected"
+    },
+    "reject": "Reject",
+    "block": "Block account"
   }
 }

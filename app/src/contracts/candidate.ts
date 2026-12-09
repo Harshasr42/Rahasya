@@ -3,7 +3,7 @@
 // app; raw provider payloads never reach the client. A candidate is evidence, never a trusted catalogue entry.
 import { z } from "zod";
 
-export const CandidateSourceZ = z.enum(["rahasya_catalogue", "open_food_facts", "off_search"]);
+export const CandidateSourceZ = z.enum(["rahasya_catalogue", "rahasya_community", "open_food_facts", "off_search"]);
 export type CandidateSource = z.infer<typeof CandidateSourceZ>;
 
 /** The only image hosts a candidate may reference (Open Food Facts production + staging, CC BY-SA). Never fetched server-side. */
@@ -51,10 +51,11 @@ export const IdentityVerdictZ = z.enum(["exact", "likely", "ambiguous", "differe
 export type IdentityVerdict = z.infer<typeof IdentityVerdictZ>;
 
 /** Every provider that can be ASKED (a superset of candidate sources: the store master answers but is not a candidate source). */
-export const ProviderIdZ = z.enum(["rahasya_catalogue", "open_food_facts", "off_search", "store_master"]);
+export const ProviderIdZ = z.enum(["rahasya_catalogue", "rahasya_community", "open_food_facts", "off_search", "store_master"]);
 export type ProviderId = z.infer<typeof ProviderIdZ>;
 
-export const ProviderStatusZ = z.enum(["match", "multiple", "no_match", "rate_limited", "timeout", "unavailable", "not_configured"]);
+/** "skipped": not asked, because a RAHASYA record (curated, or agreed by the community) already answered exactly. */
+export const ProviderStatusZ = z.enum(["match", "multiple", "no_match", "rate_limited", "timeout", "unavailable", "not_configured", "skipped"]);
 export type ProviderStatus = z.infer<typeof ProviderStatusZ>;
 
 /** What the user (or the system) did to settle identity. Never a regulatory or nutritional verification. */

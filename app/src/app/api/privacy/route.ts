@@ -20,6 +20,8 @@ type DbError = { code?: string; message?: string };
 const missing = (e: DbError) => e.code === "42P01" || e.code === "PGRST205";
 
 const links = () => serviceClient()?.from("share_links") ?? null;
+/** 0007 not applied yet: the function or table does not exist. */
+const absent = (e: DbError) => missing(e) || e.code === "PGRST202" || e.code === "42883";
 
 export const GET = route("privacy_export", 6, async (_req, c) => {
   const data: Record<string, unknown[]> = {};
@@ -35,6 +37,13 @@ export const GET = route("privacy_export", 6, async (_req, c) => {
   }
   const mine = await links()?.select("kind,payload,created_at,expires_at,revoked_at").eq("owner_id", c.userId).limit(MAX_ROWS);
   if (mine && !mine.error) data.share_links = mine.data;
+  // Shared catalogue (0007): your anonymous contributor id and every entry you shared.
+  const who = await c.db.from("contributors").select("id,created_at,blocked_at").limit(1);
+  const shared = await c.db.rpc("my_contributions");
+  if (who.error && !absent(who.error)) return fail(500, "db_error", "Could not read your data. Nothing was exported.");
+  if (shared.error && !absent(shared.error)) return fail(500, "db_error", "Could not read your data. Nothing was exported.");
+  if (!who.error) data.contributor = who.data;
+  if (!shared.error) data.contributions = shared.data as unknown[];
   return json({ exportedAt: new Date().toISOString(), data, truncated });
 });
 
@@ -49,5 +58,10 @@ export const DELETE = route("privacy_delete", 6, async (_req, c) => {
   const mine = await links()?.update({ revoked_at: new Date().toISOString(), payload: {} }).eq("owner_id", c.userId);
   if (mine && !mine.error) deleted.push("share_links");
   else if (mine?.error && !missing(mine.error)) failed.push("share_links");
+  // Shared catalogue: your entries, their evidence links and your contributor row. Published versions keep only
+  // product facts and the counts they were published with; nothing in them points back to you.
+  const shared = await c.db.rpc("delete_my_contributions");
+  if (!shared.error) deleted.push("contributions");
+  else if (!absent(shared.error)) failed.push("contributions");
   return json({ deleted, failed });
 });

@@ -51,7 +51,7 @@ export interface Caller {
 }
 
 /** Origin check on state-changing requests (TC-SEC-18). */
-function originAllowed(req: Request): boolean {
+export function originAllowed(req: Request): boolean {
   if (req.method === "GET" || req.method === "HEAD") return true;
   const origin = req.headers.get("origin");
   if (!origin) return true; // non-browser clients still need the bearer token

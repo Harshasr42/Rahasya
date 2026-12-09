@@ -9,7 +9,8 @@ import { createTextSearch, type TextSearchResult } from "./textSearch";
 import { normalizeText } from "@/products/normalise";
 import { OFF_API_VERSION } from "./mapper";
 
-const TTL_MS = { ok: 7 * 86_400_000, not_found: 86_400_000 } as const;
+/** Product records are refreshed after 60 days; a failed refresh serves the old one with its fetched date. */
+const TTL_MS = { ok: 60 * 86_400_000, not_found: 86_400_000 } as const;
 
 export const offConfig = (): Partial<OffConfig> => ({
   baseUrl: process.env.OFF_BASE_URL || "https://world.openfoodfacts.net",
@@ -43,18 +44,29 @@ const cache: LookupCache = {
     mem.set(key, p, p.kind === "not_found" ? TTL_MS.not_found : TTL_MS.ok);
     return p;
   },
+  async getStale(key) {
+    const db = serviceClient();
+    if (!db) return undefined;
+    const r = await db.from("external_product_cache").select("payload").eq("source", "open_food_facts").eq("key", key).maybeSingle();
+    const p = r.data?.payload as Awaited<ReturnType<LookupCache["get"]>> | undefined;
+    return !r.error && p && p.kind !== "not_found" ? p : undefined;
+  },
   async set(key, value, retrievedAt) {
     mem.set(key, value, value.kind === "not_found" ? TTL_MS.not_found : TTL_MS.ok);
     const db = serviceClient();
     if (!db) return;
-    const r = await db.from("external_product_cache").upsert({
+    const row = {
       source: "open_food_facts",
       key,
       payload: value,
       api_version: OFF_API_VERSION,
       retrieved_at: retrievedAt ?? new Date().toISOString(),
       source_last_modified: value.kind !== "not_found" ? (value.data?.product.sourceLastModified ?? null) : null,
-    });
+    };
+    const product = value.kind !== "not_found" ? value.data?.product : null;
+    // 0007 adds provenance columns (licence ODbL-1.0 by default); before it is applied they don't exist yet.
+    let r = await db.from("external_product_cache").upsert({ ...row, barcode: /^\d{8,14}$/.test(key) ? key : null, name: product?.name?.slice(0, 200) ?? null, brand: product?.brand?.slice(0, 120) ?? null });
+    if (r.error && (r.error.code === "PGRST204" || r.error.code === "42703")) r = await db.from("external_product_cache").upsert(row);
     if (r.error) console.error(JSON.stringify({ route: "off_cache", error: r.error.code ?? "db" })); // no payload in logs
   },
 };

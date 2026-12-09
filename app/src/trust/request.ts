@@ -19,9 +19,9 @@ export const NutrientZ = z.object({
   piecesPerServing: dec,
   pieceWeight: z.object({ value: z.string().max(20), unit: z.literal("g"), origin: z.enum(["declared", "measured_by_team"]) }).nullable(),
   normalised: z.object({ value: z.string().max(30), unit: z.enum(["g", "kcal"]) }).nullable(),
-  source: z.enum(["package_photo", "user_correction", "user_entry", "catalogue_double_transcription", "manufacturer", "open_food_facts"]),
+  source: z.enum(["package_photo", "user_correction", "user_entry", "catalogue_double_transcription", "manufacturer", "open_food_facts", "community"]),
   extractionState: z.enum(["awaiting_confirmation", "needs_review", "corrected_by_user", "user_confirmed", "not_readable", "not_declared", "external_record"]),
-  evidenceStatus: z.enum(["extracted_from_package_photo", "user_confirmed_against_package", "double_transcribed", "manufacturer_corroborated", "lab_tested", "partially_checked", "not_checked", "unavailable", "failed", "not_applicable", "external_community"]),
+  evidenceStatus: z.enum(["extracted_from_package_photo", "user_confirmed_against_package", "double_transcribed", "manufacturer_corroborated", "lab_tested", "partially_checked", "not_checked", "unavailable", "failed", "not_applicable", "external_community", "community_agreed", "community_single", "community_conflict", "community_admin"]),
   unavailableReason: z.enum(["not_declared", "not_readable", "not_extracted", "not_applicable"]).nullable(),
   productId: z.string().max(80),
   variantId: z.string().max(80),
@@ -44,6 +44,6 @@ export const TrustRequestZ = z.object({
     labelConfirmed: z.boolean(),
   }),
   confirmed: z
-    .object({ source: z.enum(["rahasya_catalogue", "open_food_facts", "off_search"]), sourceId: z.string().min(1).max(80), barcode: z.string().regex(/^\d{8,14}$/).nullable() })
+    .object({ source: z.enum(["rahasya_catalogue", "rahasya_community", "open_food_facts", "off_search"]), sourceId: z.string().min(1).max(80), barcode: z.string().regex(/^\d{8,14}$/).nullable() })
     .nullable(),
 });

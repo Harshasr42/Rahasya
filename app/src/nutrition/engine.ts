@@ -55,7 +55,7 @@ export function isCalculable(r: NutrientRecord): BlockReason | null {
   const trustedSource = r.source === "catalogue_double_transcription" || r.source === "manufacturer";
   const confirmed = r.extractionState === "user_confirmed" || r.extractionState === "corrected_by_user";
   // External community values are usable only as labelled external records from that exact source.
-  const external = r.extractionState === "external_record" && r.source === "open_food_facts";
+  const external = r.extractionState === "external_record" && (r.source === "open_food_facts" || r.source === "community");
   if (!confirmed && !trustedSource && !external) return "not_confirmed";
   const v = dec(r.declaredValue);
   if (v === null || v.isNegative()) return "needs_review";

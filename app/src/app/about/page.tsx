@@ -24,6 +24,18 @@ export default function AboutPage() {
               </ul>
             </Card>
           ))}
+          <Card as="section">
+            <h2 id="open-food-facts" className="scroll-mt-20 text-lg font-semibold">
+              {t("about.offTitle")}
+            </h2>
+            <p className="mt-2 text-[15px] text-ink-2">
+              {t("about.offBody")}{" "}
+              <a className="font-bold text-primary underline" href="https://world.openfoodfacts.org" target="_blank" rel="noopener noreferrer">
+                openfoodfacts.org
+              </a>
+            </p>
+            <p className="mt-2 text-[15px] text-ink-2">{t("about.communityBody")}</p>
+          </Card>
         </div>
         <p className="mt-8 text-[13px] text-ink-3">{t("about.photos")}</p>
       </Page>

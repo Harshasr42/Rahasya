@@ -41,7 +41,7 @@ export interface FieldVerdict {
   values: FieldValue[];
 }
 
-export type CheckedSource = "rahasya_catalogue" | "open_food_facts" | "off_search" | "store_master";
+export type CheckedSource = "rahasya_catalogue" | "rahasya_community" | "open_food_facts" | "off_search" | "store_master";
 export type SourceStatus = "matched" | "no_match" | "unavailable" | "rate_limited" | "not_configured" | "not_searched";
 
 export type IdentityState =
@@ -89,5 +89,5 @@ export interface TrustRequest {
     labelConfirmed: boolean;
   };
   /** A record the user answered "yes, this is my product" to. */
-  confirmed: { source: "rahasya_catalogue" | "open_food_facts" | "off_search"; sourceId: string; barcode: string | null } | null;
+  confirmed: { source: "rahasya_catalogue" | "rahasya_community" | "open_food_facts" | "off_search"; sourceId: string; barcode: string | null } | null;
 }

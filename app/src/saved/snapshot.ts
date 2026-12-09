@@ -14,7 +14,7 @@ export const SideZ = z.strictObject({
   brand: maybe(120),
   variant: maybe(120),
   barcode: z.string().regex(/^\d{8,14}$/).nullable(),
-  source: z.enum(["packet", "manual", "rahasya_catalogue", "open_food_facts"]),
+  source: z.enum(["packet", "manual", "rahasya_catalogue", "rahasya_community", "open_food_facts"]),
   /** The user checked these values against their own pack. */
   confirmed: z.boolean(),
   retrievedAt: maybe(40),

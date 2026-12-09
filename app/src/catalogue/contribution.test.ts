@@ -1,0 +1,50 @@
+// A2 validators: the shared identity is built on the server; any missing part refuses the whole request.
+import { describe, expect, it } from "vitest";
+import { validateContribution } from "./contribution";
+import { contributionFromScan } from "./fromScan";
+import { rec } from "@/nutrition/testkit";
+
+const good = { barcode: "8901063011236", pack: "100 g", name: "Marie Gold", brand: "Britannia", variant: "Classic", market: "INDIA", preparation: "as_sold", categoryTags: ["en:biscuits"], method: "label_photo", nutrients: [{ nutrientId: "total_sugars", value: "25", unit: "g", basis: "per_100g" }] };
+
+describe("validateContribution", () => {
+  it("builds the identity: 14-digit GTIN, pack from parsePack, normalised variant key", () => {
+    const r = validateContribution(good);
+    expect(r.ok && r.row.key).toEqual({ barcode: "08901063011236", packQty: "100", packUnit: "g", variantKey: "classic", market: "INDIA", preparation: "as_sold" });
+    expect(validateContribution({ ...good, pack: "1 kg" }).ok && (validateContribution({ ...good, pack: "1 kg" }) as { row: { key: { packQty: string } } }).row.key.packQty).toBe("1000");
+    expect(validateContribution({ ...good, variant: null }).ok && (validateContribution({ ...good, variant: null }) as { row: { key: { variantKey: string } } }).row.key.variantKey).toBe("");
+  });
+  it("refuses store-internal codes, bad check digits, and a missing or multi-pack size", () => {
+    expect(validateContribution({ ...good, barcode: "2000000000015" })).toEqual({ ok: false, reason: "barcode" });
+    expect(validateContribution({ ...good, barcode: "8901063011237" })).toEqual({ ok: false, reason: "barcode" });
+    expect(validateContribution({ ...good, pack: "" })).toEqual({ ok: false, reason: "pack" });
+    expect(validateContribution({ ...good, pack: "big" })).toEqual({ ok: false, reason: "pack" });
+    expect(validateContribution({ ...good, pack: "6 x 60 g" })).toEqual({ ok: false, reason: "pack" });
+  });
+  it("refuses implausible values, wrong units, duplicates, unknown keys and an empty name", () => {
+    const n = (o: object) => ({ ...good, nutrients: [{ ...good.nutrients[0], ...o }] });
+    expect(validateContribution(n({ value: "450" })).ok).toBe(false); // 450 g sugar per 100 g
+    expect(validateContribution(n({ unit: "kcal" })).ok).toBe(false);
+    expect(validateContribution(n({ basis: "per_serving" })).ok).toBe(false);
+    expect(validateContribution({ ...good, nutrients: [good.nutrients[0], good.nutrients[0]] }).ok).toBe(false);
+    expect(validateContribution({ ...good, memberId: "m1" }).ok).toBe(false);
+    expect(validateContribution({ ...good, name: "<<>>" }).ok).toBe(false);
+  });
+});
+
+describe("contributionFromScan", () => {
+  const product = { name: "Boost", brand: "Boost", variant: null, netQty: "500", netUnit: "g" as const, servingQty: null, servingUnit: null, piecesPerServing: null, fssaiLicence: null, barcode: "8909106018327" };
+  const confirmed = rec({ nutrientId: "total_sugars", declaredValue: "31", basis: "per_100g", extractionState: "user_confirmed" });
+  it("sends only confirmed per-100 packet values and product facts; market only from an FSSAI licence", () => {
+    const body = contributionFromScan(product, [confirmed, rec({ nutrientId: "protein", declaredValue: "7", basis: "per_serving", extractionState: "user_confirmed" }), rec({ nutrientId: "sodium", declaredValue: "1", basis: "per_100g", extractionState: "awaiting_confirmation" })]);
+    expect(body?.nutrients).toEqual([{ nutrientId: "total_sugars", value: "31", unit: "g", basis: "per_100g" }]);
+    expect(body?.market).toBe("UNKNOWN");
+    expect(contributionFromScan({ ...product, fssaiLicence: "1001" }, [confirmed])?.market).toBe("INDIA");
+    expect(validateContribution(body).ok).toBe(true);
+  });
+  it("nothing to share without a GTIN, a pack size, a name or a confirmed value", () => {
+    expect(contributionFromScan({ ...product, barcode: null }, [confirmed])).toBeNull();
+    expect(contributionFromScan({ ...product, netQty: null }, [confirmed])).toBeNull();
+    expect(contributionFromScan({ ...product, name: null, brand: null }, [confirmed])).toBeNull();
+    expect(contributionFromScan(product, [{ ...confirmed, extractionState: "awaiting_confirmation" }])).toBeNull();
+  });
+});
