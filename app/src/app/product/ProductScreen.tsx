@@ -329,6 +329,7 @@ export function ProductScreen() {
         backLink={fromLabel ? { href: "/scan?review=1", label: t("stitch.calculatePortion.backDetailsBtn") } : actions.compare ? { href: "/choose", label: t("stitchx.chooseBetter") } : null}
         cardExtra={cardExtra}
         notices={notices}
+        sanity={sanity}
       />
     </Shell>
   );

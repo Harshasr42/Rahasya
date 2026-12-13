@@ -31,6 +31,13 @@ describe("allergen alerts — exactly four states, never 'safe'", () => {
   it("whole words only ('buttermilk' style false hits avoided: 'peanut' not in 'peanutty')", () => {
     expect(state(allergenAlerts({ ingredients: "Rice, peanutty flavour" }), "peanut").state).toBe("not_found");
   });
+  it("non-dairy phrases are not milk; peanut butter is still peanut; buttermilk is milk", () => {
+    const r2 = allergenAlerts({ ingredients: "Sugar, cocoa butter, coconut milk powder, peanut butter" });
+    expect(state(r2, "milk").state).toBe("not_found");
+    expect(state(r2, "peanut").state).toBe("present");
+    expect(state(allergenAlerts({ ingredients: "Rice, buttermilk powder" }), "milk").state).toBe("present");
+    expect(dietAlert("vegan", "Cocoa butter, sugar, coconut milk").state).toBe("not_found");
+  });
   it("only the four state words exist", () => {
     const states = new Set(allergenAlerts({ ingredients: BISCUIT }).map((x) => x.state));
     for (const s of states) expect(["present", "may_contain", "not_found", "insufficient"]).toContain(s);

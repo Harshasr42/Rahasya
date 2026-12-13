@@ -931,7 +931,14 @@
     "added_exceeds_total_sugars": "Added sugars ({added} g) are more than the total sugars ({sugars} g).",
     "impossible_amount": "At least one value is more than 100 g can physically hold.",
     "energy_mismatch": "The energy ({declared} kcal) is far from what the protein, carbohydrate and fat suggest (about {estimate} kcal).",
-    "zero_sugar_but_sugar_ingredient": "Sugars are listed as {sugars} g, but the first ingredient is “{first}” and carbohydrate is {carbs} g."
+    "zero_sugar_but_sugar_ingredient": "Sugars are listed as {sugars} g, but the first ingredient is “{first}” and carbohydrate is {carbs} g.",
+    "columns_disagree": "{name}: the label prints {per100} per {base} and {perServing} per {serving} serving. These two columns do not match.",
+    "energy_units_disagree": "The energy is printed as {kj} and {kcal}. These do not match (1 kcal = 4.184 kJ).",
+    "salt_sodium_disagree": "Salt ({salt}) and sodium ({sodium}) do not match (salt is about 2.5 × sodium).",
+    "net_vs_serving_impossible": "The serving ({serving}) is larger than the whole pack ({net}).",
+    "allergen_statement_not_in_ingredients": "The allergen line says “{statement}”, but the ingredient list does not name: {words}.",
+    "allergen_in_ingredients_not_in_statement": "The ingredient list names {words}, but the allergen line (“{statement}”) does not.",
+    "veg_mark_conflict": "The packet shows the green vegetarian mark, but the ingredient list names: {words}."
   },
   "compareHub": {
     "title": "Compare",
@@ -2452,5 +2459,33 @@
     },
     "reject": "Reject",
     "block": "Block account"
+  },
+  "fit": {
+    "title": "Who is this for?",
+    "state": {
+      "avoid": "Avoid",
+      "check": "Check",
+      "fits": "Fits"
+    },
+    "fits": "Nothing found in the label information.",
+    "allergen_present": "Has {group}: {words}.",
+    "allergen_may": "May contain {group}.",
+    "diet": "Not {diet}: {words}.",
+    "diet_may": "May contain something not {diet}: {words}.",
+    "label_inconsistent": "The label contradicts itself. Check the packet.",
+    "over_limit": "{nutrient}: this portion ({portion}) is over {limit} a day ({source}).",
+    "over_limit_today": "{nutrient}: {today} today + {portion} = {total}, over {limit} a day ({source}).",
+    "no_ingredients_allergen": "No ingredient list, so allergens can’t be checked.",
+    "no_ingredients_diet": "No ingredient list, so the diet can’t be checked.",
+    "not_declared": "The label doesn’t give {nutrient} ({limit} a day limit set).",
+    "more": "All reasons ({n})",
+    "src": {
+      "who": "WHO",
+      "who_derived": "WHO",
+      "your_limit": "own limit",
+      "your_target": "own target",
+      "your_estimate": "own estimate"
+    },
+    "note": "From the label information only. Not medical advice."
   }
 }

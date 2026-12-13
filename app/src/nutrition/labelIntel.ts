@@ -4,7 +4,7 @@
 //   no harm claims.
 // - Sugar in teaspoons: total sugars ÷ 4 g, always "≈" and "total sugar"; added sugar shown separately.
 import Decimal from "decimal.js";
-import { ALLERGEN_TERMS, DIET_TERMS, OFF_ALLERGEN_TAG, SULPHITE_INS } from "@/data/refs/dietTerms";
+import { ALLERGEN_TERMS, DIET_TERMS, NOT_ALLERGEN_PHRASES, OFF_ALLERGEN_TAG, SULPHITE_INS } from "@/data/refs/dietTerms";
 import { INS } from "@/data/refs/insCodex";
 import { POLYOLS, SUGAR_ALIASES } from "@/data/refs/sugarAliases";
 
@@ -17,17 +17,23 @@ export interface AlertResult {
 }
 export type DietRule = keyof typeof DIET_TERMS;
 
-const norm = (s: string) => ` ${s.toLowerCase().replace(/[^a-z0-9']+/g, " ").trim()} `;
-const hits = (text: string, terms: readonly string[]) => terms.filter((t) => text.includes(` ${t} `));
+/** Lower case, words only, padded; "cocoa butter" → "cocoa" etc. so a non-allergen phrase never matches a group word. */
+const norm = (s: string) => {
+  let w = ` ${s.toLowerCase().replace(/[^a-z0-9']+/g, " ").trim()} `;
+  for (const [phrase, keep] of Object.entries(NOT_ALLERGEN_PHRASES)) w = w.replaceAll(` ${phrase} `, ` ${keep} `);
+  return w;
+};
+export const hits = (text: string, terms: readonly string[]) => terms.filter((t) => text.includes(` ${t} `));
 const MAY = /(may contain|may also contain|contains? traces? of|traces? of|(?:manufactured|made|processed|packed) (?:in|on) (?:a )?(?:facility|premises|line|equipment)[^.]*)[^.]*/gi;
 
-/** Splits the ingredient text into the main list and any "may contain …" statements. */
-function parts(text: string | null | undefined): { main: string; may: string } | null {
+/** Splits label text into the main list and any "may contain …" statements (normalised words). */
+export function labelParts(text: string | null | undefined): { main: string; may: string } | null {
   if (!text || !text.trim()) return null;
   const may: string[] = [];
   const main = text.replace(MAY, (m) => (may.push(m), " "));
   return { main: norm(main), may: norm(may.join(" ")) };
 }
+const parts = labelParts;
 const insIn = (text: string) => [...text.matchAll(INS_RE)].map((m) => m[1].toLowerCase());
 
 /**

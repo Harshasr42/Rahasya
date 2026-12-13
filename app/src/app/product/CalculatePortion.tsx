@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import Decimal from "decimal.js";
-import { Sym } from "@/components/ui";
+import { Expander, Sym } from "@/components/ui";
 import { Banner, InfoNote, MemberPicker, ProductTile, SK } from "@/components/stitchKit";
 import { ProductActions } from "@/components/ProductActions";
 import { LensRowView } from "@/components/LensRowView";
@@ -12,6 +12,8 @@ import { useApp, type CurrentProduct } from "@/components/AppState";
 import { addToToday, deleteEntry, liveMembers, useFamily } from "@/family/store";
 import { amountsFor } from "@/family/amounts";
 import { dayTotals } from "@/family/totals";
+import { productFit, type FitReason, type FitState, type MemberFit } from "@/family/productFit";
+import type { SanityResult } from "@/nutrition/sanity";
 import { localDay, TRACKED, type Member, type TrackedNutrient } from "@/family/model";
 import { resolveReference } from "@/nutrition/references";
 import { portionToQuantity, stepPortion, type PortionChip } from "@/nutrition/portion";
@@ -48,8 +50,11 @@ export function CalculatePortion({
   backLink,
   cardExtra,
   notices,
+  sanity = null,
 }: {
   scan: CurrentProduct;
+  /** The product's sanity result (one source for the banner and the "Who is this for?" card). */
+  sanity?: SanityResult | null;
   title: string;
   brand: string | null;
   status: { confirmed: boolean; text: string };
@@ -168,6 +173,16 @@ export function CalculatePortion({
         </article>
       </section>
 
+      {members.length > 0 && (
+        <FitCard
+          fits={productFit(
+            { ingredients: scan.ingredients, allergenTags: scan.allergenTags, tracesTags: scan.tracesTags, sanity, amounts: amountsFor(scan.nutrients, portion) },
+            members,
+            (id) => dayTotals(fam.entries, id, localDay()),
+          )}
+        />
+      )}
+
       {notices}
 
       {chips.length === 0 ? (
@@ -279,6 +294,70 @@ export function CalculatePortion({
         )}
       </div>
     </>
+  );
+}
+
+const FIT_TONE: Record<FitState, string> = {
+  avoid: "bg-error-container text-on-error-container",
+  check: "bg-warning-container text-on-warning-container",
+  fits: "bg-success-container text-on-success-container",
+};
+const FIT_ICON: Record<FitState, string> = { avoid: "error", check: "info", fits: "check_circle" };
+
+/** One plain sentence for a reason, using the label's own words and the member's own cited limit. */
+function fitLine(r: FitReason): string {
+  switch (r.kind) {
+    case "allergen":
+      return r.state === "present" ? t("fit.allergen_present", { group: t(`fam.allergen.${r.group}`), words: r.evidence.join(", ") }) : t("fit.allergen_may", { group: t(`fam.allergen.${r.group}`) });
+    case "diet":
+      return t("fit.diet", { diet: t(`fam.diet.${r.diet}`), words: r.evidence.join(", ") });
+    case "diet_may_contain":
+      return t("fit.diet_may", { diet: t(`fam.diet.${r.diet}`), words: r.evidence.join(", ") });
+    case "label_inconsistent":
+      return t("fit.label_inconsistent");
+    case "over_limit": {
+      const v = { nutrient: t(`nutrient.${r.nutrientId}`), portion: show(r.nutrientId, r.portion), total: show(r.nutrientId, r.total), limit: show(r.nutrientId, r.ref.value), source: t(`fit.src.${r.ref.label}`) };
+      return r.today ? t("fit.over_limit_today", { ...v, today: show(r.nutrientId, r.today) }) : t("fit.over_limit", v);
+    }
+    case "no_ingredients":
+      return t(r.about === "allergen" ? "fit.no_ingredients_allergen" : "fit.no_ingredients_diet");
+    case "not_declared":
+      return t("fit.not_declared", { nutrient: t(`nutrient.${r.nutrientId}`), limit: show(r.nutrientId, r.ref.value) });
+  }
+}
+
+/** "Who is this for?": one row per member — name, Avoid / Check / Fits, one reason; every reason behind one tap. */
+function FitCard({ fits }: { fits: MemberFit[] }) {
+  return (
+    <section aria-labelledby="fit-heading" className={`${SK.card} flex flex-col gap-gutter-sm`} data-testid="fit-card">
+      <h2 id="fit-heading" className="font-headline text-title-md text-on-surface">
+        {t("fit.title")}
+      </h2>
+      <ul className="flex flex-col divide-y divide-outline-variant">
+        {fits.map((f) => (
+          <li key={f.memberId} className="flex flex-col gap-gutter-xs py-gutter-sm first:pt-0 last:pb-0" data-fit={f.state}>
+            <div className="flex items-center justify-between gap-gutter-sm">
+              <span className="font-label text-label-lg text-on-surface min-w-0 truncate">{f.name}</span>
+              <span className={`shrink-0 inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full font-label text-label-sm ${FIT_TONE[f.state]}`}>
+                <Sym name={FIT_ICON[f.state]} className="text-[13px]" />
+                {t(`fit.state.${f.state}`)}
+              </span>
+            </div>
+            <p className="font-body text-body-sm text-on-surface-variant text-pretty">{f.reasons[0] ? fitLine(f.reasons[0]) : t("fit.fits")}</p>
+            {f.reasons.length > 1 && (
+              <Expander label={t("fit.more", { n: f.reasons.length })}>
+                <ul className="list-disc pl-gutter-lg font-body text-body-sm text-on-surface-variant">
+                  {f.reasons.map((r, i) => (
+                    <li key={i}>{fitLine(r)}</li>
+                  ))}
+                </ul>
+              </Expander>
+            )}
+          </li>
+        ))}
+      </ul>
+      <p className="font-body text-label-sm text-on-surface-variant">{t("fit.note")}</p>
+    </section>
   );
 }
 

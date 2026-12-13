@@ -329,7 +329,14 @@
     "saturated_exceeds_fat": "ಸ್ಯಾಚುರೇಟೆಡ್ ಕೊಬ್ಬು ({sat} g) ಒಟ್ಟು ಕೊಬ್ಬಿಗಿಂತ ({fat} g) ಹೆಚ್ಚಾಗಿದೆ.",
     "sugars_exceed_carbohydrate": "ಸಕ್ಕರೆ ({sugars} g) ಒಟ್ಟು ಕಾರ್ಬೋಹೈಡ್ರೇಟ್‌ಗಿಂತ ({carbs} g) ಹೆಚ್ಚಾಗಿದೆ.",
     "trans_exceeds_fat": "ಟ್ರಾನ್ಸ್ ಕೊಬ್ಬು ({trans} g) ಒಟ್ಟು ಕೊಬ್ಬಿಗಿಂತ ({fat} g) ಹೆಚ್ಚಾಗಿದೆ.",
-    "zero_sugar_but_sugar_ingredient": "ಸಕ್ಕರೆ {sugars} g ಎಂದಿದೆ, ಆದರೆ ಮೊದಲ ಪದಾರ್ಥ “{first}” ಮತ್ತು ಕಾರ್ಬೋಹೈಡ್ರೇಟ್ {carbs} g."
+    "zero_sugar_but_sugar_ingredient": "ಸಕ್ಕರೆ {sugars} g ಎಂದಿದೆ, ಆದರೆ ಮೊದಲ ಪದಾರ್ಥ “{first}” ಮತ್ತು ಕಾರ್ಬೋಹೈಡ್ರೇಟ್ {carbs} g.",
+    "columns_disagree": "{name}: ಲೇಬಲ್‌ನಲ್ಲಿ ಪ್ರತಿ {base} ಗೆ {per100} ಮತ್ತು ಪ್ರತಿ {serving} ಸರ್ವಿಂಗ್‌ಗೆ {perServing} ಎಂದಿದೆ. ಈ ಎರಡು ಕಾಲಮ್‌ಗಳು ಹೊಂದುವುದಿಲ್ಲ.",
+    "energy_units_disagree": "ಶಕ್ತಿಯನ್ನು {kj} ಮತ್ತು {kcal} ಎಂದು ಮುದ್ರಿಸಲಾಗಿದೆ. ಇವು ಹೊಂದುವುದಿಲ್ಲ (1 kcal = 4.184 kJ).",
+    "salt_sodium_disagree": "ಉಪ್ಪು ({salt}) ಮತ್ತು ಸೋಡಿಯಂ ({sodium}) ಹೊಂದುವುದಿಲ್ಲ (ಉಪ್ಪು ಸುಮಾರು 2.5 × ಸೋಡಿಯಂ).",
+    "net_vs_serving_impossible": "ಸರ್ವಿಂಗ್ ({serving}) ಇಡೀ ಪ್ಯಾಕ್‌ಗಿಂತ ({net}) ದೊಡ್ಡದಾಗಿದೆ.",
+    "allergen_statement_not_in_ingredients": "ಅಲರ್ಜಿ ಸಾಲು “{statement}” ಎನ್ನುತ್ತದೆ, ಆದರೆ ಪದಾರ್ಥಗಳ ಪಟ್ಟಿಯಲ್ಲಿ ಇವು ಇಲ್ಲ: {words}.",
+    "allergen_in_ingredients_not_in_statement": "ಪದಾರ್ಥಗಳ ಪಟ್ಟಿಯಲ್ಲಿ {words} ಇದೆ, ಆದರೆ ಅಲರ್ಜಿ ಸಾಲಿನಲ್ಲಿ (“{statement}”) ಇಲ್ಲ.",
+    "veg_mark_conflict": "ಪ್ಯಾಕೆಟ್‌ನಲ್ಲಿ ಹಸಿರು ಸಸ್ಯಾಹಾರಿ ಗುರುತು ಇದೆ, ಆದರೆ ಪದಾರ್ಥಗಳ ಪಟ್ಟಿಯಲ್ಲಿ ಇವು ಇವೆ: {words}."
   },
   "compareHub": {
     "title": "ಹೋಲಿಕೆ",
@@ -2456,5 +2463,33 @@
     },
     "reject": "ತಿರಸ್ಕರಿಸಿ",
     "block": "ಖಾತೆ ನಿರ್ಬಂಧಿಸಿ"
+  },
+  "fit": {
+    "title": "ಇದು ಯಾರಿಗೆ?",
+    "state": {
+      "avoid": "ಬೇಡ",
+      "check": "ಪರಿಶೀಲಿಸಿ",
+      "fits": "ಹೊಂದುತ್ತದೆ"
+    },
+    "fits": "ಲೇಬಲ್ ಮಾಹಿತಿಯಲ್ಲಿ ಏನೂ ಕಂಡುಬಂದಿಲ್ಲ.",
+    "allergen_present": "{group} ಇದೆ: {words}.",
+    "allergen_may": "{group} ಇರಬಹುದು.",
+    "diet": "{diet} ಅಲ್ಲ: {words}.",
+    "diet_may": "{diet} ಅಲ್ಲದ ಪದಾರ್ಥ ಇರಬಹುದು: {words}.",
+    "label_inconsistent": "ಲೇಬಲ್ ತನ್ನೊಂದಿಗೇ ಹೊಂದುವುದಿಲ್ಲ. ಪ್ಯಾಕೆಟ್ ಪರಿಶೀಲಿಸಿ.",
+    "over_limit": "{nutrient}: ಈ ಭಾಗ ({portion}) ದಿನದ {limit} ಮಿತಿಗಿಂತ ಹೆಚ್ಚು ({source}).",
+    "over_limit_today": "{nutrient}: ಇಂದು {today} + {portion} = {total}, ದಿನದ {limit} ಮಿತಿಗಿಂತ ಹೆಚ್ಚು ({source}).",
+    "no_ingredients_allergen": "ಪದಾರ್ಥಗಳ ಪಟ್ಟಿ ಇಲ್ಲ, ಆದ್ದರಿಂದ ಅಲರ್ಜಿ ಪರಿಶೀಲಿಸಲಾಗುವುದಿಲ್ಲ.",
+    "no_ingredients_diet": "ಪದಾರ್ಥಗಳ ಪಟ್ಟಿ ಇಲ್ಲ, ಆದ್ದರಿಂದ ಆಹಾರ ಪದ್ಧತಿ ಪರಿಶೀಲಿಸಲಾಗುವುದಿಲ್ಲ.",
+    "not_declared": "ಲೇಬಲ್‌ನಲ್ಲಿ {nutrient} ಇಲ್ಲ (ದಿನಕ್ಕೆ {limit} ಮಿತಿ ಇಡಲಾಗಿದೆ).",
+    "more": "ಎಲ್ಲಾ ಕಾರಣಗಳು ({n})",
+    "src": {
+      "who": "WHO",
+      "who_derived": "WHO",
+      "your_limit": "ಸ್ವಂತ ಮಿತಿ",
+      "your_target": "ಸ್ವಂತ ಗುರಿ",
+      "your_estimate": "ಸ್ವಂತ ಅಂದಾಜು"
+    },
+    "note": "ಲೇಬಲ್ ಮಾಹಿತಿಯಿಂದ ಮಾತ್ರ. ವೈದ್ಯಕೀಯ ಸಲಹೆ ಅಲ್ಲ."
   }
 }

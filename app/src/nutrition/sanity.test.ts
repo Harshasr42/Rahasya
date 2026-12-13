@@ -86,6 +86,78 @@ describe("SANITY_V1 — insufficient data", () => {
   });
 });
 
+describe("SANITY_V2 — the label against itself", () => {
+  const ps = (id: NutrientId, v: string, unit: "g" | "mg" | "kcal" | "kJ" = "g", qty = "30") => rec({ nutrientId: id, printedName: id, declaredValue: v, declaredUnit: unit, basis: "per_serving", servingQty: qty, servingUnit: "g" });
+  const p100 = (id: NutrientId, v: string, unit: "g" | "mg" | "kcal" | "kJ" = "g") => rec({ nutrientId: id, printedName: id, declaredValue: v, declaredUnit: unit, basis: "per_100g" });
+  const codes = (r: ReturnType<typeof checkSanity>) => r.findings.map((f) => f.code);
+
+  it.each([
+    ["matching columns", [p100("sodium", "450", "mg"), ps("sodium", "135", "mg")], false],
+    ["rounded per-serving value (fat 4.4 → 4)", [p100("total_fat", "14.6"), ps("total_fat", "4")], false],
+    ["mg per 100 g vs g per serving", [p100("sodium", "450", "mg"), ps("sodium", "0.14")], false],
+    ["per-serving sodium twice what per-100 implies", [p100("sodium", "450", "mg"), ps("sodium", "270", "mg")], true],
+    ["per-serving sugar copied from the per-100 column", [p100("total_sugars", "30"), ps("total_sugars", "30")], true],
+  ] as const)("columns: %s", (_, rows, flagged) => {
+    expect(codes(checkSanity([...rows])).includes("columns_disagree")).toBe(flagged);
+  });
+  it("columns: keeps the exact printed values", () => {
+    const f = checkSanity([p100("sodium", "450", "mg"), ps("sodium", "270", "mg")]).findings.find((x) => x.code === "columns_disagree")!;
+    expect(f.detail).toEqual({ name: "sodium", per100: "450 mg", base: "100 g", serving: "30 g", perServing: "270 mg" });
+    expect(f.nutrients).toEqual(["sodium"]);
+  });
+
+  it.each([
+    ["1674", "400", false],
+    ["1674", "500", true],
+  ])("energy units: %s kJ vs %s kcal", (kj, kcal, flagged) => {
+    expect(codes(checkSanity([p100("energy", kj, "kJ"), p100("energy", kcal, "kcal")])).includes("energy_units_disagree")).toBe(flagged);
+  });
+
+  it.each([
+    ["1.1", "450", "mg", false],
+    ["0.1", "40", "mg", false],
+    ["0.5", "450", "mg", true],
+    ["2", "0.4", "g", true],
+  ] as const)("salt %s g vs sodium %s %s", (salt, sodium, unit, flagged) => {
+    expect(codes(checkSanity([p100("salt", salt), p100("sodium", sodium, unit)])).includes("salt_sodium_disagree")).toBe(flagged);
+  });
+
+  it("serving larger than the pack", () => {
+    const r = checkSanity([rec({ basis: "per_serving", servingQty: "250", servingUnit: "g", netQty: "200", netUnit: "g" })]);
+    expect(codes(r)).toContain("net_vs_serving_impossible");
+    expect(checkSanity([rec({ servingQty: "30", servingUnit: "g", netQty: "200", netUnit: "g" })]).findings).toHaveLength(0);
+  });
+
+  describe("allergen statement vs ingredients", () => {
+    const run = (statement: string, ingredients: string) => codes(checkSanity([], ingredients, { allergenStatement: statement }));
+    it("agreeing statement is not flagged", () => expect(run("Contains: Wheat, Milk. May contain nuts.", "Wheat flour (maida), sugar, milk solids, salt")).toEqual([]));
+    it("statement names an allergen the list lacks", () => expect(run("Contains: Milk, Soy", "Sugar, cocoa, milk solids")).toEqual(["allergen_statement_not_in_ingredients"]));
+    it("list names an allergen the statement lacks", () => expect(run("Contains: Wheat", "Wheat flour, sugar, whey powder")).toEqual(["allergen_in_ingredients_not_in_statement"]));
+    it("cocoa butter is not milk", () => expect(run("Contains: Wheat", "Wheat flour, sugar, cocoa butter")).toEqual([]));
+    it("a may-contain mention covers the group", () => expect(run("Contains: Wheat. May contain milk.", "Wheat flour, milk solids")).toEqual([]));
+    it("no statement or no list → no check", () => {
+      expect(codes(checkSanity([], "Wheat flour, whey"))).toEqual([]);
+      expect(run("Contains: Milk", "")).toEqual([]);
+    });
+    it("words and the statement are quoted as printed", () => {
+      const f = checkSanity([], "Wheat flour, whey", { allergenStatement: "Contains: Wheat" }).findings[0];
+      expect(f.detail).toEqual({ statement: "Contains: Wheat", words: "whey" });
+    });
+  });
+
+  it.each([
+    ["green", "Wheat flour, egg powder, sugar", true],
+    ["green", "Wheat flour, eggless custard powder", false],
+    ["brown", "Wheat flour, egg powder", false],
+    ["green", "Sugar, gelatine, colour", true],
+  ] as const)("veg mark %s + %s", (mark, ingredients, flagged) => {
+    expect(codes(checkSanity([], ingredients, { vegMark: mark })).includes("veg_mark_conflict")).toBe(flagged);
+  });
+  it("a label conflict alone makes the record suspicious", () => {
+    expect(checkSanity([], "Egg powder", { vegMark: "green" }).state).toBe("suspicious");
+  });
+});
+
 describe("ingredient helpers", () => {
   it.each([
     ["Dextrose (Glucose) (99.4%), Minerals", "Dextrose"],

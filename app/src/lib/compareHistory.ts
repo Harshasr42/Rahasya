@@ -4,7 +4,7 @@
 // and survives deleting a recent product. No family or health data. Covered by privacy export and delete.
 import { useEffect, useState } from "react";
 import { z } from "zod";
-import { MAX_SNAPSHOT_BYTES, SideZ, SnapshotZ, snapshotBytes, type Snapshot } from "@/saved/snapshot";
+import { MAX_SNAPSHOT_BYTES, SideZ, SnapshotZ, snapshotBytes } from "@/saved/snapshot";
 
 export const HISTORY_MAX = 10;
 /** A/B comparisons may hold any source on either side (packet, manual, catalogue, community, OFF). Sample never. */
@@ -12,7 +12,7 @@ export const HistorySnapshotZ = SnapshotZ.extend({ alternative: SideZ });
 export const HistoryEntryZ = z.strictObject({ id: z.string().max(260), at: z.string().max(40), snapshot: HistorySnapshotZ });
 export type HistoryEntry = z.infer<typeof HistoryEntryZ>;
 
-export const comparisonId = (s: Pick<Snapshot, "original" | "alternative">) => `${s.original.ref}|${s.alternative.ref}`.slice(0, 260);
+export const comparisonId = (s: { original: { ref: string }; alternative: { ref: string } }) => `${s.original.ref}|${s.alternative.ref}`.slice(0, 260);
 
 /** Pure: newest first, one per product pair, capped at 10; an oversized or invalid snapshot is not kept. */
 export function addToHistory(list: HistoryEntry[], snapshot: unknown, at: string): HistoryEntry[] {
