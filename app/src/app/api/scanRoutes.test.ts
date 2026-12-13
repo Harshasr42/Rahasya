@@ -11,6 +11,7 @@ const m = vi.hoisted(() => ({
   extract: vi.fn(),
   turnstileOk: true,
   quota: true,
+  packStored: false,
 }));
 
 function chain(table: string) {
@@ -47,10 +48,20 @@ vi.mock("@/lib/loaders", () => ({ loadScan: async () => m.scan }));
 vi.mock("@/lib/extractor", () => ({ extractProvider: () => "mock", extractModel: () => "mock-model", extractLabel: m.extract }));
 vi.mock("@/lib/turnstile", () => ({ verifyTurnstile: async () => ({ ok: m.turnstileOk }) }));
 vi.mock("@/lib/upload", () => ({ MAX_BYTES: 5 * 1024 * 1024, checkUpload: () => ({ ok: true, type: "image/jpeg" }) }));
+const PACK = { ingredients: "Wheat flour", allergenStatement: null, mayContainStatement: null, vegMark: "green", claims: ["Low fat"], bestBefore: null, mfgDate: null, unreadable: [] };
 vi.mock("@/nutrition/extraction", () => ({
-  mapExtraction: (o: { retake?: boolean }) => (o.retake ? { status: "retake", issues: ["blur"] } : { status: "ok", product: { name: "Millet Cereal" }, nutrients: [{ nutrientId: "protein" }] }),
+  mapExtraction: (o: { retake?: boolean }) => (o.retake ? { status: "retake", issues: ["blur"] } : { status: "ok", product: { name: "Millet Cereal" }, nutrients: [{ nutrientId: "protein" }], pack: PACK }),
+  toPackText: () => PACK,
 }));
-vi.mock("@/lib/scanRows", () => ({ NUT_COLS: "*", SCAN_COLS: "*", recordToRow: (n: object) => n, rowToRecord: (n: object) => n }));
+vi.mock("@/lib/scanRows", () => ({
+  NUT_COLS: "*",
+  SCAN_COLS: "*",
+  scanCols: () => "*",
+  packStored: () => m.packStored,
+  packToRow: () => ({ ingredients_text: "Wheat flour" }),
+  recordToRow: (n: object) => n,
+  rowToRecord: (n: object) => n,
+}));
 
 import { POST as extract } from "./extract/route";
 import { POST as confirm } from "./scans/[id]/confirm/route";
@@ -73,6 +84,7 @@ beforeEach(() => {
   m.hitOk = true;
   m.turnstileOk = true;
   m.quota = true;
+  m.packStored = false;
   m.extract.mockReset().mockResolvedValue({ ok: true, model: "mock-model", output: { product: {} } });
 });
 
@@ -88,6 +100,24 @@ describe("POST /api/extract (AI mocked)", () => {
     expect(r.status).toBe(200);
     expect(await r.json()).toMatchObject({ status: "ok", scanId: "scan-1" });
     expect(m.extract).toHaveBeenCalledTimes(1);
+  });
+  it("sends the three photos in ONE model call, nutrition first, and returns the packet text (T1)", async () => {
+    const r = await send({ image_front: new Blob([new Uint8Array([3])]), image_ingredients: new Blob([new Uint8Array([2])]) });
+    expect(await r.json()).toMatchObject({ status: "ok", pack: { claims: ["Low fat"] } });
+    expect(m.extract).toHaveBeenCalledTimes(1);
+    expect((m.extract.mock.calls[0][0] as { slot: string }[]).map((i) => i.slot)).toEqual(["nutrition", "ingredients", "front"]);
+  });
+  it("writes the packet columns only when migration 0008 is marked applied", async () => {
+    await send();
+    expect(m.writes.find((w) => w.table === "scans" && w.op === "insert")?.value).not.toHaveProperty("ingredients_text");
+    m.writes.length = 0;
+    m.packStored = true;
+    await send();
+    expect(m.writes.find((w) => w.table === "scans" && w.op === "insert")?.value).toMatchObject({ ingredients_text: "Wheat flour" });
+  });
+  it("refuses an extra photo that is not a file", async () => {
+    expect((await send({ image_front: "not-a-file" })).status).toBe(400);
+    expect(m.extract).not.toHaveBeenCalled();
   });
   it("a retake verdict returns no values and removes the empty scan", async () => {
     m.extract.mockResolvedValue({ ok: true, model: "mock-model", output: { retake: true, product: {} } });

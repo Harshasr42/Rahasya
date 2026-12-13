@@ -6,5 +6,5 @@ export const GET = route<{ params: Promise<{ id: string }> }>("scans_read", 60, 
   const { id } = await params;
   const s = await loadScan(c, id);
   if (!s) return fail(404, "not_found", "Not found.");
-  return json({ status: "ok", scanId: s.scan.id, product: s.product, nutrients: s.nutrients });
+  return json({ status: "ok", scanId: s.scan.id, product: s.product, nutrients: s.nutrients, ...(s.pack ? { pack: s.pack } : {}) });
 });

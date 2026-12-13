@@ -1,5 +1,5 @@
 // DB row ↔ NutrientRecord mapping for scans (doc 05 §3).
-import type { ProductInfo } from "@/contracts";
+import { PackTextZ, type PackText, type ProductInfo } from "@/contracts";
 import type { NutrientRecord } from "@/types/nutrition";
 
 export interface ScanRow {
@@ -97,3 +97,47 @@ export function recordToRow(r: NutrientRecord, scanId: string) {
 export const SCAN_COLS = "id,product_name,brand,variant,net_qty,net_unit,serving_qty,serving_unit,pieces_per_serving,fssai_licence,created_at";
 export const NUT_COLS =
   "id,scan_id,nutrient_id,printed_name,declared_value,declared_unit,basis,source,extraction_state,evidence_status,unavailable_reason,original_value,original_unit,original_basis";
+
+// T1 packet text (migration 0008, NOT YET APPLIED). Written and read only when SCANS_PACK_COLUMNS=1, so the live database
+// keeps working before 0008 runs. Until then the text still reaches the user in the extract response.
+export const packStored = () => process.env.SCANS_PACK_COLUMNS === "1";
+export const PACK_COLS = "ingredients_text,allergen_statement,may_contain_statement,veg_mark,claims,best_before,mfg_date,pack_unreadable";
+export const scanCols = () => (packStored() ? `${SCAN_COLS},${PACK_COLS}` : SCAN_COLS);
+
+export interface PackRow {
+  ingredients_text: string | null;
+  allergen_statement: string | null;
+  may_contain_statement: string | null;
+  veg_mark: string | null;
+  claims: string[] | null;
+  best_before: string | null;
+  mfg_date: string | null;
+  pack_unreadable: string[] | null;
+}
+
+export const packToRow = (p: PackText): PackRow => ({
+  ingredients_text: p.ingredients,
+  allergen_statement: p.allergenStatement,
+  may_contain_statement: p.mayContainStatement,
+  veg_mark: p.vegMark,
+  claims: p.claims,
+  best_before: p.bestBefore,
+  mfg_date: p.mfgDate,
+  pack_unreadable: p.unreadable,
+});
+
+/** Undefined for a row without packet text (older scans, or 0008 not applied). Bad stored values are dropped, not trusted. */
+export function rowToPack(r: Partial<PackRow>): PackText | undefined {
+  if (!("ingredients_text" in r)) return undefined;
+  const parsed = PackTextZ.safeParse({
+    ingredients: r.ingredients_text ?? null,
+    allergenStatement: r.allergen_statement ?? null,
+    mayContainStatement: r.may_contain_statement ?? null,
+    vegMark: r.veg_mark ?? null,
+    claims: r.claims ?? [],
+    bestBefore: r.best_before ?? null,
+    mfgDate: r.mfg_date ?? null,
+    unreadable: r.pack_unreadable ?? [],
+  });
+  return parsed.success ? parsed.data : undefined;
+}

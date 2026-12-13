@@ -18,6 +18,8 @@ export interface Current {
   countriesTags?: string[];
   /** Ingredient text as the source gives it (used by the sanity check; never rewritten). */
   ingredients?: string | null;
+  /** Packet text read with the label photos (T1). */
+  pack?: import("@/contracts").PackText;
   /** The source's own allergen and trace tags (e.g. "en:milk"); empty when the source lists none. */
   allergenTags?: string[];
   tracesTags?: string[];

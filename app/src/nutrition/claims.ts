@@ -5,7 +5,7 @@
 // - cannot_check: no verified rule for this claim, the value is not declared, or the label cannot decide it
 // Never "true"/"false" or "misleading": we only compare the label with itself.
 import Decimal from "decimal.js";
-import { CLAIM_RULES, NO_ADDED_SALT_TERMS, NO_ADDED_SUGAR_EXTRA_TERMS, type ClaimRule, type Limit } from "@/data/refs/claimRules";
+import { CLAIM_RULE_SOURCES, CLAIM_RULES, NO_ADDED_SALT_TERMS, NO_ADDED_SUGAR_EXTRA_TERMS, type ClaimRule, type Limit } from "@/data/refs/claimRules";
 import { INS } from "@/data/refs/insCodex";
 import { SUGAR_ALIASES } from "@/data/refs/sugarAliases";
 import type { NutrientRecord } from "@/types/nutrition";
@@ -149,6 +149,12 @@ function checkNoAdded(claim: string, id: "no_added_sugar" | "no_added_salt", ing
     if (v && v.gt(0)) found.push(`${added!.printedName || "added sugars"} ${added!.declaredValue} ${added!.declaredUnit}`);
   }
   return found.length ? { ...base, state: "does_not_match_label", detail: { words: [...new Set(found)].join(", ") } } : { ...base, state: "consistent" };
+}
+
+/** The full citation line for a result's rule id. */
+export function claimCitation(cite: string | undefined): string | null {
+  if (!cite) return null;
+  return cite in CLAIM_RULE_SOURCES ? CLAIM_RULE_SOURCES[cite as keyof typeof CLAIM_RULE_SOURCES] : `${CLAIM_RULE_SOURCES.schedule1.replace(/, Schedule I$/, "")}, ${cite}`;
 }
 
 /** Every printed claim, each with one state. */

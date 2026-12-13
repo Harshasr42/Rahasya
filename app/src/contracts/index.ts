@@ -8,6 +8,34 @@ export const DeclaredUnitZ = z.enum(["g", "mg", "mcg", "kcal", "kJ"]);
 export const QtyUnitZ = z.enum(["g", "ml"]);
 export const NutrientIdZ = z.enum(NUTRIENT_IDS);
 
+/** One copy-only text read from the packet (T1). legible:false → the text is dropped, never guessed. */
+const PackReadZ = z.object({ text: z.string().max(2000).nullable(), legible: z.boolean() });
+export const VegMarkZ = z.enum(["green", "brown", "none", "unreadable"]);
+
+/** Everything on the packet besides the table (T1, PROMPT P2). Optional so P1 outputs still parse. */
+export const PackToolOutputZ = z.object({
+  ingredients: PackReadZ,
+  allergen_statement: PackReadZ,
+  may_contain_statement: PackReadZ,
+  veg_mark: VegMarkZ,
+  claims: z.array(z.object({ text: z.string().max(200), legible: z.boolean() })).max(20),
+  best_before: PackReadZ,
+  mfg_date: PackReadZ,
+});
+
+/** The packet text as stored and shown. A field the model could not read is null and listed in `unreadable`. */
+export const PackTextZ = z.object({
+  ingredients: z.string().max(2000).nullable(),
+  allergenStatement: z.string().max(2000).nullable(),
+  mayContainStatement: z.string().max(2000).nullable(),
+  vegMark: VegMarkZ.nullable(),
+  claims: z.array(z.string().max(200)).max(20),
+  bestBefore: z.string().max(2000).nullable(),
+  mfgDate: z.string().max(2000).nullable(),
+  unreadable: z.array(z.enum(["ingredients", "allergen_statement", "may_contain_statement", "veg_mark", "claims", "best_before", "mfg_date"])),
+});
+export type PackText = z.infer<typeof PackTextZ>;
+
 /** Claude tool output. image_quality is the FIRST field (doc 03 §4). */
 export const ExtractionToolOutputZ = z.object({
   image_quality: z.object({
@@ -38,6 +66,7 @@ export const ExtractionToolOutputZ = z.object({
       }),
     )
     .max(60),
+  pack: PackToolOutputZ.optional(),
 });
 export type ExtractionToolOutput = z.infer<typeof ExtractionToolOutputZ>;
 

@@ -16,14 +16,17 @@ export function RahasyaConnect({
   scan,
   onClose,
   onPreference,
+  preset,
 }: {
   scan: { product: ProductInfo; nutrients: NutrientRecord[] };
   onClose: () => void;
   onPreference: () => void;
+  /** A concern already known (e.g. a claim that does not match the label): opens at its explanation, text pre-filled and editable. */
+  preset?: { category: RahasyaCategory; description: string };
 }) {
-  const [step, setStep] = useState<RahasyaStep>("gate");
-  const [category, setCategory] = useState<RahasyaCategory | null>(null);
-  const [user, setUser] = useState<UserProvided>({});
+  const [step, setStep] = useState<RahasyaStep>(preset ? "explain" : "gate");
+  const [category, setCategory] = useState<RahasyaCategory | null>(preset?.category ?? null);
+  const [user, setUser] = useState<UserProvided>(preset ? { description: preset.description.slice(0, 600) } : {});
   const [copied, setCopied] = useState(false);
   const [preference, setPreference] = useState(false);
   // Evidence photos: object URLs in this tab's memory only; never uploaded, released on close.

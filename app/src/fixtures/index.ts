@@ -2,6 +2,7 @@
 // Values are illustrative placeholders (they reuse the doc 07 golden-case numbers), not a transcription of any pack.
 import type { NutrientId, NutrientRecord } from "@/types/nutrition";
 import type { CatalogueProduct, ExtractResult } from "@/types/catalogue";
+import type { PackText } from "@/contracts";
 import offProduct from "@/lib/__fixtures__/off-v3.6-product-found.json";
 import offBoost from "@/lib/__fixtures__/off-v3.6-product-boost.json";
 import offDairyMilk from "@/lib/__fixtures__/off-v3.6-product-dairymilk.json";
@@ -59,6 +60,8 @@ const SAMPLE_PRODUCT = {
   fssaiLicence: null,
 } as const;
 
+const EMPTY_PACK: PackText = { ingredients: null, allergenStatement: null, mayContainStatement: null, vegMark: null, claims: [], bestBefore: null, mfgDate: null, unreadable: [] };
+
 export const FIXTURES: Record<FixtureName, ExtractResult> = {
   clear: {
     status: "ok",
@@ -76,6 +79,8 @@ export const FIXTURES: Record<FixtureName, ExtractResult> = {
       ["trans_fat", "Trans Fat", "0.1", "g"],
       ["sodium", "Sodium", "293", "mg"],
     ], photo),
+    // T1/T3: claims printed on the sample pack. "Low fat" does not match its own table (20 g fat per 100 g).
+    pack: { ...EMPTY_PACK, claims: ["Low fat", "Source of protein"] },
   },
   partial: {
     status: "ok",
@@ -92,6 +97,7 @@ export const FIXTURES: Record<FixtureName, ExtractResult> = {
       ["saturated_fat", "Saturated Fat", "9.5", "g"],
       ["sodium", "Sodium", "293", "mg"],
     ], photo),
+    pack: { ...EMPTY_PACK, vegMark: "green", unreadable: ["ingredients"] },
   },
   unreadable: { status: "retake", issues: ["blur"], isSample: true },
 };

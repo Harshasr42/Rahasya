@@ -23,6 +23,8 @@ import { confirmRecord } from "@/nutrition/provenance";
 import { defaultChip, portionChips } from "@/nutrition/portion";
 import type { Portion } from "@/types/nutrition";
 import { checkSanity, type SanityFinding } from "@/nutrition/sanity";
+import { ClaimCheck } from "@/components/PackDetails";
+import { PackTextZ } from "@/contracts";
 import { setUserName, useUserName } from "@/products/userNames";
 import { useResolvedProduct } from "@/lib/productName";
 import { StatusBadge, VerificationTable } from "@/components/LabelVerification";
@@ -60,7 +62,7 @@ export function ProductScreen() {
       setFromSaved(savedAt);
       // A saved product opened online refreshes its offline copy (this also back-fills products starred before
       // snapshots existed: the one-time migration of the old identifier-only list).
-      if (!savedAt && entry?.saved) void putSnapshot(makeSnapshot(open, c, checkSanity(c.nutrients, c.ingredients), !!mode));
+      if (!savedAt && entry?.saved) void putSnapshot(makeSnapshot(open, c, checkSanity(c.nutrients, c.ingredients, c.pack), !!mode));
       reset(mode ? { kind: "fixture", name: mode } : { kind: "live" });
       update({ scan: c, portions: kept ? { [QUICK]: kept } : {} });
       // Opened from Compare's "Recently checked": the product goes into the slot being filled.
@@ -96,8 +98,9 @@ export function ProductScreen() {
           return r.products[0] ? done(catalogueToCurrent(r.products[0]), null) : setLoad({ k: "gone" });
         }
         if (kind === "scan" && liveConfigured()) {
-          const s = await api<{ scanId: string; product: Current["product"]; nutrients: Current["nutrients"] }>(`/api/scans/${ref}`, { signal: ctrl.signal });
-          return done({ scanId: s.scanId, product: s.product, nutrients: s.nutrients }, null);
+          const s = await api<{ scanId: string; product: Current["product"]; nutrients: Current["nutrients"]; pack?: unknown }>(`/api/scans/${ref}`, { signal: ctrl.signal });
+          const pack = PackTextZ.safeParse(s.pack); // stored packet text (0008): checked at the boundary, dropped if bad
+          return done({ scanId: s.scanId, product: s.product, nutrients: s.nutrients, ...(pack.success ? { pack: pack.data, ingredients: pack.data.ingredients } : {}) }, null);
         }
         setLoad({ k: "gone" });
       } catch (e) {
@@ -117,7 +120,7 @@ export function ProductScreen() {
   const ident = useResolvedProduct(scan?.product);
   const recordName = scan ? displayName(scan.product.brand, scan.product.name) : "";
   const label = ident?.label ?? "";
-  const sanity = useMemo(() => (scan ? checkSanity(scan.nutrients, scan.ingredients) : null), [scan]);
+  const sanity = useMemo(() => (scan ? checkSanity(scan.nutrients, scan.ingredients, scan.pack) : null), [scan]);
   useEffect(() => {
     if (!scan || !ref || open) return;
     recordRecent({ ...ref, label: [label, scan.product.variant].filter(Boolean).join(" · "), checkedAt: scan.product.retrievedAt ?? scan.nutrients[0]?.capturedAt ?? null, sample, ...(data.checkingFor ? { for: data.checkingFor } : {}) });
@@ -296,6 +299,7 @@ export function ProductScreen() {
           <p>{t("sanity.kept")}</p>
         </Banner>
       )}
+      <ClaimCheck scan={scan} />
       {missing.length > 0 && (
         <Banner
           tone="primary"

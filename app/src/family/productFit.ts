@@ -138,3 +138,28 @@ export function productFit(p: FitProduct, members: FitMember[], todayFor?: (memb
   const alerts = allergenAlerts(p);
   return members.map((m) => memberFit(p, m, todayFor?.(m.id), alerts));
 }
+
+/** F2: one line per nutrient the member HAS a reference for (none without one): today so far + this portion vs it. */
+export interface LimitLine {
+  nutrientId: TrackedNutrient;
+  ref: ResolvedReference;
+  /** Known part logged today, or null when nothing is logged. */
+  today: string | null;
+  /** This portion; null when the label does not give the nutrient (never 0). */
+  portion: string | null;
+  /** today + portion; null when the portion is unknown. */
+  total: string | null;
+  /** Only a limit can be gone over; a target or estimate never is. */
+  over: boolean;
+}
+
+export function limitLines(m: Pick<Member, "ageBand" | "references">, amounts: Record<TrackedNutrient, LoggedAmount>, today?: Record<TrackedNutrient, DayTotal>): LimitLine[] {
+  return TRACKED.flatMap((id) => {
+    const ref = resolveReference(m, id);
+    if (!ref) return [];
+    const portion = amounts[id]?.value ?? null;
+    const logged = today?.[id] && today[id].entries > 0 ? today[id].knownPart : null;
+    const total = portion === null ? null : new Decimal(logged ?? 0).plus(portion).toString();
+    return [{ nutrientId: id, ref, today: logged, portion, total, over: total !== null && isLimit(ref) && new Decimal(total).gt(ref.value) }];
+  });
+}

@@ -4,7 +4,7 @@
 - Step 0 compile fix: DONE (usage.ts no-op stub; compareHistory comparisonId type widened). Not committed.
 - Step 2 T2 + F1: DONE, APPROVED by owner 2026-12-13 (docs/STEP-2-REPORT.md). Committed f9b17fe.
 - Step 3 T3 engine + F3: DONE, APPROVED by owner 2026-12-13 (docs/STEP-3-REPORT.md). Committed.
-- Step 4 T1 + migration 0008 (dry run) + F2 + T3 UI (claim check in Details, pre-filled misleading_claim concern, @claims E2E): not started
+- Step 4 T1 + migration 0008 (dry run) + F2 + T3 UI (claim check in Details, pre-filled misleading_claim concern, @claims E2E): DONE, APPROVED by owner 2026-12-13 (docs/STEP-4-REPORT.md). Committed. 0008 NOT applied; the app uses its columns only with SCANS_PACK_COLUMNS=1.
 - Step 5 T5 gold set + eval (needs owner photos + paid-run OK), then T4: not started
 - Step 6 F4 + T6: not started
 

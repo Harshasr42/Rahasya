@@ -2,7 +2,7 @@
 // (WCAG 2 A/AA) and an overflow check on each. Run: npx playwright test --grep @visual
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { expectNoOverflow, openSampleBoost, watchErrors, addMember } from "./helpers";
+import { expectNoOverflow, makePhoto, openSampleBoost, watchErrors, addMember } from "./helpers";
 import path from "node:path";
 
 const OUT = path.resolve(__dirname, "../../../testdata/visual-qa");
@@ -85,6 +85,23 @@ test.describe("@visual S6 baseline", () => {
     await openSampleBoost(page);
     await page.getByTestId("fit-card").scrollIntoViewIfNeeded();
     await audit(page, "product-fit-card", info.project.name);
+  });
+
+  test("claim check (expanded) and member targets with today + portion (step 4)", async ({ page }, info) => {
+    await addMember(page, "Ravi", { self: true, sodiumMg: "1" });
+    await page.goto("/scan?fixture=clear");
+    const [fc] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("button", { name: /Upload from Gallery/ }).click()]);
+    await fc.setFiles(await makePhoto(page));
+    await page.getByRole("button", { name: "Extract Nutrition Information" }).click();
+    await page.getByRole("button", { name: "Confirm Nutrition Details" }).click();
+    await page.getByRole("link", { name: "Open Portion Calculator" }).click();
+    const card = page.getByTestId("claim-check");
+    await card.getByRole("button", { name: /See each claim/ }).click();
+    await card.scrollIntoViewIfNeeded();
+    await audit(page, "product-claim-check", info.project.name);
+    await page.getByRole("group", { name: "Who will consume this?" }).getByRole("button", { name: "Ravi" }).click();
+    await page.getByTestId("member-targets").scrollIntoViewIfNeeded();
+    await audit(page, "product-member-targets", info.project.name);
   });
 
   test("barcode recovery (unknown code, API stubbed)", async ({ page }, info) => {

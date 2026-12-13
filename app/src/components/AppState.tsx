@@ -4,7 +4,7 @@
 // useSyncExternalStore reads it without a hydration mismatch (server snapshot = INITIAL) without setState-in-effect.
 import { FIXTURES_ENABLED } from "@/fixtures/gate";
 import { createContext, useCallback, useContext, useMemo, useSyncExternalStore, type ReactNode } from "react";
-import type { IdentityHandoff, ProductEntry, ProductInfo } from "@/contracts";
+import type { IdentityHandoff, PackText, ProductEntry, ProductInfo } from "@/contracts";
 import type { RecoveryContext } from "@/products/recovery";
 import type { FixtureName } from "@/fixtures";
 import type { NutrientId, NutrientRecord, Portion } from "@/types/nutrition";
@@ -45,6 +45,8 @@ export interface CurrentProduct {
   missingEssentials?: NutrientId[];
   countriesTags?: string[];
   ingredients?: string | null;
+  /** Text read from the packet besides the table (T1): statements, veg mark, claims, dates. */
+  pack?: PackText;
   /** The source's own allergen and trace tags (e.g. "en:milk"); empty when the source lists none. */
   allergenTags?: string[];
   tracesTags?: string[];

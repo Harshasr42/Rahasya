@@ -1,20 +1,21 @@
 // Shared server loaders. All queries run AS the caller, so RLS scopes them to the caller's household.
 import "server-only";
 import type { Caller } from "./server";
-import { NUT_COLS, rowToProduct, rowToRecord, SCAN_COLS, type ScanNutrientRow, type ScanRow } from "./scanRows";
+import { NUT_COLS, rowToPack, rowToProduct, rowToRecord, scanCols, type PackRow, type ScanNutrientRow, type ScanRow } from "./scanRows";
 import { CATALOGUE_SELECT, rowToCatalogue, type CatalogueRow } from "./catalogueRows";
-import type { ProductInfo } from "@/contracts";
+import type { PackText, ProductInfo } from "@/contracts";
 import type { NutrientRecord } from "@/types/nutrition";
 import type { CatalogueProduct } from "@/types/catalogue";
 
-export async function loadScan(c: Caller, scanId: string): Promise<{ scan: ScanRow; product: ProductInfo; nutrients: NutrientRecord[] } | null> {
+export async function loadScan(c: Caller, scanId: string): Promise<{ scan: ScanRow; product: ProductInfo; nutrients: NutrientRecord[]; pack?: PackText } | null> {
   if (!/^[0-9a-f-]{36}$/i.test(scanId)) return null;
-  const scan = await c.db.from("scans").select(SCAN_COLS).eq("id", scanId).maybeSingle();
+  const scan = await c.db.from("scans").select(scanCols()).eq("id", scanId).maybeSingle();
   if (scan.error || !scan.data) return null;
   const nuts = await c.db.from("scan_nutrients").select(NUT_COLS).eq("scan_id", scanId);
   if (nuts.error) return null;
   const s = scan.data as unknown as ScanRow;
-  return { scan: s, product: rowToProduct(s), nutrients: (nuts.data as unknown as ScanNutrientRow[]).map((n) => rowToRecord(n, s)) };
+  const pack = rowToPack(scan.data as unknown as Partial<PackRow>);
+  return { scan: s, product: rowToProduct(s), nutrients: (nuts.data as unknown as ScanNutrientRow[]).map((n) => rowToRecord(n, s)), ...(pack ? { pack } : {}) };
 }
 
 export async function loadCatalogue(c: Pick<Caller, "db">): Promise<CatalogueProduct[] | null> {

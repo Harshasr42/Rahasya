@@ -12,10 +12,10 @@ import { useApp, type CurrentProduct } from "@/components/AppState";
 import { addToToday, deleteEntry, liveMembers, useFamily } from "@/family/store";
 import { amountsFor } from "@/family/amounts";
 import { dayTotals } from "@/family/totals";
-import { productFit, type FitReason, type FitState, type MemberFit } from "@/family/productFit";
+import { limitLines, productFit, type FitReason, type FitState, type MemberFit } from "@/family/productFit";
+import { alertText } from "@/nutrition/extraction";
 import type { SanityResult } from "@/nutrition/sanity";
-import { localDay, TRACKED, type Member, type TrackedNutrient } from "@/family/model";
-import { resolveReference } from "@/nutrition/references";
+import { localDay, type Member, type TrackedNutrient } from "@/family/model";
 import { portionToQuantity, stepPortion, type PortionChip } from "@/nutrition/portion";
 import { portionLabel } from "@/lib/labels";
 import { t } from "@/lib/i18n";
@@ -176,7 +176,7 @@ export function CalculatePortion({
       {members.length > 0 && (
         <FitCard
           fits={productFit(
-            { ingredients: scan.ingredients, allergenTags: scan.allergenTags, tracesTags: scan.tracesTags, sanity, amounts: amountsFor(scan.nutrients, portion) },
+            { ingredients: alertText(scan.pack, scan.ingredients), allergenTags: scan.allergenTags, tracesTags: scan.tracesTags, sanity, amounts: amountsFor(scan.nutrients, portion) },
             members,
             (id) => dayTotals(fam.entries, id, localDay()),
           )}
@@ -363,37 +363,44 @@ function FitCard({ fits }: { fits: MemberFit[] }) {
   );
 }
 
-/** The chosen member's own references against THIS portion. A value the label does not give shows "—", never 0. */
+/** F2: the chosen member's own references — today so far + THIS portion vs each, with its source. A value the label does
+ *  not give shows "—", never 0; a nutrient without a reference is not shown. */
 function Targets({ member, amounts, entries }: { member: Member; amounts: ReturnType<typeof amountsFor>; entries: Parameters<typeof dayTotals>[0] }) {
-  const totals = dayTotals(entries, member.id, localDay());
-  const list = TRACKED.flatMap((id) => {
-    const ref = resolveReference(member, id);
-    return ref ? [{ id, ref }] : [];
-  });
+  const list = limitLines(member, amounts, dayTotals(entries, member.id, localDay()));
   return (
-    <div className={`${SK.card} flex flex-col gap-gutter-sm`}>
+    <div className={`${SK.card} flex flex-col gap-gutter-sm`} data-testid="member-targets">
       <div className={SK.head}>
         <h3 className="font-headline text-title-md text-on-surface">{t("stitchx.memberTargets", { name: member.name })}</h3>
         {member.healthNotes[0] && <span className="px-gutter-sm py-gutter-xs rounded-full bg-primary-container text-on-primary-container font-label text-label-sm">{t(`fam.note.${member.healthNotes[0]}`)}</span>}
       </div>
       {list.length === 0 && <p className="font-body text-body-sm text-on-surface-variant">{t("stitchx.noTargets")}</p>}
-      {list.map(({ id, ref }) => {
-        const v = amounts[id].value;
-        const pct = v === null || Number(ref.value) <= 0 ? null : Math.round((Number(v) / Number(ref.value)) * 100);
-        const logged = totals[id].entries > 0 ? totals[id].value : null;
+      {list.map((l) => {
+        const id = l.nutrientId;
+        const pct = l.total === null || Number(l.ref.value) <= 0 ? null : Math.round((Number(l.total) / Number(l.ref.value)) * 100);
+        const c = l.ref.citation;
         return (
-          <div key={id} className="flex flex-col gap-gutter-xs">
+          <div key={id} className="flex flex-col gap-gutter-xs" data-limit={id} data-over={l.over || undefined}>
             <div className="flex items-center justify-between gap-gutter-sm font-body text-body-sm">
               <span className="text-on-surface font-medium">{t(`nutrient.${id}`)}</span>
-              <span className="tabular-nums text-on-surface-variant">
-                {v === null ? "—" : show(id, v)} / {show(id, ref.value)}
+              <span className={`tabular-nums ${l.over ? "text-error font-medium" : "text-on-surface-variant"}`}>
+                {l.total === null ? "—" : show(id, l.total)} / {show(id, l.ref.value)}
                 {pct !== null && ` (${pct}%)`}
               </span>
             </div>
             <div className="w-full h-2 rounded-full bg-surface-container-low overflow-hidden">
-              <div className="h-full rounded-full bg-primary" style={{ width: `${Math.min(100, pct ?? 0)}%` }} />
+              <div className={`h-full rounded-full ${l.over ? "bg-error" : "bg-primary"}`} style={{ width: `${Math.min(100, pct ?? 0)}%` }} />
             </div>
-            {logged !== null && <p className="font-body text-label-sm text-on-surface-variant">{t("stitchx.loggedToday", { v: show(id, logged) })}</p>}
+            <p className="font-body text-label-sm text-on-surface-variant tabular-nums">
+              {l.portion === null
+                ? t("fit.f2.notDeclared")
+                : l.today
+                  ? t("fit.f2.todayPlus", { today: show(id, l.today), portion: show(id, l.portion), total: show(id, l.total!) })
+                  : t("fit.f2.portionOnly", { portion: show(id, l.portion) })}
+            </p>
+            <p className="font-body text-label-sm text-on-surface-variant break-words">
+              {t("fit.f2.source", { source: c ? `${c.source}, ${c.version}` : t(`fit.src.${l.ref.label}`) })}
+              {l.ref.formula && ` · ${l.ref.formula}`}
+            </p>
           </div>
         );
       })}

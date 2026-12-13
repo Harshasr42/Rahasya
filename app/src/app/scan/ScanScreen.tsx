@@ -19,7 +19,7 @@ import { api, ApiError, hasSession, liveConfigured, signInAnonymously } from "@/
 import { prepareImage, type PrepareFailure } from "@/lib/camera";
 import * as photos from "@/lib/photoSession";
 import { PHOTO_SLOTS, type PhotoSlot } from "@/lib/photoTypes";
-import { buildPhotoEntry, type PhotoEntry } from "@/contracts";
+import { buildPhotoEntry, type PackText, type PhotoEntry } from "@/contracts";
 import { t } from "@/lib/i18n";
 import { QUALITY_V1, type QualityIssue } from "@/lib/quality";
 import { FIXTURES, isFixtureName } from "@/fixtures";
@@ -40,7 +40,7 @@ type Phase =
   | { k: "rows" }
   | { k: "manual" };
 
-type ScanPayload = { status: "ok"; scanId: string; product: NonNullable<ReturnType<typeof useApp>["data"]["scan"]>["product"]; nutrients: NutrientRecord[] };
+type ScanPayload = { status: "ok"; scanId: string; product: NonNullable<ReturnType<typeof useApp>["data"]["scan"]>["product"]; nutrients: NutrientRecord[]; pack?: PackText };
 
 const HINT: Record<QualityIssue | "no_table" | "tilted", string> = {
   blur: "scan.hint.blur",
@@ -138,6 +138,8 @@ export function ScanScreen() {
         scanId: p.scanId,
         product: { ...p.product, barcode: p.product.barcode ?? linkedBarcode },
         nutrients: p.nutrients,
+        // T1: the packet's own ingredient list and statements feed the allergen, diet and label checks.
+        ...(p.pack ? { pack: p.pack, ingredients: p.pack.ingredients } : {}),
         // Arrived here from a barcode the community database did not know: say so (the values stay the packet's own).
         ...(verifyRef
           ? { match: matchProduct({ barcode: linkedBarcode, ...p.product }, { id: verifyRef.scanId, ...verifyRef.product }, true) }
@@ -271,6 +273,11 @@ export function ScanScreen() {
     abort.current = new AbortController();
     const form = new FormData();
     form.set("image", blob, "label.jpg");
+    // The ingredients and front photos go in the SAME request: one model call, one quota unit (T1).
+    for (const [slot, field] of [["ingredients", "image_ingredients"], ["front", "image_front"]] as const) {
+      const extra = slots[slot] ? photos.getPrepared(slots[slot]!.ref) : null;
+      if (extra) form.set(field, extra, `${slot}.jpg`);
+    }
     form.set("turnstileToken", token);
     form.set("idempotencyKey", crypto.randomUUID());
     form.set("qualityVersion", QUALITY_V1.version);

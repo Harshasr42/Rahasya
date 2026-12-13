@@ -1,10 +1,9 @@
 // Claude vision extraction — doc 05 §6, doc 12 T-10/T-11. The model ONLY copies printed values; no maths.
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
-import { EXTRACT_TIMEOUT_MS, SYSTEM as BASE_SYSTEM } from "./extractPrompt";
+import { EXTRACT_TIMEOUT_MS, SLOT_NAME, SYSTEM as BASE_SYSTEM, type LabelImage } from "./extractPrompt";
 import { ExtractionToolOutputZ, type ExtractionToolOutput } from "@/contracts";
 import { NUTRIENT_IDS } from "@/types/nutrition";
-import type { ImageType } from "./upload";
 
 export const claudeModel = () => process.env.EXTRACT_MODEL || "claude-sonnet-5-5";
 
@@ -14,6 +13,7 @@ Call the record_label tool exactly once.`;
 
 const str = { type: ["string", "null"] } as const;
 const dec = { type: ["string", "null"], description: "Decimal number exactly as printed, e.g. \"12.5\"" } as const;
+const read = { type: "object", additionalProperties: false, required: ["text", "legible"], properties: { text: str, legible: { type: "boolean" } } } as const;
 
 const TOOL: Anthropic.Beta.BetaTool = {
   name: "record_label",
@@ -22,7 +22,7 @@ const TOOL: Anthropic.Beta.BetaTool = {
   input_schema: {
     type: "object",
     additionalProperties: false,
-    required: ["image_quality", "product", "fields"],
+    required: ["image_quality", "product", "fields", "pack"],
     properties: {
       image_quality: {
         type: "object",
@@ -66,6 +66,20 @@ const TOOL: Anthropic.Beta.BetaTool = {
           },
         },
       },
+      pack: {
+        type: "object",
+        additionalProperties: false,
+        required: ["ingredients", "allergen_statement", "may_contain_statement", "veg_mark", "claims", "best_before", "mfg_date"],
+        properties: {
+          ingredients: read,
+          allergen_statement: read,
+          may_contain_statement: read,
+          veg_mark: { type: "string", enum: ["green", "brown", "none", "unreadable"] },
+          claims: { type: "array", items: { type: "object", additionalProperties: false, required: ["text", "legible"], properties: { text: { type: "string" }, legible: { type: "boolean" } } } },
+          best_before: read,
+          mfg_date: read,
+        },
+      },
     },
   },
 };
@@ -74,7 +88,7 @@ export type ExtractCallResult =
   | { ok: true; output: ExtractionToolOutput; model: string }
   | { ok: false; reason: "timeout" | "provider" | "refusal" | "no_tool_call" | "invalid_output" };
 
-export async function extractLabel(image: Uint8Array, mediaType: ImageType): Promise<ExtractCallResult> {
+export async function extractLabel(images: LabelImage[]): Promise<ExtractCallResult> {
   const client = new Anthropic({ timeout: EXTRACT_TIMEOUT_MS, maxRetries: 0 });
   let msg: Anthropic.Beta.BetaMessage;
   try {
@@ -90,8 +104,11 @@ export async function extractLabel(image: Uint8Array, mediaType: ImageType): Pro
         {
           role: "user",
           content: [
-            { type: "image", source: { type: "base64", media_type: mediaType, data: Buffer.from(image).toString("base64") } },
-            { type: "text", text: "Transcribe this label with the record_label tool." },
+            ...images.flatMap((i): Anthropic.Beta.BetaContentBlockParam[] => [
+              { type: "text", text: SLOT_NAME[i.slot] },
+              { type: "image", source: { type: "base64", media_type: i.type, data: Buffer.from(i.bytes).toString("base64") } },
+            ]),
+            { type: "text", text: "Transcribe this packet with the record_label tool." },
           ],
         },
       ],

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { memberFit, productFit, type FitProduct } from "./productFit";
+import { limitLines, memberFit, productFit, type FitProduct } from "./productFit";
 import { TRACKED, type Member, type TrackedNutrient } from "./model";
 import type { DayTotal } from "./totals";
 
@@ -141,5 +141,26 @@ describe("productFit — child flags (F3, always Check)", () => {
     const f = memberFit(product({ ingredients: "Milk solids, sugar" }), toddler({ allergens: ["milk"] }));
     expect(f.state).toBe("avoid");
     expect(f.reasons.map((r) => r.kind)).toEqual(["allergen", "child"]);
+  });
+});
+
+describe("limitLines (F2) — today so far + this portion vs own cited reference", () => {
+  it("adult sodium: WHO limit with its citation; today + portion = total", () => {
+    const [l] = limitLines(member(), amounts({ sodium: "0.4" }), today({ sodium: "1.7" }));
+    expect(l).toMatchObject({ nutrientId: "sodium", today: "1.7", portion: "0.4", total: "2.1", over: true, ref: { label: "who", value: "2" } });
+    expect(l.ref.citation?.source).toMatch(/^WHO/);
+  });
+  it("nothing logged today: today is null, total = this portion", () => {
+    expect(limitLines(member(), amounts({ sodium: "0.4" }))[0]).toMatchObject({ today: null, total: "0.4", over: false });
+  });
+  it("no reference → no line (a child band has no WHO sodium number here)", () => {
+    expect(limitLines(member({ ageBand: "child_4_8" }), amounts({ sodium: "0.4" }))).toEqual([]);
+  });
+  it("not declared on the label → portion and total null, never 0, never over", () => {
+    expect(limitLines(member(), amounts({}), today({ sodium: "1.9" }))[0]).toMatchObject({ portion: null, total: null, over: false, today: "1.9" });
+  });
+  it("a target is never 'over'", () => {
+    const m = member({ references: [{ nutrientId: "protein", type: "recommended_intake", value: "50", origin: "self", setAt: "2026-12-01" }] });
+    expect(limitLines(m, amounts({ protein: "60" })).find((l) => l.nutrientId === "protein")).toMatchObject({ total: "60", over: false });
   });
 });

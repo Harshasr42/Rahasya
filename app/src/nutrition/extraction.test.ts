@@ -1,7 +1,7 @@
 // TC-EX-02..04, TC-IQ-06/07/10, TC-SEC-16 — doc 07 §4, §5.
 import { describe, expect, it } from "vitest";
 import { ExtractionToolOutputZ, type ExtractionToolOutput } from "@/contracts";
-import { mapExtraction } from "./extraction";
+import { alertText, mapExtraction } from "./extraction";
 import { pickColumn, validateRecords } from "./validate";
 import { calculate } from "./engine";
 import { rec } from "./testkit";
@@ -138,5 +138,49 @@ describe("Validation rules (doc 03 §6)", () => {
   it("rows already confirmed by the user are not downgraded by unrelated rows", () => {
     const { records } = validateRecords([rec({ extractionState: "corrected_by_user", basis: "per_100g", declaredValue: "5" })]);
     expect(records[0].extractionState).toBe("corrected_by_user");
+  });
+});
+
+describe("T1 packet text (PROMPT P2)", () => {
+  const read = (text: string | null, legible = true) => ({ text, legible });
+  const pack = (over: Partial<NonNullable<ExtractionToolOutput["pack"]>> = {}): NonNullable<ExtractionToolOutput["pack"]> => ({
+    ingredients: read("Wheat flour, sugar, milk solids"),
+    allergen_statement: read("Contains wheat and milk"),
+    may_contain_statement: read("May contain nuts"),
+    veg_mark: "green",
+    claims: [{ text: "Low fat", legible: true }],
+    best_before: read("Best before 9 months"),
+    mfg_date: read(null),
+    ...over,
+  });
+  it("copies the packet text; a P1 output without it still parses and maps", () => {
+    const r = mapExtraction(out({ pack: pack() }), "s", "t");
+    expect(r.status === "ok" && r.pack).toEqual({
+      ingredients: "Wheat flour, sugar, milk solids",
+      allergenStatement: "Contains wheat and milk",
+      mayContainStatement: "May contain nuts",
+      vegMark: "green",
+      claims: ["Low fat"],
+      bestBefore: "Best before 9 months",
+      mfgDate: null,
+      unreadable: [],
+    });
+    const p1 = mapExtraction(out(), "s", "t");
+    expect(p1.status === "ok" && "pack" in p1).toBe(false);
+  });
+  it("illegible text is dropped (never guessed) and listed as unreadable", () => {
+    const r = mapExtraction(out({ pack: pack({ ingredients: read("Wheat fl?ur", false), veg_mark: "unreadable", claims: [{ text: "Lo? fat", legible: false }] }) }), "s", "t");
+    expect(r.status === "ok" && r.pack).toMatchObject({ ingredients: null, vegMark: null, claims: [], unreadable: ["ingredients", "veg_mark", "claims"] });
+  });
+  it("a retake still returns no values and no packet text", () => {
+    expect(mapExtraction(out({ image_quality: { nutrition_table_visible: true, readable: false, issues: ["blur"] }, pack: pack() }), "s", "t")).toEqual({ status: "retake", issues: ["blur"] });
+  });
+  it("the schema refuses an unknown veg mark", () => {
+    expect(ExtractionToolOutputZ.safeParse(out({ pack: { ...pack(), veg_mark: "red" as "green" } })).success).toBe(false);
+  });
+  it("alertText adds the label's own statements to the ingredient list, never without one", () => {
+    expect(alertText({ ingredients: "Oats", allergenStatement: "Contains gluten", mayContainStatement: "May contain milk" })).toBe("Oats. Contains gluten. May contain milk");
+    expect(alertText({ ingredients: null, allergenStatement: "Contains gluten", mayContainStatement: null })).toBeNull();
+    expect(alertText(undefined, "Oats")).toBe("Oats");
   });
 });

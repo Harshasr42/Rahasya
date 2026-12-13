@@ -1,5 +1,5 @@
 import type { EvidenceStatus, NutrientRecord, QtyUnit } from "./nutrition";
-import type { ProductInfo } from "@/contracts";
+import type { PackText, ProductInfo } from "@/contracts";
 
 /** Where a record's values came from. Source reliability, identity match and extraction confidence stay separate concepts. */
 export interface Provenance {
@@ -41,5 +41,5 @@ export interface CatalogueProduct {
 }
 
 export type ExtractResult =
-  | { status: "ok"; scanId: string; product: ProductInfo; nutrients: NutrientRecord[]; isSample?: boolean }
+  | { status: "ok"; scanId: string; product: ProductInfo; nutrients: NutrientRecord[]; pack?: PackText; isSample?: boolean }
   | { status: "retake"; issues: string[]; isSample?: boolean };

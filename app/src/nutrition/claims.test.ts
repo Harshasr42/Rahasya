@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkClaims, claimId } from "./claims";
+import { checkClaims, claimCitation, claimId } from "./claims";
 import { rec } from "./testkit";
 import type { Basis, NutrientId, NutrientRecord } from "@/types/nutrition";
 
@@ -124,4 +124,12 @@ describe("non-addition claims (regulation 6)", () => {
     expect(one("No added salt", [], "Roasted peanuts, edible oil").state).toBe("consistent");
   });
   it("no ingredient list → cannot check", () => expect(one("No added salt", [], null)).toMatchObject({ state: "cannot_check", reason: "no_ingredients" }));
+});
+
+describe("claimCitation", () => {
+  it("names the regulation and the Schedule I row, or regulation 6", () => {
+    expect(claimCitation("Schedule I, 2, Fat — Low")).toBe("FSSAI (Advertising and Claims) Regulations, 2018, Schedule I, 2, Fat — Low");
+    expect(claimCitation("reg6_1")).toBe("FSSAI (Advertising and Claims) Regulations, 2018, regulation 6(1)");
+    expect(claimCitation(undefined)).toBeNull();
+  });
 });

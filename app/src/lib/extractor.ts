@@ -2,13 +2,14 @@
 import "server-only";
 import { claudeModel, extractLabel as extractLabelClaude, type ExtractCallResult } from "./claude";
 import { extractLabelGemini, geminiConfigured, geminiModel } from "./gemini";
-import type { ImageType } from "./upload";
+import type { LabelImage } from "./extractPrompt";
 
 export const extractProvider = (): "gemini" | "anthropic" | null =>
   geminiConfigured() ? "gemini" : process.env.ANTHROPIC_API_KEY ? "anthropic" : null;
 
 export const extractModel = () => (extractProvider() === "gemini" ? geminiModel() : claudeModel());
 
-export function extractLabel(image: Uint8Array, mediaType: ImageType): Promise<ExtractCallResult> {
-  return extractProvider() === "gemini" ? extractLabelGemini(image, mediaType) : extractLabelClaude(image, mediaType);
+/** One model call for up to 3 photos of one packet (quota: 1 per scan). */
+export function extractLabel(images: LabelImage[]): Promise<ExtractCallResult> {
+  return extractProvider() === "gemini" ? extractLabelGemini(images) : extractLabelClaude(images);
 }

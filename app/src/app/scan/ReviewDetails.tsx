@@ -8,6 +8,7 @@ import { useState, type ReactNode } from "react";
 import { Sym } from "@/components/ui";
 import { SourceCompare } from "@/components/SourceCompare";
 import { ProductActions } from "@/components/ProductActions";
+import { PackTextView } from "@/components/PackDetails";
 import { defaultPortion } from "@/nutrition/portion";
 import { Badge, Banner, InfoNote, nutrientName, ProductTile, SK } from "@/components/stitchKit";
 import type { Correction } from "@/components/NutrientRow";
@@ -307,6 +308,8 @@ export function ReviewDetails({
           </div>
         </article>
       </section>
+
+      {scan.pack && <PackTextView pack={scan.pack} />}
 
       {columnConflict && (
         <Banner

@@ -1,23 +1,30 @@
 // POST /api/extract — doc 05 §5–§6, doc 12 T-11.
 // Order: auth → rate limits → idempotent replay → Turnstile (single-use) → upload checks → atomic quota → Claude → Zod → states → store (no image).
 import { extractLabel, extractModel, extractProvider } from "@/lib/extractor";
-import { PROMPT_VERSION } from "@/lib/extractPrompt";
+import { PROMPT_VERSION, type LabelImage } from "@/lib/extractPrompt";
 import { checkUpload, MAX_BYTES } from "@/lib/upload";
 import { verifyTurnstile } from "@/lib/turnstile";
 import { clientIp, fail, hit, hitIp, isError, json, requireCaller } from "@/lib/server";
-import { mapExtraction } from "@/nutrition/extraction";
-import { NUT_COLS, recordToRow, rowToRecord, SCAN_COLS, type ScanNutrientRow, type ScanRow } from "@/lib/scanRows";
+import { mapExtraction, toPackText } from "@/nutrition/extraction";
+import { NUT_COLS, packStored, packToRow, recordToRow, rowToRecord, scanCols, type ScanNutrientRow, type ScanRow } from "@/lib/scanRows";
 import { loadScan } from "@/lib/loaders";
 
 // POST handlers are never cached; responses also send Cache-Control: no-store (doc 05 §5).
 export const maxDuration = 30;
+
+/** Form fields: the nutrition photo is required; the ingredients and front photos are optional (T1, one model call). */
+const IMAGE_FIELDS = [
+  ["image", "nutrition"],
+  ["image_ingredients", "ingredients"],
+  ["image_front", "front"],
+] as const;
 
 export async function POST(req: Request): Promise<Response> {
   if (!extractProvider()) return fail(503, "not_configured", "Label reading is not configured.");
   const caller = await requireCaller(req);
   if (isError(caller)) return fail(caller.status, caller.code, caller.message);
 
-  if (Number(req.headers.get("content-length") ?? "0") > MAX_BYTES + 64 * 1024) return fail(413, "too_large", "The image is larger than 5 MB.");
+  if (Number(req.headers.get("content-length") ?? "0") > IMAGE_FIELDS.length * MAX_BYTES + 64 * 1024) return fail(413, "too_large", "The image is larger than 5 MB.");
 
   try {
     if (!(await hitIp(clientIp(req), "extract", 60, 20))) return fail(429, "rate_limited", "Too many requests. Please wait a minute.");
@@ -44,32 +51,39 @@ export async function POST(req: Request): Promise<Response> {
     .maybeSingle();
   if (prior.data) {
     const replay = await loadScan(caller, prior.data.scan_id as string);
-    if (replay) return json({ status: "ok", scanId: replay.scan.id, product: replay.product, nutrients: replay.nutrients });
+    if (replay) return json({ status: "ok", scanId: replay.scan.id, product: replay.product, nutrients: replay.nutrients, ...(replay.pack ? { pack: replay.pack } : {}) });
   }
 
   const ts = await verifyTurnstile(String(form.get("turnstileToken") ?? "") || null, clientIp(req));
   if (!ts.ok) return fail(403, "turnstile_failed", "Couldn't verify — retry.");
 
-  const file = form.get("image");
-  if (!(file instanceof Blob)) return fail(400, "bad_request", "No image.");
-  if (file.size > MAX_BYTES) return fail(413, "too_large", "The image is larger than 5 MB.");
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const check = checkUpload(bytes);
-  if (!check.ok) return fail(check.status, check.code, "This file can't be used. Please take a photo of the label.");
+  if (!(form.get("image") instanceof Blob)) return fail(400, "bad_request", "No image.");
+  const images: LabelImage[] = [];
+  for (const [field, slot] of IMAGE_FIELDS) {
+    const file = form.get(field);
+    if (file === null) continue;
+    if (!(file instanceof Blob)) return fail(400, "bad_request", "No image.");
+    if (file.size > MAX_BYTES) return fail(413, "too_large", "The image is larger than 5 MB.");
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const check = checkUpload(bytes);
+    if (!check.ok) return fail(check.status, check.code, "This file can't be used. Please take a photo of the label.");
+    images.push({ slot, bytes, type: check.type });
+  }
 
   const quota = await caller.db.rpc("use_ai_quota", { h: caller.householdId });
   if (quota.error) return fail(503, "quota_unavailable", "Please try again shortly.");
   if (quota.data !== true) return fail(429, "quota_exhausted", "Today's scan limit is reached.");
 
   const started = Date.now();
-  const result = await extractLabel(bytes, check.type);
+  const result = await extractLabel(images);
   // Structured log only: never image bytes, OCR text, names or tokens (doc 05 §10).
-  console.info(JSON.stringify({ route: "extract", household: caller.householdId.slice(0, 8), ok: result.ok, ms: Date.now() - started }));
+  console.info(JSON.stringify({ route: "extract", household: caller.householdId.slice(0, 8), ok: result.ok, images: images.length, ms: Date.now() - started }));
   if (!result.ok) {
     if (result.reason === "timeout") return fail(504, "timeout", "We couldn't read the label right now.");
     return fail(502, "provider", "We couldn't read the label right now.");
   }
 
+  const pack = toPackText(result.output);
   const scan = await caller.db
     .from("scans")
     .insert({
@@ -86,8 +100,9 @@ export async function POST(req: Request): Promise<Response> {
       model_id: result.model,
       prompt_version: PROMPT_VERSION,
       quality_version: String(form.get("qualityVersion") ?? "").slice(0, 20) || null,
+      ...(pack && packStored() ? packToRow(pack) : {}),
     })
-    .select(SCAN_COLS)
+    .select(scanCols())
     .single();
   if (scan.error || !scan.data) return fail(500, "db_error", "Could not save the scan.");
   const scanRow = scan.data as unknown as ScanRow;
@@ -107,5 +122,6 @@ export async function POST(req: Request): Promise<Response> {
     product: mapped.product,
     nutrients: (ins.data as unknown as ScanNutrientRow[]).map((n) => rowToRecord(n, scanRow)),
     model: extractModel(),
+    ...(mapped.pack ? { pack: mapped.pack } : {}),
   });
 }

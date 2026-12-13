@@ -2493,6 +2493,65 @@
       "your_target": "own target",
       "your_estimate": "own estimate"
     },
-    "note": "From the label information only. Not medical advice."
+    "note": "From the label information only. Not medical advice.",
+    "f2": {
+      "todayPlus": "{today} today + {portion} this portion = {total}",
+      "portionOnly": "This portion: {portion}. Nothing logged today.",
+      "notDeclared": "The label doesn’t give this.",
+      "source": "Source: {source}"
+    }
+  },
+  "pack": {
+    "title": "Also read from the packet ({n})",
+    "unreadableNote": "Some text couldn’t be read clearly. Check it on the packet.",
+    "check": "Check the packet",
+    "ingredients": "Ingredients",
+    "allergen_statement": "Allergen statement",
+    "may_contain_statement": "May contain",
+    "veg_mark": "Veg mark",
+    "claims": "Claims",
+    "best_before": "Best before",
+    "mfg_date": "Manufactured",
+    "vegMark": {
+      "green": "Green (vegetarian)",
+      "brown": "Brown (non-vegetarian)",
+      "none": "None printed"
+    }
+  },
+  "claims": {
+    "title": "Claims on the pack",
+    "summaryOff": "Claims that don’t match the label’s own table: {n}.",
+    "summaryOk": "The claims we could check match the label’s own table.",
+    "summaryNone": "These claims can’t be checked from the label.",
+    "see": "See each claim ({n})",
+    "state": {
+      "consistent": "Matches",
+      "does_not_match_label": "Check the packet",
+      "cannot_check": "Can’t check"
+    },
+    "matches": "The label’s own table meets the FSSAI condition for this claim.",
+    "mismatchValue": "{nutrient}: the label gives {value} per {base}; this claim needs {op} {limit}.",
+    "mismatchWords": "The ingredients list: {words}.",
+    "op": {
+      "lte": "at most",
+      "lt": "less than",
+      "gte": "at least"
+    },
+    "satEnergy": "Saturated fat share of energy",
+    "reason": {
+      "unknown_claim": "There is no FSSAI rule we can check this claim against.",
+      "comparative": "A comparison claim (“less”, “more”) can’t be checked from one label.",
+      "no_basis": "The label gives no per 100 g or 100 ml values to check against.",
+      "not_declared": "The label doesn’t give the nutrient this claim is about.",
+      "no_condition": "FSSAI sets no condition for this claim for this kind of food.",
+      "no_energy": "The label doesn’t give energy, which this check needs.",
+      "maybe_oil": "This may be an edible oil, which has a different condition.",
+      "no_ingredients": "There is no ingredient list to check against."
+    },
+    "source": "Source: {cite}",
+    "report": "Report this claim",
+    "concernValue": "The pack says “{claim}”. Its own nutrition table gives {nutrient} {value} per {base}. {cite} allows {op} {limit} for this claim.",
+    "concernWords": "The pack says “{claim}”, but its ingredients list: {words}. See {cite}.",
+    "note": "Checked only against the label’s own table and ingredients. Not a legal finding."
   }
 }
