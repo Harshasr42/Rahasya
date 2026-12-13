@@ -11,6 +11,9 @@ const m = vi.hoisted(() => ({
   extract: vi.fn(),
   turnstileOk: true,
   quota: true,
+  quotas: [] as boolean[],
+  rpcCalls: 0,
+  findings: [] as { nutrients: string[] }[],
   packStored: false,
 }));
 
@@ -31,7 +34,7 @@ function chain(table: string) {
   q.then = (res: (v: unknown) => unknown) => Promise.resolve(result()).then(res);
   return q;
 }
-const caller = { userId: "u", householdId: "house-123456", db: { from: chain, rpc: async () => ({ data: m.quota, error: null }) } };
+const caller = { userId: "u", householdId: "house-123456", db: { from: chain, rpc: async () => (m.rpcCalls++, { data: m.quotas.length ? m.quotas.shift() : m.quota, error: null }) } };
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/server", async (orig) => {
@@ -50,9 +53,11 @@ vi.mock("@/lib/turnstile", () => ({ verifyTurnstile: async () => ({ ok: m.turnst
 vi.mock("@/lib/upload", () => ({ MAX_BYTES: 5 * 1024 * 1024, checkUpload: () => ({ ok: true, type: "image/jpeg" }) }));
 const PACK = { ingredients: "Wheat flour", allergenStatement: null, mayContainStatement: null, vegMark: "green", claims: ["Low fat"], bestBefore: null, mfgDate: null, unreadable: [] };
 vi.mock("@/nutrition/extraction", () => ({
-  mapExtraction: (o: { retake?: boolean }) => (o.retake ? { status: "retake", issues: ["blur"] } : { status: "ok", product: { name: "Millet Cereal" }, nutrients: [{ nutrientId: "protein" }], pack: PACK }),
+  mapExtraction: (o: { retake?: boolean; nutrients?: unknown[] }) =>
+    o.retake ? { status: "retake", issues: ["blur"] } : { status: "ok", product: { name: "Millet Cereal" }, nutrients: o.nutrients ?? [{ nutrientId: "protein" }], pack: PACK },
   toPackText: () => PACK,
 }));
+vi.mock("@/nutrition/sanity", () => ({ checkSanity: () => ({ findings: m.findings }) }));
 vi.mock("@/lib/scanRows", () => ({
   NUT_COLS: "*",
   SCAN_COLS: "*",
@@ -84,6 +89,9 @@ beforeEach(() => {
   m.hitOk = true;
   m.turnstileOk = true;
   m.quota = true;
+  m.quotas = [];
+  m.rpcCalls = 0;
+  m.findings = [];
   m.packStored = false;
   m.extract.mockReset().mockResolvedValue({ ok: true, model: "mock-model", output: { product: {} } });
 });
@@ -143,6 +151,59 @@ describe("POST /api/extract (AI mocked)", () => {
     m.hitOk = false;
     expect((await send()).status).toBe(429);
     expect(m.extract).not.toHaveBeenCalled();
+  });
+
+  describe("T4 second read", () => {
+    const sodium = (v: string) => rec({ nutrientId: "sodium", declaredValue: v, declaredUnit: "mg" });
+    const reads = (...vals: string[]) => vals.forEach((v) => m.extract.mockResolvedValueOnce({ ok: true, model: "mock-model", output: { product: {}, nutrients: [sodium(v)] } }));
+    const saved = () => m.writes.find((w) => w.table === "scan_nutrients" && w.op === "insert")?.value as { extractionState: string }[];
+
+    it("a clean read makes no second call and uses quota once", async () => {
+      const body = await (await send()).json();
+      expect(m.extract).toHaveBeenCalledTimes(1);
+      expect(m.rpcCalls).toBe(1);
+      expect(body).not.toHaveProperty("secondRead");
+    });
+    it("re-asks only the flagged rows, once, and uses quota for it", async () => {
+      m.findings = [{ nutrients: ["sodium"] }];
+      reads("400", "400");
+      const body = await (await send()).json();
+      expect(m.extract).toHaveBeenCalledTimes(2);
+      expect(m.extract.mock.calls[1][1]).toEqual(["sodium"]);
+      expect(m.rpcCalls).toBe(2);
+      expect(body.secondRead).toEqual({ status: "done", agreed: ["sodium"], disagreed: [] });
+      expect(saved()[0].extractionState).toBe("awaiting_confirmation");
+    });
+    it("disagreement stores the row as needs_review (the user must verify), keeping the first value", async () => {
+      m.findings = [{ nutrients: ["sodium"] }];
+      reads("400", "40");
+      const body = await (await send()).json();
+      expect(body.secondRead).toEqual({ status: "done", agreed: [], disagreed: ["sodium"] });
+      expect(saved()[0]).toMatchObject({ declaredValue: "400", extractionState: "needs_review" });
+    });
+    it("no quota left → no second call; the first read is kept and the skip is reported", async () => {
+      m.findings = [{ nutrients: ["sodium"] }];
+      m.quotas = [true, false];
+      reads("400");
+      const body = await (await send()).json();
+      expect(m.extract).toHaveBeenCalledTimes(1);
+      expect(body).toMatchObject({ status: "ok", secondRead: { status: "skipped", reason: "quota", fields: ["sodium"] } });
+    });
+    it("a failed second call keeps the first read and reports the skip", async () => {
+      m.findings = [{ nutrients: ["sodium"] }];
+      reads("400");
+      m.extract.mockResolvedValueOnce({ ok: false, reason: "timeout" });
+      const r = await send();
+      expect(r.status).toBe(200);
+      expect((await r.json()).secondRead).toMatchObject({ status: "skipped", reason: "provider" });
+    });
+    it("a second read that cannot see the table marks every target for the user to verify", async () => {
+      m.findings = [{ nutrients: ["sodium"] }];
+      reads("400");
+      m.extract.mockResolvedValueOnce({ ok: true, model: "mock-model", output: { retake: true, product: {} } });
+      expect((await (await send()).json()).secondRead).toEqual({ status: "done", agreed: [], disagreed: ["sodium"] });
+      expect(saved()[0].extractionState).toBe("needs_review");
+    });
   });
 });
 

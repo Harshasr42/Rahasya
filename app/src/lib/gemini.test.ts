@@ -49,6 +49,12 @@ describe("extractLabelGemini (network stubbed)", () => {
     const texts = JSON.parse(String(fetchMock.mock.calls[0][1]?.body)).contents[0].parts.flatMap((p: { text?: string }) => (p.text ? [p.text] : []));
     expect(texts).toEqual(["Photo: nutrition table", "Photo: ingredients side", "Photo: front of pack", "Transcribe this packet."]);
   });
+  it("a second read (T4) names only the rows to re-check, by nutrient id", async () => {
+    fetchMock.mockResolvedValue(answer(JSON.stringify(output)));
+    await extractLabelGemini([{ slot: "nutrition", bytes: new Uint8Array([1]), type: "image/jpeg" }], ["sodium", "energy"]);
+    const parts = JSON.parse(String(fetchMock.mock.calls[0][1]?.body)).contents[0].parts;
+    expect(parts.at(-1).text).toMatch(/^Second read\. .*: sodium, energy\./);
+  });
   it("moves to the next model on overload", async () => {
     fetchMock.mockResolvedValueOnce(reply({}, 503)).mockResolvedValueOnce(answer(JSON.stringify(output)));
     expect(await run()).toMatchObject({ ok: true, model: "model-b" });

@@ -28,4 +28,9 @@ export interface LabelImage {
 }
 export const SLOT_NAME: Record<LabelImage["slot"], string> = { nutrition: "Photo: nutrition table", ingredients: "Photo: ingredients side", front: "Photo: front of pack" };
 
+/** T4 second read: the closing instruction names only the rows to look at again (nutrient ids, never label text).
+ *  The reply structure is unchanged; the caller compares just those rows. */
+export const secondReadText = (rows: readonly string[]) =>
+  `Second read. Look again only at these rows of the nutrition table and copy them exactly as printed: ${rows.join(", ")}. If a row is not readable with certainty, set legible to false.`;
+
 export const PROMPT_HASH = createHash("sha256").update(SYSTEM).digest("hex").slice(0, 12);

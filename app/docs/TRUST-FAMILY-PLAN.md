@@ -5,7 +5,7 @@
 - Step 2 T2 + F1: DONE, APPROVED by owner 2026-12-13 (docs/STEP-2-REPORT.md). Committed f9b17fe.
 - Step 3 T3 engine + F3: DONE, APPROVED by owner 2026-12-13 (docs/STEP-3-REPORT.md). Committed.
 - Step 4 T1 + migration 0008 (dry run) + F2 + T3 UI (claim check in Details, pre-filled misleading_claim concern, @claims E2E): DONE, APPROVED by owner 2026-12-13 (docs/STEP-4-REPORT.md). Committed. 0008 NOT applied; the app uses its columns only with SCANS_PACK_COLUMNS=1.
-- Step 5 T5 gold set + eval (needs owner photos + paid-run OK), then T4: not started
+- Step 5 T5 gold-set tooling + offline scoring, and T4 second read: DONE, APPROVED by owner 2026-12-13 (docs/STEP-5-REPORT.md). Committed. The paid T5 run is NOT done: it needs 30–50 owner packets in testdata/labels/ and an explicit paid-run OK (N packets = N calls).
 - Step 6 F4 + T6: not started
 
 ## Scope lock

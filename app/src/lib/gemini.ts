@@ -3,7 +3,7 @@
 import "server-only";
 import { ExtractionToolOutputZ } from "@/contracts";
 import { NUTRIENT_IDS } from "@/types/nutrition";
-import { EXTRACT_TIMEOUT_MS, SLOT_NAME, SYSTEM, type LabelImage } from "./extractPrompt";
+import { EXTRACT_TIMEOUT_MS, SLOT_NAME, SYSTEM, secondReadText, type LabelImage } from "./extractPrompt";
 import type { ExtractCallResult } from "./claude";
 
 const BASE = "https://generativelanguage.googleapis.com/v1beta/models";
@@ -11,7 +11,7 @@ const BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 /** GEMINI_MODEL may list several models, comma-separated: tried in order on overload (429/5xx) or timeout. */
 export const geminiModels = () => (process.env.GEMINI_MODEL ?? "").split(",").map((m) => m.trim()).filter(Boolean);
 export const geminiModel = () => geminiModels()[0] ?? "";
-/** Total time budget across fallbacks (route maxDuration is 30 s). */
+/** Total time budget across fallbacks, per call (the extract route allows 60 s for a read plus one T4 second read). */
 const TOTAL_BUDGET_MS = 25_000;
 export const geminiConfigured = () => Boolean(process.env.GEMINI_API_KEY && geminiModel());
 
@@ -87,21 +87,21 @@ interface GeminiResponse {
   modelVersion?: string;
 }
 
-export async function extractLabelGemini(images: LabelImage[]): Promise<ExtractCallResult> {
+export async function extractLabelGemini(images: LabelImage[], focus?: readonly string[]): Promise<ExtractCallResult> {
   const deadline = Date.now() + TOTAL_BUDGET_MS;
   let last: ExtractCallResult = { ok: false, reason: "provider" };
   // Two passes: Gemini overload (503) is usually momentary.
   for (const model of [...geminiModels(), ...geminiModels()]) {
     const remaining = deadline - Date.now();
     if (remaining < 3000) break;
-    last = await callModel(model, images, Math.min(EXTRACT_TIMEOUT_MS, remaining));
+    last = await callModel(model, images, Math.min(EXTRACT_TIMEOUT_MS, remaining), focus);
     // Only overload/timeout moves on to the next model; a real answer (or refusal/invalid output) is final.
     if (last.ok || (last.reason !== "timeout" && last.reason !== "provider")) return last;
   }
   return last;
 }
 
-async function callModel(model: string, images: LabelImage[], timeoutMs: number): Promise<ExtractCallResult> {
+async function callModel(model: string, images: LabelImage[], timeoutMs: number, focus?: readonly string[]): Promise<ExtractCallResult> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) return { ok: false, reason: "provider" };
   let res: Response;
@@ -117,7 +117,7 @@ async function callModel(model: string, images: LabelImage[], timeoutMs: number)
             role: "user",
             parts: [
               ...images.flatMap((i) => [{ text: SLOT_NAME[i.slot] }, { inline_data: { mime_type: i.type, data: Buffer.from(i.bytes).toString("base64") } }]),
-              { text: "Transcribe this packet." },
+              { text: focus?.length ? secondReadText(focus) : "Transcribe this packet." },
             ],
           },
         ],

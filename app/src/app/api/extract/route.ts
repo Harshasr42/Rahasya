@@ -6,11 +6,14 @@ import { checkUpload, MAX_BYTES } from "@/lib/upload";
 import { verifyTurnstile } from "@/lib/turnstile";
 import { clientIp, fail, hit, hitIp, isError, json, requireCaller } from "@/lib/server";
 import { mapExtraction, toPackText } from "@/nutrition/extraction";
+import { checkSanity } from "@/nutrition/sanity";
+import { applySecondRead, secondReadTargets } from "@/nutrition/secondRead";
 import { NUT_COLS, packStored, packToRow, recordToRow, rowToRecord, scanCols, type ScanNutrientRow, type ScanRow } from "@/lib/scanRows";
 import { loadScan } from "@/lib/loaders";
 
 // POST handlers are never cached; responses also send Cache-Control: no-store (doc 05 §5).
-export const maxDuration = 30;
+// 60 s: the first read plus at most one T4 second read, each inside the provider's own budget (≤ 25 s).
+export const maxDuration = 60;
 
 /** Form fields: the nutrition photo is required; the ingredients and front photos are optional (T1, one model call). */
 const IMAGE_FIELDS = [
@@ -112,7 +115,29 @@ export async function POST(req: Request): Promise<Response> {
     await caller.db.from("scans").delete().eq("id", scanRow.id);
     return json(mapped); // no values
   }
-  const ins = await caller.db.from("scan_nutrients").insert(mapped.nutrients.map((n) => recordToRow(n, scanRow.id))).select(NUT_COLS);
+
+  // T4: at most ONE second read, only for rows the T2 cross-checks flagged or mapping left as needs_review. It uses quota.
+  let nutrients = mapped.nutrients;
+  let secondRead: { status: "done"; agreed: string[]; disagreed: string[] } | { status: "skipped"; reason: "quota" | "provider"; fields: string[] } | undefined;
+  const targets = secondReadTargets(nutrients, checkSanity(nutrients, mapped.pack?.ingredients ?? null, mapped.pack ?? {}));
+  if (targets.length) {
+    const q2 = await caller.db.rpc("use_ai_quota", { h: caller.householdId });
+    if (q2.error || q2.data !== true) secondRead = { status: "skipped", reason: "quota", fields: targets };
+    else {
+      const t2 = Date.now();
+      const again = await extractLabel(images, targets);
+      console.info(JSON.stringify({ route: "extract", step: "second_read", household: caller.householdId.slice(0, 8), ok: again.ok, rows: targets.length, ms: Date.now() - t2 }));
+      if (!again.ok) secondRead = { status: "skipped", reason: "provider", fields: targets };
+      else {
+        const m2 = mapExtraction(again.output, scanRow.id, scanRow.created_at);
+        const merged = applySecondRead(nutrients, m2.status === "ok" ? m2.nutrients : null, targets);
+        nutrients = merged.nutrients;
+        secondRead = { status: "done", agreed: merged.agreed, disagreed: merged.disagreed };
+      }
+    }
+  }
+
+  const ins = await caller.db.from("scan_nutrients").insert(nutrients.map((n) => recordToRow(n, scanRow.id))).select(NUT_COLS);
   if (ins.error) return fail(500, "db_error", "Could not save the scan.");
   await caller.db.from("extract_idempotency").upsert({ household_id: caller.householdId, key: idempotencyKey, scan_id: scanRow.id });
 
@@ -123,5 +148,6 @@ export async function POST(req: Request): Promise<Response> {
     nutrients: (ins.data as unknown as ScanNutrientRow[]).map((n) => rowToRecord(n, scanRow)),
     model: extractModel(),
     ...(mapped.pack ? { pack: mapped.pack } : {}),
+    ...(secondRead ? { secondRead } : {}),
   });
 }

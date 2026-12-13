@@ -9,7 +9,7 @@ export const extractProvider = (): "gemini" | "anthropic" | null =>
 
 export const extractModel = () => (extractProvider() === "gemini" ? geminiModel() : claudeModel());
 
-/** One model call for up to 3 photos of one packet (quota: 1 per scan). */
-export function extractLabel(images: LabelImage[]): Promise<ExtractCallResult> {
-  return extractProvider() === "gemini" ? extractLabelGemini(images) : extractLabelClaude(images);
+/** One model call for up to 3 photos of one packet (quota: 1 per call). `focus` makes it a T4 second read of those rows. */
+export function extractLabel(images: LabelImage[], focus?: readonly string[]): Promise<ExtractCallResult> {
+  return extractProvider() === "gemini" ? extractLabelGemini(images, focus) : extractLabelClaude(images, focus);
 }

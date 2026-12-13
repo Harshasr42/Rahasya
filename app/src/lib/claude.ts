@@ -1,7 +1,7 @@
 // Claude vision extraction — doc 05 §6, doc 12 T-10/T-11. The model ONLY copies printed values; no maths.
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
-import { EXTRACT_TIMEOUT_MS, SLOT_NAME, SYSTEM as BASE_SYSTEM, type LabelImage } from "./extractPrompt";
+import { EXTRACT_TIMEOUT_MS, SLOT_NAME, SYSTEM as BASE_SYSTEM, secondReadText, type LabelImage } from "./extractPrompt";
 import { ExtractionToolOutputZ, type ExtractionToolOutput } from "@/contracts";
 import { NUTRIENT_IDS } from "@/types/nutrition";
 
@@ -88,7 +88,7 @@ export type ExtractCallResult =
   | { ok: true; output: ExtractionToolOutput; model: string }
   | { ok: false; reason: "timeout" | "provider" | "refusal" | "no_tool_call" | "invalid_output" };
 
-export async function extractLabel(images: LabelImage[]): Promise<ExtractCallResult> {
+export async function extractLabel(images: LabelImage[], focus?: readonly string[]): Promise<ExtractCallResult> {
   const client = new Anthropic({ timeout: EXTRACT_TIMEOUT_MS, maxRetries: 0 });
   let msg: Anthropic.Beta.BetaMessage;
   try {
@@ -108,7 +108,7 @@ export async function extractLabel(images: LabelImage[]): Promise<ExtractCallRes
               { type: "text", text: SLOT_NAME[i.slot] },
               { type: "image", source: { type: "base64", media_type: i.type, data: Buffer.from(i.bytes).toString("base64") } },
             ]),
-            { type: "text", text: "Transcribe this packet with the record_label tool." },
+            { type: "text", text: focus?.length ? `${secondReadText(focus)} Use the record_label tool.` : "Transcribe this packet with the record_label tool." },
           ],
         },
       ],
