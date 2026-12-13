@@ -79,6 +79,14 @@ test.describe("@visual S6 baseline", () => {
     await audit(page, "privacy", info.project.name);
   });
 
+  test("who-is-this-for fit card (Check + Fits rows)", async ({ page }, info) => {
+    await addMember(page, "Ravi", { self: true, sodiumMg: "1" });
+    await addMember(page, "Chinnu", { age: "6" });
+    await openSampleBoost(page);
+    await page.getByTestId("fit-card").scrollIntoViewIfNeeded();
+    await audit(page, "product-fit-card", info.project.name);
+  });
+
   test("barcode recovery (unknown code, API stubbed)", async ({ page }, info) => {
     await page.route("**/api/products/barcode/**", (r) =>
       r.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ error: { code: "not_found" }, discovery: { storeInternal: false } }) }),

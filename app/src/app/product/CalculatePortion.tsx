@@ -315,6 +315,8 @@ function fitLine(r: FitReason): string {
       return t("fit.diet_may", { diet: t(`fam.diet.${r.diet}`), words: r.evidence.join(", ") });
     case "label_inconsistent":
       return t("fit.label_inconsistent");
+    case "child":
+      return t(`fit.child.${r.flag}`, { words: r.evidence.join(", ") });
     case "over_limit": {
       const v = { nutrient: t(`nutrient.${r.nutrientId}`), portion: show(r.nutrientId, r.portion), total: show(r.nutrientId, r.total), limit: show(r.nutrientId, r.ref.value), source: t(`fit.src.${r.ref.label}`) };
       return r.today ? t("fit.over_limit_today", { ...v, today: show(r.nutrientId, r.today) }) : t("fit.over_limit", v);

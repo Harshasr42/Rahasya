@@ -113,7 +113,7 @@ function amount(rows: NutrientRecord[], id: NutrientId, basis: Basis): Decimal |
   return r ? valueOf(r) : null;
 }
 /** One record's value in g (kcal for energy); null when not convertible. */
-function valueOf(r: NutrientRecord): Decimal | null {
+export function valueOf(r: NutrientRecord): Decimal | null {
   const v = dec(r.declaredValue);
   if (!v) return null;
   switch (r.declaredUnit) {

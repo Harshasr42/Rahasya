@@ -96,3 +96,50 @@ describe("productFit — every member", () => {
     expect(r.map((x) => [x.name, x.state])).toEqual([["Appa", "check"], ["Ravi", "avoid"]]);
   });
 });
+
+describe("productFit — child flags (F3, always Check)", () => {
+  const kid = (over: Partial<M> = {}) => member({ name: "Pari", ageBand: "child_4_8", age: 6, ...over });
+  const toddler = (over: Partial<M> = {}) => member({ name: "Chinnu", ageBand: "child_1_3", age: 1, ...over });
+  const flags = (f: ReturnType<typeof memberFit>) => f.reasons.filter((r) => r.kind === "child").map((r) => (r as { flag: string }).flag);
+
+  it("adults get no child flags", () => {
+    expect(flags(memberFit(product({ ingredients: "Water, caffeine, acesulfame potassium. Not recommended for children." }), member()))).toEqual([]);
+  });
+  it("the label's own 'not recommended for children' words, quoted", () => {
+    const f = memberFit(product({ ingredients: "Water, sugar, caffeine. Not recommended for children, pregnant or lactating women." }), kid());
+    expect(f.state).toBe("check");
+    expect(f.reasons[0]).toMatchObject({ kind: "child", flag: "label_warning" });
+    expect((f.reasons[0] as { evidence: string[] }).evidence[0]).toMatch(/^Not recommended for children/);
+    expect(flags(f)).toContain("caffeine");
+  });
+  it("'not recommended for infants' applies only under 1 year", () => {
+    const text = "Noodles, salt, flavour enhancer (INS 621). Not recommended for infants below 12 months.";
+    expect(flags(memberFit(product({ ingredients: text }), kid()))).toEqual([]);
+    expect(flags(memberFit(product({ ingredients: text }), toddler({ age: 0 })))).toContain("label_warning");
+  });
+  it("acesulfame potassium (by name or INS 950) — FSSAI child statement sweetener", () => {
+    expect(memberFit(product({ ingredients: "Water, acesulfame potassium" }), kid()).reasons[0]).toMatchObject({ kind: "child", flag: "sweetener", evidence: ["acesulfame potassium"] });
+    expect(flags(memberFit(product({ ingredients: "Water, sweetener (INS 950)" }), kid()))).toEqual(["sweetener"]);
+  });
+  it("sucralose is not flagged for a child over 2 (FSSAI requires no child statement for it)", () => {
+    expect(memberFit(product({ ingredients: "Water, sucralose" }), kid()).state).toBe("fits");
+  });
+  it("under 2: any non-sugar sweetener (WHO Rec 5c), named once", () => {
+    const f = memberFit(product({ ingredients: "Water, sucralose (INS 955)" }), toddler());
+    expect(flags(f)).toEqual(["under2_sweetener"]);
+    expect((f.reasons[0] as { evidence: string[] }).evidence).toEqual(["sucralose", "INS 955"]);
+  });
+  it("under 2: added sugar from the list or the declared added sugars (WHO Rec 5a/b)", () => {
+    expect(memberFit(product({ ingredients: "Rice flour, jaggery" }), toddler()).reasons[0]).toMatchObject({ flag: "under2_sugar", evidence: ["jaggery"] });
+    expect(flags(memberFit(product({ ingredients: "Ragi flour", amounts: amounts({ added_sugars: "2" }) }), toddler()))).toEqual(["under2_sugar"]);
+    expect(flags(memberFit(product({ ingredients: "Ragi flour, maltodextrin" }), toddler()))).toEqual([]);
+  });
+  it("age band 1–3 without a known age is never treated as under 2", () => {
+    expect(flags(memberFit(product({ ingredients: "Rice flour, sugar" }), toddler({ age: null })))).toEqual([]);
+  });
+  it("allergen Avoid still outranks child flags", () => {
+    const f = memberFit(product({ ingredients: "Milk solids, sugar" }), toddler({ allergens: ["milk"] }));
+    expect(f.state).toBe("avoid");
+    expect(f.reasons.map((r) => r.kind)).toEqual(["allergen", "child"]);
+  });
+});

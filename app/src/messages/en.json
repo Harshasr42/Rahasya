@@ -2478,6 +2478,13 @@
     "no_ingredients_allergen": "No ingredient list, so allergens can’t be checked.",
     "no_ingredients_diet": "No ingredient list, so the diet can’t be checked.",
     "not_declared": "The label doesn’t give {nutrient} ({limit} a day limit set).",
+    "child": {
+      "label_warning": "The label says: “{words}”.",
+      "sweetener": "Has {words}. FSSAI requires “Not recommended for children” on packs with it.",
+      "caffeine": "Lists caffeine. FSSAI requires “CONTAINS CAFFEINE” on such packs.",
+      "under2_sweetener": "Has a non-sugar sweetener ({words}). WHO advises none for children under 2.",
+      "under2_sugar": "Lists added sugar ({words}). WHO advises no foods high in sugar or sugary drinks for children under 2."
+    },
     "more": "All reasons ({n})",
     "src": {
       "who": "WHO",

@@ -5,19 +5,31 @@
 //   limit for is not declared, or today so far + this portion goes over that member's own limit
 // - fits: nothing found in the label information (never "safe")
 // Limits come only from resolveReference (the member's own number or a cited WHO value); no threshold is invented.
+// Child flags (F3) are Check, never Avoid, and each names its source (src/data/refs/childRefs.ts).
 import Decimal from "decimal.js";
-import { allergenAlerts, dietAlert, type AlertResult, type DietRule } from "@/nutrition/labelIntel";
+import { CAFFEINE_TERMS, CHILD_SWEETENER_INS, CHILD_SWEETENERS, NON_SUGAR_SWEETENER_INS, NON_SUGAR_SWEETENERS } from "@/data/refs/childRefs";
+import { SUGAR_ALIASES } from "@/data/refs/sugarAliases";
+import { allergenAlerts, decodeIngredients, dietAlert, hits, labelParts, type AlertResult, type DietRule } from "@/nutrition/labelIntel";
 import type { SanityResult } from "@/nutrition/sanity";
 import { resolveReference, type ResolvedReference } from "@/nutrition/references";
-import { TRACKED, type Allergen, type LoggedAmount, type Member, type TrackedNutrient } from "./model";
+import { isChildBand, TRACKED, type Allergen, type LoggedAmount, type Member, type TrackedNutrient } from "./model";
 import type { DayTotal } from "./totals";
 
 export type FitState = "avoid" | "check" | "fits";
+/**
+ * - label_warning: the label's own "not recommended for children / infants" words
+ * - sweetener: a sweetener FSSAI requires "Not recommended for children" for (L&D 2020, Schedule II)
+ * - caffeine: caffeine listed (L&D 2020, Schedule II: "CONTAINS CAFFEINE")
+ * - under2_sweetener / under2_sugar: WHO complementary feeding guideline 2023, Recommendation 5 (6–23 months)
+ */
+export type ChildFlag = "label_warning" | "sweetener" | "caffeine" | "under2_sweetener" | "under2_sugar";
+type FitMember = Pick<Member, "id" | "name" | "ageBand" | "diet" | "allergens" | "references" | "age">;
 export type FitReason =
   | { kind: "allergen"; group: Allergen; state: "present" | "may_contain"; evidence: string[] }
   | { kind: "diet"; diet: DietRule; state: "present"; evidence: string[] }
   | { kind: "diet_may_contain"; diet: DietRule; evidence: string[] }
   | { kind: "label_inconsistent" }
+  | { kind: "child"; flag: ChildFlag; evidence: string[] }
   | { kind: "over_limit"; nutrientId: TrackedNutrient; today: string | null; portion: string; total: string; ref: ResolvedReference }
   | { kind: "no_ingredients"; about: "allergen" | "diet" }
   | { kind: "not_declared"; nutrientId: TrackedNutrient; ref: ResolvedReference };
@@ -41,11 +53,46 @@ export interface FitProduct {
 
 const DIET_RULES: readonly string[] = ["veg", "egg", "jain", "vegan"];
 const isLimit = (r: ResolvedReference) => r.type === "upper_limit" || r.type === "personal_limit";
-const ORDER: Record<FitReason["kind"], number> = { allergen: 0, diet: 1, label_inconsistent: 2, over_limit: 3, diet_may_contain: 4, no_ingredients: 5, not_declared: 6 };
+const ORDER: Record<FitReason["kind"], number> = { allergen: 0, diet: 1, label_inconsistent: 2, child: 3, over_limit: 4, diet_may_contain: 5, no_ingredients: 6, not_declared: 7 };
 const AVOID: readonly FitReason["kind"][] = ["allergen", "diet"];
 
+const CHILD_WARNING = /not\s+(?:recommended|suitable|meant|intended)\s+for\s+(?:young\s+)?(children|kids|infants)[^.;]*/gi;
+const SUGAR_TERMS = SUGAR_ALIASES.filter((s) => s !== "maltodextrin");
+
+/** Child flags from the ingredient text (and declared added sugar). Ages are whole years; under 2 needs a known age. */
+function childFlags(p: FitProduct, m: FitMember): FitReason[] {
+  const age = m.age ?? null;
+  const child = isChildBand(m.ageBand) || (age !== null && age < 18);
+  if (!child || !p.ingredients?.trim()) return [];
+  const under2 = age !== null && age < 2;
+  const out: FitReason[] = [];
+  for (const w of p.ingredients.matchAll(CHILD_WARNING)) {
+    const infants = w[1].toLowerCase() === "infants";
+    if (!infants || (age !== null && age < 1)) out.push({ kind: "child", flag: "label_warning", evidence: [w[0].trim()] });
+  }
+  const main = labelParts(p.ingredients)?.main ?? "";
+  const ins = (decodeIngredients(p.ingredients)?.lines ?? []).map((l) => l.ins).filter((c): c is string => !!c);
+  // "acesulfame potassium" also hits "acesulfame": keep only the longest words.
+  const longest = (xs: string[]) => xs.filter((x) => !xs.some((y) => y !== x && y.includes(x)));
+  const withIns = (names: string[], codes: readonly string[]) => [...new Set([...longest(names), ...ins.filter((c) => codes.includes(c)).map((c) => `INS ${c}`)])];
+
+  const nss = withIns(hits(main, NON_SUGAR_SWEETENERS), NON_SUGAR_SWEETENER_INS);
+  const childSweet = withIns(hits(main, CHILD_SWEETENERS), CHILD_SWEETENER_INS);
+  if (under2 && nss.length) out.push({ kind: "child", flag: "under2_sweetener", evidence: nss });
+  else if (childSweet.length) out.push({ kind: "child", flag: "sweetener", evidence: childSweet });
+  const caffeine = longest(hits(main, CAFFEINE_TERMS));
+  if (caffeine.length) out.push({ kind: "child", flag: "caffeine", evidence: caffeine });
+  if (under2) {
+    const sugars = hits(main, SUGAR_TERMS);
+    const added = p.amounts.added_sugars?.value;
+    if (!sugars.length && added && new Decimal(added).gt(0)) sugars.push("added sugars");
+    if (sugars.length) out.push({ kind: "child", flag: "under2_sugar", evidence: sugars });
+  }
+  return out;
+}
+
 /** One member. `today` is that member's day totals (dayTotals); omit it to judge this portion alone. */
-export function memberFit(p: FitProduct, m: Pick<Member, "id" | "name" | "ageBand" | "diet" | "allergens" | "references">, today?: Record<TrackedNutrient, DayTotal>, alerts: AlertResult[] = allergenAlerts(p)): MemberFit {
+export function memberFit(p: FitProduct, m: FitMember, today?: Record<TrackedNutrient, DayTotal>, alerts: AlertResult[] = allergenAlerts(p)): MemberFit {
   const reasons: FitReason[] = [];
 
   let allergenUnknown = false;
@@ -65,6 +112,7 @@ export function memberFit(p: FitProduct, m: Pick<Member, "id" | "name" | "ageBan
   }
 
   if (p.sanity?.state === "suspicious") reasons.push({ kind: "label_inconsistent" });
+  reasons.push(...childFlags(p, m));
 
   for (const id of TRACKED) {
     const ref = resolveReference(m, id);
@@ -86,7 +134,7 @@ export function memberFit(p: FitProduct, m: Pick<Member, "id" | "name" | "ageBan
 }
 
 /** Every member, sharing one allergen pass. */
-export function productFit(p: FitProduct, members: Pick<Member, "id" | "name" | "ageBand" | "diet" | "allergens" | "references">[], todayFor?: (memberId: string) => Record<TrackedNutrient, DayTotal>): MemberFit[] {
+export function productFit(p: FitProduct, members: FitMember[], todayFor?: (memberId: string) => Record<TrackedNutrient, DayTotal>): MemberFit[] {
   const alerts = allergenAlerts(p);
   return members.map((m) => memberFit(p, m, todayFor?.(m.id), alerts));
 }
