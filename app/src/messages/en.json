@@ -1258,6 +1258,22 @@
       "incomplete": "{nutrient} is incomplete on {n} day(s): some items don’t declare it.",
       "noRef": "No reference set for: {list}. Add a limit if you want to follow it."
     },
+    "week": {
+      "title": "This week",
+      "sub": "From food added in the last 7 days.",
+      "over": "{name}: {nutrient} went over their own limit on {n} of {total} days.",
+      "noOver": "{name}: {nutrient} did not go over their own limit on any day.",
+      "noRef": "{name}: no limit set for {nutrient}, so nothing is compared.",
+      "details": "Top foods and more",
+      "topTitle": "Most {nutrient} came from",
+      "amount": "{amount} · {n}×",
+      "checkTitle": "Added products to check against the packet",
+      "checkWhy": "The numbers on their labels contradict each other.",
+      "swapTitle": "One swap",
+      "swap": "{to} has {alt} {nutrient} per 100 {unit}. {from} has {orig}. Same kind of product.",
+      "swapSource": "From the checked catalogue. Compare both packets before you switch.",
+      "loadError": "Swaps could not be loaded right now."
+    },
     "noRefsYet": "No limits set for this person yet, so nothing is coloured. Their amounts are below.",
     "otherAmounts": "Other amounts today (no limit set)",
     "setLimit": "Set a limit or target",
@@ -2103,6 +2119,30 @@
     "labelArea": "Label area"
   },
   "trust": {
+    "line": {
+      "label": "Where this comes from",
+      "identity": {
+        "exact_barcode": "Barcode match",
+        "user_confirmed": "You confirmed this product",
+        "unconfirmed": "Product not confirmed"
+      },
+      "basis": {
+        "your_packet": "Values from your packet",
+        "catalogue": "Values from the checked catalogue",
+        "community_agreed": "Values agreed by several users",
+        "community": "Values shared by one user",
+        "off": "Values from Open Food Facts",
+        "none": "No values yet"
+      },
+      "checks": "{passed} checks passed, {n} to check",
+      "noChecks": "No checks could run",
+      "details": "What to check",
+      "field": "{nutrient}: check against the packet",
+      "label": "Printed words on the pack disagree (see below)",
+      "licence": "The FSSAI licence number read is not 14 digits. Check it on the packet.",
+      "licenceOk": "FSSAI licence number has 14 digits (format only, not checked with FSSAI).",
+      "licenceSource": "FSSAI, FAQs on Licensing & Registration (FoSCoS), 21.12.2022, Q43."
+    },
     "title": "Compare sources",
     "checking": "Checking the sources…",
     "recheck": "Values changed — check again",

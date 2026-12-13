@@ -2,7 +2,7 @@
 // (WCAG 2 A/AA) and an overflow check on each. Run: npx playwright test --grep @visual
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { expectNoOverflow, makePhoto, openSampleBoost, watchErrors, addMember } from "./helpers";
+import { expectNoOverflow, makePhoto, openSampleBoost, watchErrors, addMember, addToLog } from "./helpers";
 import path from "node:path";
 
 const OUT = path.resolve(__dirname, "../../../testdata/visual-qa");
@@ -102,6 +102,19 @@ test.describe("@visual S6 baseline", () => {
     await page.getByRole("group", { name: "Who will consume this?" }).getByRole("button", { name: "Ravi" }).click();
     await page.getByTestId("member-targets").scrollIntoViewIfNeeded();
     await audit(page, "product-member-targets", info.project.name);
+  });
+
+  test("trust line on the product card; Family 'This week' expanded (step 6)", async ({ page }, info) => {
+    await page.route("**/api/catalogue", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ products: [] }) }));
+    await addMember(page, "Ravi", { self: true, sodiumMg: "1" });
+    await openSampleBoost(page);
+    await page.locator("[data-trust-line]").scrollIntoViewIfNeeded();
+    await audit(page, "product-trust-line", info.project.name);
+    await addToLog(page, "Ravi");
+    await page.goto("/family");
+    await page.getByRole("button", { name: "Top foods and more" }).click();
+    await page.getByRole("region", { name: "This week" }).scrollIntoViewIfNeeded();
+    await audit(page, "family-this-week", info.project.name);
   });
 
   test("barcode recovery (unknown code, API stubbed)", async ({ page }, info) => {

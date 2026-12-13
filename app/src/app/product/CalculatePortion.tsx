@@ -15,6 +15,7 @@ import { dayTotals } from "@/family/totals";
 import { limitLines, productFit, type FitReason, type FitState, type MemberFit } from "@/family/productFit";
 import { alertText } from "@/nutrition/extraction";
 import type { SanityResult } from "@/nutrition/sanity";
+import type { TrustLine } from "@/trust/line";
 import { localDay, type Member, type TrackedNutrient } from "@/family/model";
 import { portionToQuantity, stepPortion, type PortionChip } from "@/nutrition/portion";
 import { portionLabel } from "@/lib/labels";
@@ -51,8 +52,11 @@ export function CalculatePortion({
   cardExtra,
   notices,
   sanity = null,
+  trust = null,
 }: {
   scan: CurrentProduct;
+  /** T6: identity · basis · checks, at the top of the product card. */
+  trust?: TrustLine | null;
   /** The product's sanity result (one source for the banner and the "Who is this for?" card). */
   sanity?: SanityResult | null;
   title: string;
@@ -168,6 +172,7 @@ export function CalculatePortion({
                 </span>
               )}
             </div>
+            {trust && <TrustLineView line={trust} />}
             {cardExtra}
           </div>
         </article>
@@ -329,6 +334,36 @@ function fitLine(r: FitReason): string {
 }
 
 /** "Who is this for?": one row per member — name, Avoid / Check / Fits, one reason; every reason behind one tap. */
+/** One line: identity · basis · checks. What to check (and the licence format result) stays collapsed. */
+function TrustLineView({ line }: { line: TrustLine }) {
+  const checks = line.passed + line.toCheck.length ? t("trust.line.checks", { passed: line.passed, n: line.toCheck.length }) : t("trust.line.noChecks");
+  const items = line.toCheck.map((c) =>
+    c.kind === "field" ? t("trust.line.field", { nutrient: t(`nutrient.${c.nutrientId}`) }) : c.kind === "label" ? t("trust.line.label") : t("trust.line.licence"),
+  );
+  if (line.licence === "format_ok") items.push(t("trust.line.licenceOk"));
+  return (
+    <div data-trust-line className="flex flex-col pt-gutter-xs">
+      <p className="flex items-start gap-gutter-xs font-body text-body-sm text-on-surface">
+        <Sym name={line.toCheck.length ? "error" : "fact_check"} className={`text-[16px] shrink-0 mt-0.5 ${line.toCheck.length ? "text-error" : "text-primary"}`} />
+        <span className="text-pretty">
+          <span className="sr-only">{t("trust.line.label")}: </span>
+          {[t(`trust.line.identity.${line.identity}`), t(`trust.line.basis.${line.basis}`), checks].join(" · ")}
+        </span>
+      </p>
+      {items.length > 0 && (
+        <Expander label={t("trust.line.details")}>
+          <ul className="flex flex-col gap-gutter-xs font-body text-body-sm text-on-surface-variant list-disc pl-gutter-lg">
+            {items.map((x, i) => (
+              <li key={i}>{x}</li>
+            ))}
+          </ul>
+          {line.licence !== "not_read" && <p className="pt-gutter-xs font-body text-label-sm text-on-surface-variant">{t("trust.line.licenceSource")}</p>}
+        </Expander>
+      )}
+    </div>
+  );
+}
+
 function FitCard({ fits }: { fits: MemberFit[] }) {
   return (
     <section aria-labelledby="fit-heading" className={`${SK.card} flex flex-col gap-gutter-sm`} data-testid="fit-card">

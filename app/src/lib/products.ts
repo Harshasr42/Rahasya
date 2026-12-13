@@ -2,6 +2,7 @@
 // Client calls to the public product endpoints (no sign-in needed). Network loss is reported as "offline", never as a
 // successful or empty result.
 import { apiUrl } from "./apiUrl";
+import { hasSession, liveConfigured } from "./browser";
 import { ProductCandidateZ, type ProductCandidate } from "@/contracts/candidate";
 import type { CatalogueProduct } from "@/types/catalogue";
 import { barcodeView, LOOKUP_ERROR, type BarcodeView } from "./productView";
@@ -16,6 +17,28 @@ export async function lookupBarcodeClient(code: string, signal?: AbortSignal): P
   } catch (e) {
     if ((e as Error).name === "AbortError") throw e;
     return { k: "error", ...LOOKUP_ERROR.offline };
+  }
+}
+
+/**
+ * The public catalogue (GET, no parameters). Callers must not make the call depend on family data: the request carries
+ * nothing, and its timing must not reveal anything either (the Family tab calls it every time it opens).
+ */
+export async function loadCatalogueClient(signal?: AbortSignal): Promise<{ k: "ok"; products: CatalogueProduct[] } | { k: "error"; reason: "offline" | "failed" | "signed_out" }> {
+  if (isOffline()) return { k: "error", reason: "offline" };
+  try {
+    // The route needs a session (lib/server); without one there is nothing to ask, and that is not a failure.
+    if (!liveConfigured() || !(await hasSession())) return { k: "error", reason: "signed_out" };
+    const res = await fetch(apiUrl("/api/catalogue"), { signal });
+    const body = (await res.json().catch(() => null)) as { products?: unknown } | null;
+    if (!res.ok || !Array.isArray(body?.products)) {
+      console.warn("catalogue: load failed", res.status);
+      return { k: "error", reason: "failed" };
+    }
+    return { k: "ok", products: body.products as CatalogueProduct[] };
+  } catch (e) {
+    if ((e as Error).name === "AbortError") throw e;
+    return { k: "error", reason: "offline" };
   }
 }
 

@@ -23,6 +23,7 @@ import { confirmRecord } from "@/nutrition/provenance";
 import { defaultChip, portionChips } from "@/nutrition/portion";
 import type { Portion } from "@/types/nutrition";
 import { checkSanity, type SanityFinding } from "@/nutrition/sanity";
+import { trustLine } from "@/trust/line";
 import { ClaimCheck } from "@/components/PackDetails";
 import { PackTextZ } from "@/contracts";
 import { setUserName, useUserName } from "@/products/userNames";
@@ -121,6 +122,7 @@ export function ProductScreen() {
   const recordName = scan ? displayName(scan.product.brand, scan.product.name) : "";
   const label = ident?.label ?? "";
   const sanity = useMemo(() => (scan ? checkSanity(scan.nutrients, scan.ingredients, scan.pack) : null), [scan]);
+  const trust = useMemo(() => (scan ? trustLine(scan, data.identity ?? null, sanity) : null), [scan, data.identity, sanity]);
   useEffect(() => {
     if (!scan || !ref || open) return;
     recordRecent({ ...ref, label: [label, scan.product.variant].filter(Boolean).join(" · "), checkedAt: scan.product.retrievedAt ?? scan.nutrients[0]?.capturedAt ?? null, sample, ...(data.checkingFor ? { for: data.checkingFor } : {}) });
@@ -334,6 +336,7 @@ export function ProductScreen() {
         cardExtra={cardExtra}
         notices={notices}
         sanity={sanity}
+        trust={trust}
       />
     </Shell>
   );

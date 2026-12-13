@@ -6,7 +6,8 @@
 - Step 3 T3 engine + F3: DONE, APPROVED by owner 2026-12-13 (docs/STEP-3-REPORT.md). Committed.
 - Step 4 T1 + migration 0008 (dry run) + F2 + T3 UI (claim check in Details, pre-filled misleading_claim concern, @claims E2E): DONE, APPROVED by owner 2026-12-13 (docs/STEP-4-REPORT.md). Committed. 0008 NOT applied; the app uses its columns only with SCANS_PACK_COLUMNS=1.
 - Step 5 T5 gold-set tooling + offline scoring, and T4 second read: DONE, APPROVED by owner 2026-12-13 (docs/STEP-5-REPORT.md). Committed. The paid T5 run is NOT done: it needs 30–50 owner packets in testdata/labels/ and an explicit paid-run OK (N packets = N calls).
-- Step 6 F4 + T6: not started
+- Step 6 F4 weekly observations + T6 trust line: DONE, awaiting owner review (docs/STEP-6-REPORT.md). Not committed. Full gate + E2E (@journey|@family|@fit|@claims, m412) green. Open: Family-tab catalogue call (privacy decision), kn strings for native review.
+- Next: no step 7 in this plan. After approval: commit step 6 (on OK), the paid T5 run (needs packets + OK), and the owner decisions in STEP-5/6 reports.
 
 ## Scope lock
 Only Track 1 (accurate data from any packet) and Track 2 (family insight). Out of scope: Phase B analytics (only the

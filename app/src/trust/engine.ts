@@ -35,10 +35,13 @@ const WEIGHT: Record<SourceStatus, number> = { matched: 5, rate_limited: 4, unav
 const hasValues = (ns: NutrientRecord[]) => ns.some((n) => n.declaredValue !== null);
 const keyOf = (c: ProductCandidate) => (c.barcode && canonicalGtin(c.barcode)) || `${c.source}:${c.sourceId}`;
 
+/** Which kind of source a value comes from (shared with the trust line, trust/line.ts). */
+export const sourceTypeOf = (n: Pick<NutrientRecord, "source">): SourceType =>
+  n.source === "package_photo" ? "packet" : n.source === "user_correction" || n.source === "user_entry" ? "correction" : n.source === "open_food_facts" ? "off" : "catalogue";
+
 /** The user's own values, one source per kind. A corrected value keeps what was read (see fields.ts). */
 function ownRecords(req: TrustRequest): SourceRecord[] {
-  const typeOf = (n: NutrientRecord): SourceType =>
-    n.source === "package_photo" ? "packet" : n.source === "user_correction" || n.source === "user_entry" ? "correction" : n.source === "open_food_facts" ? "off" : "catalogue";
+  const typeOf = sourceTypeOf;
   return (["packet", "correction", "catalogue", "off"] as const).flatMap((type): SourceRecord[] => {
     const nutrients = req.current.nutrients.filter((n) => typeOf(n) === type);
     if (!nutrients.length) return [];

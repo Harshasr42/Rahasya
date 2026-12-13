@@ -31,6 +31,19 @@ test.describe("@fit", () => {
     expect(errors).toEqual([]);
   });
 
+  test("FT-T6 trust line at the top of the product card: identity · basis · checks", async ({ page }) => {
+    const errors = watchErrors(page);
+    await openSampleBoost(page);
+    const line = page.locator("[data-trust-line]");
+    await expect(line).toHaveCount(1);
+    await expect(line).toContainText(/Barcode match|You confirmed this product|Product not confirmed/);
+    await expect(line).toContainText(/Values from|Values agreed|Values shared|No values yet/);
+    await expect(line).toContainText(/\d+ checks passed, \d+ to check|No checks could run/);
+    await expect(line).not.toContainText(/verified|\bsafe\b/i);
+    await expectNoOverflow(page);
+    expect(errors).toEqual([]);
+  });
+
   test("FT-03 own sodium limit → Check with portion vs own limit; after logging, today + portion", async ({ page }) => {
     await addMember(page, "Ravi", { self: true, sodiumMg: "1" });
     await openSampleBoost(page);

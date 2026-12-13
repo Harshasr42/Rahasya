@@ -3,6 +3,26 @@ import { test, expect } from "@playwright/test";
 import { expectNoOverflow, openSampleBoost, watchErrors, addToLog, addMember } from "./helpers";
 
 test.describe("@family", () => {
+  test("FM-F4 this week: over-limit sentence, top foods collapsed, no swap without the catalogue", async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.route("**/api/catalogue", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ products: [] }) }));
+    await addMember(page, "Ravi", { self: true, sodiumMg: "1" });
+    await openSampleBoost(page);
+    await addToLog(page, "Ravi");
+    await page.goto("/family");
+    const week = page.getByRole("region", { name: "This week" });
+    await expect(week).toBeVisible();
+    const row = week.locator("[data-week-member]").filter({ hasText: "Ravi" });
+    await expect(row).toContainText("Ravi: Sodium went over their own limit on 1 of 7 days.");
+    await expect(row.getByText(/Most Sodium came from/)).toHaveCount(0); // collapsed
+    await row.getByRole("button", { name: "Top foods and more" }).click();
+    await expect(row.getByText("Most Sodium came from")).toBeVisible();
+    await expect(row.locator("ol li")).toContainText([/Boost/]);
+    await expect(row.locator("[data-swap]")).toHaveCount(0);
+    await expectNoOverflow(page);
+    expect(errors).toEqual([]);
+  });
+
   test("FM-01 add yourself → listed; survives a reload (IndexedDB)", async ({ page }) => {
     await addMember(page, "Asha", { self: true });
     await page.reload();

@@ -2,13 +2,16 @@
 // Family Lens — markup ported from the approved Stitch screen (family_lens/code.html), bound to the on-device family
 // store. Intake is from logged food only; each card follows that member's own focus and reference.
 import Link from "next/link";
-import { useEffect } from "react";
-import { Page, Sym } from "@/components/ui";
+import { useEffect, useState } from "react";
+import { Expander, Page, Sym } from "@/components/ui";
 import { SK } from "@/components/stitchKit";
 import { FamilyPill, HouseholdHeader, householdTitle, MemberAvatar, tintOf } from "@/components/FamilyParts";
 import { t } from "@/lib/i18n";
+import { loadCatalogueClient } from "@/lib/products";
+import type { CatalogueProduct } from "@/types/catalogue";
 import { liveMembers, useFamily } from "@/family/store";
-import { localDay, type LogEntry, type Member } from "@/family/model";
+import { weekInsight, type WeekInsight } from "@/family/observations";
+import { lastDays, localDay, type LogEntry, type Member } from "@/family/model";
 import { dayTotals } from "@/family/totals";
 import { amountText, focusOf, totalParts } from "@/family/focus";
 import { familyStatus } from "@/nutrition/familyStatus";
@@ -59,13 +62,84 @@ function MemberCard({ m, entries, day }: { m: Member; entries: LogEntry[]; day: 
   );
 }
 
+type Catalogue = CatalogueProduct[] | "loading" | "error";
+
+/** F4: one sentence per member, details collapsed (top foods, products to check, one swap). */
+function WeekRow({ m, w, catalogue }: { m: Member; w: WeekInsight; catalogue: Catalogue }) {
+  const nutrient = t(`nutrient.${w.nutrientId}`);
+  const sentence = !w.hasRef ? t("fam.week.noRef", { name: m.name, nutrient }) : w.overDays ? t("fam.week.over", { name: m.name, nutrient, n: w.overDays, total: 7 }) : t("fam.week.noOver", { name: m.name, nutrient });
+  const hasDetails = w.contributors.length > 0 || w.checkPacket.length > 0 || w.swap !== null;
+  return (
+    <li data-week-member={m.id} className="flex flex-col gap-gutter-sm py-gutter-sm border-b border-outline-variant last:border-b-0">
+      <div className="flex items-start gap-gutter-sm">
+        <MemberAvatar m={m} size="sm" />
+        <p className="font-body text-body-sm text-on-surface text-pretty min-w-0">{sentence}</p>
+      </div>
+      {hasDetails && (
+        <Expander label={t("fam.week.details")}>
+          <div className="flex flex-col gap-gutter-md pt-gutter-xs">
+            {w.contributors.length > 0 && (
+              <div className="flex flex-col gap-gutter-xs">
+                <h3 className="font-label text-label-md text-on-surface">{t("fam.week.topTitle", { nutrient })}</h3>
+                <ol className="flex flex-col gap-gutter-xs">
+                  {w.contributors.map((c) => (
+                    <li key={c.productRef} className="flex justify-between gap-gutter-sm font-body text-body-sm text-on-surface-variant">
+                      <span className="min-w-0 break-words">{c.label}</span>
+                      <span className="tabular-nums shrink-0">{t("fam.week.amount", { amount: amountText(w.nutrientId, c.amount), n: c.times })}</span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            )}
+            {w.checkPacket.length > 0 && (
+              <div className="flex flex-col gap-gutter-xs">
+                <h3 className="font-label text-label-md text-on-surface">{t("fam.week.checkTitle")}</h3>
+                <ul className="font-body text-body-sm text-on-surface-variant list-disc pl-gutter-lg">
+                  {w.checkPacket.map((c) => (
+                    <li key={c.productRef} className="break-words">{c.label}</li>
+                  ))}
+                </ul>
+                <p className="font-body text-body-sm text-on-surface-variant">{t("fam.week.checkWhy")}</p>
+              </div>
+            )}
+            {w.swap && (
+              <div className="flex flex-col gap-gutter-xs" data-swap={w.swap.product.id}>
+                <h3 className="font-label text-label-md text-on-surface">{t("fam.week.swapTitle")}</h3>
+                <p className="font-body text-body-sm text-on-surface text-pretty">
+                  {t("fam.week.swap", { to: `${w.swap.product.brand} ${w.swap.product.name}`, alt: w.swap.alternative, orig: w.swap.original, from: w.swap.from, nutrient, unit: w.swap.basis })}
+                </p>
+                <p className="font-body text-body-sm text-on-surface-variant">{t("fam.week.swapSource")}</p>
+              </div>
+            )}
+          </div>
+        </Expander>
+      )}
+      {w.overDays > 0 && catalogue === "error" && <p className="font-body text-body-sm text-on-surface-variant">{t("fam.week.loadError")}</p>}
+    </li>
+  );
+}
+
 export function FamilyHub() {
   const fam = useFamily();
   const members = liveMembers(fam);
   const day = fam.ready ? localDay() : "";
   const logged = members.filter((m) => fam.entries.some((e) => !e.deletedAt && e.memberId === m.id && e.day === day)).length;
+  const [catalogue, setCatalogue] = useState<Catalogue>("loading");
+  const week = day ? lastDays(7, new Date(`${day}T12:00:00`)) : [];
+  const insights = members.flatMap((m) => {
+    const w = weekInsight(m, fam.entries, week, Array.isArray(catalogue) ? catalogue : []);
+    return w ? [{ m, w }] : [];
+  });
+  const needCatalogue = insights.some((x) => x.w.overDays > 0);
   useEffect(() => {
     window.scrollTo(0, 0); // braces: newer Chromium returns a Promise, which must not become the cleanup
+    // Swaps: the public catalogue, asked on every visit whatever the family holds, so the request reveals nothing.
+    const ctrl = new AbortController();
+    loadCatalogueClient(ctrl.signal).then(
+      (r) => setCatalogue(r.k === "ok" ? r.products : r.reason === "signed_out" ? [] : "error"),
+      () => undefined, // aborted on leaving the page
+    );
+    return () => ctrl.abort();
   }, []);
 
   return (
@@ -140,6 +214,23 @@ export function FamilyHub() {
                 ))}
               </div>
             </section>
+
+            {insights.length > 0 && (
+              <section aria-labelledby="week-heading" className="flex flex-col gap-gutter-md">
+                <div className="flex flex-col gap-gutter-xs">
+                  <h2 id="week-heading" className="font-headline text-headline-md text-on-surface">{t("fam.week.title")}</h2>
+                  <p className="font-body text-body-sm text-on-surface-variant">{t("fam.week.sub")}</p>
+                </div>
+                <article className={SK.card} aria-busy={needCatalogue && catalogue === "loading"}>
+                  <ul className="flex flex-col">
+                    {insights.map(({ m, w }) => (
+                      <WeekRow key={m.id} m={m} w={w} catalogue={catalogue} />
+                    ))}
+                  </ul>
+                  <p className="font-body text-body-sm text-on-surface-variant pt-gutter-sm">{t("fam.notMedical")}</p>
+                </article>
+              </section>
+            )}
           </>
         )}
         {fam.ready && !fam.persistent && <p role="note" className="font-body text-body-sm text-on-surface-variant">{t("fam.memoryOnly")}</p>}
