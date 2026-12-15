@@ -18,7 +18,21 @@ export const ItemZ = z.object({
   qty: z.number().int().min(1).max(99),
 });
 const OtherZ = z.object({ id: z.string().regex(/^f\d{1,3}$/), kind: z.enum(["basket_total", "missing", "suspicious"]) }).passthrough();
-export const CardBodyZ = z.object({ store: z.string().max(60), facts: z.array(z.union([ItemZ, OtherZ])).min(1).max(200) });
+/** Optional per-product data for the customer's own on-device Family check and for same-category swaps. Product facts only. */
+export const BasketItemZ = z.object({
+  name: z.string().min(1).max(60),
+  qty: z.number().int().min(1).max(99),
+  cat: z.string().max(40).nullable(),
+  /** Catalogue id, when the record came from the catalogue (lets the server look up swaps). */
+  ref: z.string().regex(/^[\w:-]{1,80}$/).nullable(),
+  /** The product's barcode (to reopen it when it has no catalogue id). */
+  code: z.string().regex(/^\d{8,14}$/).nullable(),
+  ing: z.string().max(400).nullable(),
+  /** Per whole pack, canonical units (g; kcal for energy). null = not declared. */
+  amounts: z.record(z.enum(["energy", "protein", "total_sugars", "added_sugars", "saturated_fat", "trans_fat", "sodium", "fibre"]), z.string().regex(/^\d{1,7}(\.\d{1,3})?$/).nullable()),
+});
+export type BasketItem = z.infer<typeof BasketItemZ>;
+export const CardBodyZ = z.object({ store: z.string().max(60), facts: z.array(z.union([ItemZ, OtherZ])).min(1).max(200), basket: z.array(BasketItemZ).max(40).optional() });
 
 const INK = "#1E2421";
 const MUTED = "#5F6862";

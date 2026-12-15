@@ -10,6 +10,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BillInsights } from "@/components/BillInsights";
+import { BillQr } from "@/components/BillQr";
 import { BillPhotoImport, type ConfirmedItem } from "@/components/BillPhotoImport";
 import { ScanBarcodeButton } from "@/components/BarcodeScanSheet";
 import { catalogueToCurrent } from "@/lib/productView";
@@ -55,6 +56,8 @@ import {
 } from "@/retail/basket";
 import { ITEM_MASTER, STORE } from "@/retail/store";
 import { liveRetailLookup } from "@/retail/liveLookup";
+import { createItemCache, idbItemBackend } from "@/retail/itemCache";
+import { isTypingTarget, wedgeKey, wedgeStart } from "@/retail/wedge";
 
 type Step = "bill" | "summary" | "consent" | "opened";
 const freshId = (prefix: string) => `${prefix}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
@@ -86,6 +89,10 @@ export function RetailScreen() {
     live.current = { billId: billId.current, sessionId: session.current, lines };
   });
   const STORE_KEY = `rahasya.retail.bill.v1${sample ? ".sample" : ""}`;
+  // Local store-item cache (product + price only): repeat lookups answer from memory; never holds customer data.
+  const cache = useRef(createItemCache(null));
+  const master = () => [...ITEM_MASTER, ...cache.current.all().filter((c) => !ITEM_MASTER.some((m) => m.barcode === c.barcode))];
+  const addRef = useRef<(raw: string) => void>(() => {});
 
   async function resolve(barcode: string): Promise<Lookup> {
     if (sample) {
@@ -158,7 +165,7 @@ export function RetailScreen() {
     if (!gtinValid(c)) return setLinkErr({ id: l.id, message: t("barcode.invalid") });
     setLinkErr(null);
     const isNew = !lines.some((x) => x.barcode === c);
-    setLines((ls) => linkBarcode(ls, l.id, c, ITEM_MASTER, by));
+    setLines((ls) => linkBarcode(ls, l.id, c, master(), by));
     if (isNew) {
       queue.current.push({ billId: billId.current, sessionId: session.current, barcode: c });
       pump();
@@ -199,6 +206,26 @@ export function RetailScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
+    cache.current = createItemCache(idbItemBackend());
+    void cache.current.load();
+  }, []);
+  // Keyboard-wedge scanner: a fast burst of digits + Enter anywhere on the bill step (not while typing in a field).
+  useEffect(() => {
+    if (step !== "bill") return;
+    let w = wedgeStart();
+    const onKey = (e: KeyboardEvent) => {
+      if (isTypingTarget(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
+      const r = wedgeKey(w, e.key, e.timeStamp);
+      w = r.state;
+      if (r.code) {
+        e.preventDefault();
+        addRef.current(r.code);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [step]);
+  useEffect(() => {
     try {
       if (lines.length) sessionStorage.setItem(STORE_KEY, serializeBill(billId.current, lines));
       else sessionStorage.removeItem(STORE_KEY);
@@ -213,13 +240,16 @@ export function RetailScreen() {
     setErr(null);
     setCode("");
     const isNew = !lines.some((l) => l.barcode === c);
-    setLines((ls) => addLine(ls, c, ITEM_MASTER, `l${++seq.current}`));
+    setLines((ls) => addLine(ls, c, master(), `l${++seq.current}`));
     if (isNew) {
       queue.current.push({ billId: billId.current, sessionId: session.current, barcode: c });
       pump();
     }
   }
 
+  useEffect(() => {
+    addRef.current = add;
+  });
   const total = billTotal(lines);
   const cards = useMemo(() => lines.map((l) => itemCard(l)), [lines]);
   const glance = useMemo(() => atAGlance(lines), [lines]);
@@ -279,7 +309,7 @@ export function RetailScreen() {
           <Link href="/" className="pressable -m-1 rounded-xl p-1" aria-label={t("app.name")}>
             <Wordmark />
           </Link>
-          <span className="rounded-full border border-line bg-primary px-3 py-1 text-[13px] font-extrabold">{t("retail.badge")}</span>
+          <span className="rounded-full border border-line bg-primary text-on-primary px-3 py-1 text-[13px] font-extrabold">{t("retail.badge")}</span>
         </div>
         <p role="note" className="border-t border-line bg-accent-wash px-4 py-1.5 text-center text-[13px] font-bold text-accent-ink">
           {t("retail.disclosure")}
@@ -287,9 +317,9 @@ export function RetailScreen() {
         </p>
       </header>
 
-      <main className="page-in mx-auto w-full max-w-3xl px-4 pb-[calc(var(--nav-h)+2rem)] pt-4">
+      <main className="page-in mx-auto w-full max-w-3xl px-4 pb-[calc(var(--nav-h)+7rem)] pt-4">
         {/* Partner dashboard strip (this session only, no customer data) */}
-        <section aria-label={t("retail.dashboard")} className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+        <section aria-label={t("retail.dashboard")} className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {(
             [
               ["bills", stats.bills],
@@ -433,6 +463,8 @@ export function RetailScreen() {
                               if (paise === null) return setErr(t("retail.priceInvalid"));
                               setErr(null);
                               setLines((ls) => setManualPrice(ls, l.id, paise));
+                              const name = l.manualName ?? (l.lookup.k === "nutrition" ? knownLabel(l.lookup.product) : "");
+                              if (!isBillLine(l) && name) void cache.current.remember({ barcode: l.barcode, name: name.slice(0, 60), category: l.item?.category ?? "Store item", pricePaise: paise });
                             }}
                           />
                         </label>
@@ -576,6 +608,7 @@ export function RetailScreen() {
             )}
 
             <BillInsights lines={lines} sample={sample} store={STORE.name} />
+            <BillQr lines={lines} sample={sample} store={STORE.name} />
 
             {step === "summary" && (
               <div className="mt-5 grid gap-2 sm:grid-cols-2">
@@ -718,7 +751,7 @@ function Consent({ lines, onOpened, onCancel, opened, onNewBill }: { lines: Line
             setConfirmed(false);
             onOpened();
           }}
-          className={`pressable flex min-h-14 items-center justify-center gap-2 rounded-xl border px-4 text-lg font-extrabold ${agree && e164 && confirmed ? "border-primary bg-primary text-bg" : "cursor-not-allowed border-line bg-muted text-ink-3"}`}
+          className={`pressable flex min-h-14 items-center justify-center gap-2 rounded-xl border px-4 text-lg font-extrabold ${agree && e164 && confirmed ? "border-primary bg-primary text-on-primary" : "cursor-not-allowed border-line bg-muted text-ink-3"}`}
         >
           {t("retail.openWhatsApp")} <IconExternal size={16} />
         </a>
@@ -755,7 +788,7 @@ function MatchPanel({ lookup, name, onYes, onNo }: { lookup: Extract<Lookup, { k
         <>
           <p className="font-bold">{t("retail.r.isThis", { name: candidateLabel(first) })}</p>
           <div className="mt-1 flex gap-2">
-            <button type="button" onClick={() => onYes(first)} className="pressable min-h-11 rounded-lg border border-primary bg-primary px-3 font-bold text-bg">
+            <button type="button" onClick={() => onYes(first)} className="pressable min-h-11 rounded-lg border border-primary bg-primary px-3 font-bold text-on-primary">
               {t("retail.r.yes")}
             </button>
             <button type="button" onClick={onNo} className="pressable min-h-11 rounded-lg border border-line-strong px-3 font-bold">

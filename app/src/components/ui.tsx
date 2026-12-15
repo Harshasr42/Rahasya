@@ -110,7 +110,7 @@ export function Header({
           )}
           <div className="min-w-0">
             {title ? (
-              <h1 className="font-headline text-title-lg text-on-surface">{title}</h1>
+              <h1 className="scroll-mt-24 font-headline text-title-lg text-on-surface">{title}</h1>
             ) : (
               <p className="font-headline text-title-lg text-on-surface">{back?.label ?? t("app.name")}</p>
             )}
@@ -155,8 +155,9 @@ export const columnClass = (pathname: string) => (pathname.startsWith("/compare"
 
 /** The Stitch app column: <div class="min-h-screen w-full max-w-md mx-auto bg-surface flex flex-col relative">. */
 export function AppColumn({ children }: { children: ReactNode }) {
-  const pathname = usePathname() ?? "/";
-  return <div className={`min-h-screen w-full ${columnClass(pathname)} mx-auto bg-surface flex flex-col relative`}>{children}</div>;
+  // No usePathname() here: a route with unknown params (/share/[token]) would then need a boundary around the content.
+  // The compare page marks itself instead (data-wide-column), which keeps the width in the first paint.
+  return <div className="min-h-screen w-full max-w-md has-[[data-wide-column]]:sm:max-w-2xl mx-auto bg-surface flex flex-col relative">{children}</div>;
 }
 
 export function BottomNav() {

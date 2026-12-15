@@ -654,6 +654,46 @@
     "checkedTitle": "Checked against your packet",
     "checkedNote": "Each value keeps its own source. The database record itself is unchanged."
   },
+  "bshare": {
+    "qrTitle": "Customer QR",
+    "qrLead": "The customer scans this with their own phone. The link turns off by itself in 7 days and holds no name or phone number.",
+    "qrMake": "Show QR for customer",
+    "qrMaking": "Making the link…",
+    "qrAlt": "QR code for the customer's nutrition summary",
+    "cardAlt": "Nutrition summary card for this bill",
+    "sampleNote": "Sample mode: links are not made.",
+    "err": { "not_enabled": "Private links are not switched on yet.", "sign_in": "Sign in on this device to make a link.", "failed": "Could not make the link. Please try again." },
+    "autoTitle": "Send on WhatsApp automatically (optional)",
+    "autoConsent": "The customer agrees to get this one message on WhatsApp.",
+    "autoSend": "Send now",
+    "auto": { "sent": "Sent. The number was not saved.", "off": "Automatic sending is not switched on for this store. Use the QR.", "failed": "Could not send. Use the QR instead." },
+    "pageTitle": "Your basket, in plain words",
+    "loading": "Opening your summary…",
+    "gone": "This link has expired or was turned off.",
+    "error": "Could not open the summary. Check your connection and try again.",
+    "takeaways": "Three things to know",
+    "balanceTitle": "Staples and treats",
+    "balance": "{staple} staples, {treat} treats, {other} other (guessed from item names).",
+    "balanceNone": "No item details to compare.",
+    "contribTitle": "Biggest sources",
+    "topSugar": "Sugar: {list}.",
+    "noSugar": "Sugar: not enough values on record.",
+    "topSodium": "Sodium: {list}.",
+    "noSodium": "Sodium: not enough values on record.",
+    "swapsTitle": "Lower-sugar swaps",
+    "swap": "Instead of {item}: {name} (sugar {from} → {to} per 100 g).",
+    "noSwaps": "No same-category swap found with comparable data.",
+    "checkFamily": "Check for My Family",
+    "noMembers": "No family members on this device yet.",
+    "familyResult": "Family check",
+    "avoid": "Avoid: {list}.",
+    "check": "Check: {list}.",
+    "fits": "{n} items: nothing found on their labels.",
+    "onDevice": "Worked out on this phone. Your family details were not sent anywhere.",
+    "saveBasket": "Save Basket to Kitchen Staples",
+    "saved": "Saved {n} items on this device.",
+    "openSaved": "Open Saved"
+  },
   "retail": {
     "billPhoto": "Add from a bill photo",
     "billPhotoFile": "Bill photo file",
@@ -949,6 +989,7 @@
     "emptyBody": "Scan or search a product, then come back here to see alternatives in the same category.",
     "notComparable": "This product can’t be compared yet",
     "notComparableBody": "Alternatives need a barcode record or a confirmed label with values per 100 g. Try scanning its barcode.",
+    "notComparableBarcode": "This barcode record has no nutrition values we can compare yet. Photograph the label to add them.",
     "rules": "We only compare the same category on the same basis (per 100 g with per 100 g). There is never an overall winner — every trade-off is shown."
   },
   "savedHub": {
@@ -1157,7 +1198,8 @@
       "added_sugars": "Sugar added during making: sugar, jaggery, glucose, honey, syrups.",
       "saturated_fat": "Mostly from ghee, butter, palm oil, cheese and fried snacks.",
       "trans_fat": "Found in some fried and bakery foods made with vanaspati or hydrogenated oil.",
-      "sodium": "Mostly comes from salt. 1 teaspoon of salt has about 2,000 mg sodium."
+      "sodium": "Mostly comes from salt. 1 teaspoon of salt has about 2,000 mg sodium.",
+      "fibre": "Helps digestion and keeps you full. Whole grains, dal, vegetables and fruit are good sources."
     },
     "guide": {
       "energy": "Typical adult: about 1,800–2,400 kcal a day (depends on age, size and activity).",
@@ -1249,6 +1291,7 @@
       "nameNeeded": "Add a name or nickname.",
       "consentNeeded": "Please confirm that this adult agreed to be added.",
       "badNumber": "Check the number for {nutrient}.",
+      "emptyTarget": "Enter a target for {nutrient}.",
       "saveFailed": "That didn’t save. Please try again."
     },
     "obs": {
@@ -2312,6 +2355,7 @@
   "p4": {
     "noFoodToday": "No food logged today",
     "profiles": "{n} profiles",
+    "profileOne": "{n} profile",
     "years": "{n} yrs",
     "profileCreated": "Profile created for {name}",
     "targetsSkipped": "Optional targets were skipped. You can set them any time from the profile.",
@@ -2593,5 +2637,13 @@
     "concernValue": "The pack says “{claim}”. Its own nutrition table gives {nutrient} {value} per {base}. {cite} allows {op} {limit} for this claim.",
     "concernWords": "The pack says “{claim}”, but its ingredients list: {words}. See {cite}.",
     "note": "Checked only against the label’s own table and ingredients. Not a legal finding."
+  },
+  "sys": {
+    "title": "Something went wrong",
+    "body": "This screen hit an unexpected problem. Your saved data is untouched.",
+    "retry": "Try again",
+    "home": "Go home",
+    "nfTitle": "Page not found",
+    "nfBody": "That page does not exist or has moved."
   }
 }

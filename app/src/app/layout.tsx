@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import { Fira_Code, Noto_Sans_Kannada, Outfit, Plus_Jakarta_Sans } from "next/font/google";
 import { AppStateProvider } from "@/components/AppState";
@@ -26,8 +27,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="bg-surface text-on-surface antialiased">
         <AppStateProvider>
           <LanguageRoot>
+            {/* usePathname() is runtime data on a route with unknown params (/share/[token]): it needs a boundary. */}
             <AppColumn>{children}</AppColumn>
-            <BottomNav />
+            <Suspense fallback={null}>
+              <BottomNav />
+            </Suspense>
             <ServiceWorker />
             <NativeShell />
           </LanguageRoot>

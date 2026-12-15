@@ -31,7 +31,8 @@ function phase2Keys(): string[] {
 /** Deliberately blank in both languages (a verification reason with nothing to add). */
 const BLANK = /^verify\.reason\./;
 /** English keys with no Kannada yet (screens outside Phase 2), as of Phase 2. Lower it as they are translated. */
-const UNTRANSLATED = 0;
+// 42 = the English-only `bshare.*` strings (basket share, Phase 4). Kannada is parked; translate them, then set this back to 0.
+const UNTRANSLATED = 42;
 const holes = (s: string) => [...new Set(s.match(/\{\w+\}/g) ?? [])].sort();
 
 describe("message parity", () => {
@@ -53,6 +54,15 @@ describe("message parity", () => {
     for (const lang of ["en", "kn"]) {
       const top = [...readFileSync(join(__dirname, `${lang}.json`), "utf8").matchAll(/^ {2}"(\w+)":/gm)].map((x) => x[1]);
       expect(top.filter((k, i) => top.indexOf(k) !== i)).toEqual([]);
+    }
+  });
+  it("every personal-target field on the family form has help text (en + kn)", () => {
+    const src = readFileSync(join(__dirname, "..", "app/family/add/AddMember.tsx"), "utf8");
+    const ids = [...src.slice(src.indexOf("const TARGETS"), src.indexOf("];", src.indexOf("const TARGETS"))).matchAll(/id: "(\w+)"/g)].map((m) => m[1]);
+    expect(ids.length).toBeGreaterThan(0);
+    for (const id of ids) {
+      expect(E[`fam.help.${id}`], `en fam.help.${id}`).toBeTruthy();
+      expect(K[`fam.help.${id}`], `kn fam.help.${id}`).toBeTruthy();
     }
   });
 });

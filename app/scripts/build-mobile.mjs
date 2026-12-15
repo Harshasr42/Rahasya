@@ -11,7 +11,7 @@ import { pathToFileURL } from "node:url";
 export const PUBLIC_KEYS = ["NEXT_PUBLIC_API_BASE", "NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_ANON_KEY", "NEXT_PUBLIC_TURNSTILE_SITE_KEY"];
 // manifest.ts is the web install manifest: not used inside the app, and a static export cannot emit it as written.
 // /admin is web only (cookie session against the hosted server): never inside the APK.
-const LEFT_OUT = ["src/app/api", "src/app/admin", "src/proxy.ts", "src/app/manifest.ts"];
+const LEFT_OUT = ["src/app/api", "src/app/admin", "src/app/share", "src/proxy.ts", "src/app/manifest.ts"];
 const COPIED = ["src", "public", "package.json", "next.config.ts", "tsconfig.json", "next-env.d.ts", "postcss.config.mjs"];
 
 const parse = (text) =>
