@@ -224,7 +224,6 @@ function OnDevice({ onToast }: { onToast: (m: string) => void }) {
   }, [loadList]);
   const removeItem = (id: string) => api("/api/list", { method: "DELETE", body: JSON.stringify({ id }) }).then(loadList, () => onToast(t("app.errorGeneric")));
 
-  if (!recents.length && !links.length && !list.length) return null;
   return (
     <>
       {anySaved && (
@@ -246,12 +245,12 @@ function OnDevice({ onToast }: { onToast: (m: string) => void }) {
           </div>
         </section>
       )}
-      {recents.length > 0 && (
+      {recents.some((r) => !r.saved) && (
         <section aria-labelledby="history-h">
           <h2 id="history-h" className={SK.h2}>
             {t("savedHub.history")}
           </h2>
-          <RecentList />
+          <RecentList only="history" />
         </section>
       )}
       {links.length > 0 && (

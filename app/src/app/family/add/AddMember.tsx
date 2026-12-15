@@ -245,7 +245,7 @@ function MemberForm({ initial, count, self = false }: { initial: Member | null; 
               {useDob ? (
                 <input id="ageOrDob" type="date" value={dob} onChange={(e) => setDob(e.target.value)} className={field} />
               ) : (
-                <input id="ageOrDob" inputMode="numeric" value={age} onChange={(e) => setAge(e.target.value.replace(/\D/g, "").slice(0, 3))} placeholder={t("p4.agePlaceholder")} className={`${field} tabular-nums`} />
+                <input id="ageOrDob" inputMode="numeric" value={age} onChange={(e) => setAge(e.target.value.replace(/[^\d-]/g, "").slice(0, 4))} placeholder={t("p4.agePlaceholder")} className={`${field} tabular-nums`} />
               )}
               {error?.field === "age" && <p role="alert" className="font-body text-body-sm text-error">{error.text}</p>}
             </div>
@@ -380,7 +380,7 @@ function MemberForm({ initial, count, self = false }: { initial: Member | null; 
                       inputMode="decimal"
                       value={targets[id] ?? ""}
                       placeholder={t("p4.optional")}
-                      onChange={(e) => setTargets({ ...targets, [id]: e.target.value.replace(/[^\d.]/g, "").slice(0, 9) })}
+                      onChange={(e) => setTargets({ ...targets, [id]: e.target.value.replace(/[^\d.-]/g, "").slice(0, 9) })}
                       className="min-w-0 rounded-md border border-outline-variant bg-surface px-gutter-sm py-gutter-xs font-body text-body-md tabular-nums"
                     />
                     <span className="font-body text-body-sm text-on-surface-variant">{t(`fam.help.${id}`)}</span>

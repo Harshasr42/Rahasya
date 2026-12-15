@@ -20,7 +20,7 @@ import { t } from "@/lib/i18n";
 import { recordPick, searchCatalogue, searchExternal, type SearchMatch } from "@/lib/products";
 import { parseQuery } from "@/products/search";
 import type { ProductCandidate } from "@/contracts/candidate";
-import { catalogueToCurrent, groupVariants, searchLocal, type ProductGroup } from "@/lib/productView";
+import { catalogueToCurrent, displayName, groupVariants, searchLocal, type ProductGroup } from "@/lib/productView";
 import { SAMPLE_CATALOGUE } from "@/fixtures";
 import type { CatalogueProduct } from "@/types/catalogue";
 
@@ -69,6 +69,7 @@ export function SearchPanel({ heading }: { heading?: string }) {
   const [remote, setRemote] = useState<Remote | null>(null);
   const [open, setOpen] = useState<ProductGroup | null>(null);
   const [chooseError, setChooseError] = useState(false);
+  const [emptyTry, setEmptyTry] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const ctrl = useRef<AbortController | null>(null);
@@ -181,6 +182,11 @@ export function SearchPanel({ heading }: { heading?: string }) {
         className="flex items-center gap-gutter-sm"
         onSubmit={(e) => {
           e.preventDefault(); // Enter searches at once, without waiting for the pause
+          if (!q.trim()) {
+            setEmptyTry(true);
+            input.current?.focus();
+            return;
+          }
           if (pq.kind === "barcode") lookUpBarcode(pq.code);
           else if (searchable && !sample) run(nq);
         }}
@@ -200,6 +206,7 @@ export function SearchPanel({ heading }: { heading?: string }) {
             onChange={(e) => {
               setOpen(null);
               setChooseError(false);
+              setEmptyTry(false);
               update({ searchDraft: e.target.value.slice(0, 60) });
             }}
             onKeyDown={(e) => {
@@ -224,6 +231,11 @@ export function SearchPanel({ heading }: { heading?: string }) {
           {t("stitch.scanFood.searchBtn")}
         </button>
       </form>
+      {emptyTry && !q.trim() && (
+        <p role="alert" className="font-label text-label-md text-error px-gutter-sm">
+          {t("search.needsName")}
+        </p>
+      )}
       {q.trim().length === 1 && <p className={note}>{t("search.minChars")}</p>}
       {pq.kind === "text" && !pq.tokens.length && <p className={note}>{t("search.needsName")}</p>}
       {pq.kind === "bad_barcode" && (
@@ -251,7 +263,7 @@ export function SearchPanel({ heading }: { heading?: string }) {
           <section aria-labelledby="variant-heading" className="flex flex-col gap-gutter-sm">
             <div>
               <h3 id="variant-heading" className="font-headline text-title-md text-on-surface">
-                {open.brand} {open.name}
+                {displayName(open.brand, open.name)}
               </h3>
               <p className="font-body text-body-sm text-on-surface-variant">{t("search.pickVariant")}</p>
             </div>
@@ -283,7 +295,7 @@ export function SearchPanel({ heading }: { heading?: string }) {
                     </span>
                     <span className="flex-1 min-w-0">
                       <span className="block font-headline text-title-md text-on-surface">
-                        {g.brand} {g.name}
+                        {displayName(g.brand, g.name)}
                       </span>
                       <span className="block font-body text-body-sm text-on-surface-variant">
                         {g.variants.length === 1 ? `${g.variants[0].variant} · ${g.variants[0].netQty} ${g.variants[0].netUnit}` : t("search.variants", { n: g.variants.length })}

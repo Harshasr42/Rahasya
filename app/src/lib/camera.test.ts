@@ -109,7 +109,10 @@ describe("phones with large photo metadata", () => {
     const parts = [new Uint8Array([0xff, 0xd8]), seg, seg, seg, seg, seg, jpegHeader(4032, 3024).slice(2)];
     const bytes = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
     let at = 0;
-    for (const p of parts) (bytes.set(p, at), (at += p.length));
+    for (const p of parts) {
+      bytes.set(p, at);
+      at += p.length;
+    }
     const f = fakes();
     const r = await prepareImage(file(bytes), f.deps);
     expect(r.ok).toBe(true);

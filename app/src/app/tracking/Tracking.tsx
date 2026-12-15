@@ -92,8 +92,28 @@ function insights(entries: LogEntry[], memberId: string | null, day: string): { 
   return out;
 }
 
-function History({ entries, memberId, day, onPick }: { entries: LogEntry[]; memberId: string | null; day: string; onPick: (day: string) => void }) {
-  const [range, setRange] = useState<7 | 30>(7);
+/** Calm 7-day balance: one dot per day for the member's focus nutrient (grey = nothing logged). */
+function BalanceDots({ entries, member, days }: { entries: LogEntry[]; member: Member; days: string[] }) {
+  const focus = focusOf(member);
+  const ref = resolveReference(member, focus);
+  return (
+    <ul className="flex justify-between" aria-label={t(`nutrient.${focus}`)}>
+      {days.map((d) => {
+        const x = dayTotals(entries, member.id, d)[focus];
+        const st = x.entries === 0 ? null : familyStatus(x, ref).status;
+        const tone = st === null ? "bg-black/10" : st === "over" ? "bg-error" : st === "caution" ? "bg-muted-amber" : "bg-primary";
+        return (
+          <li key={d} className="flex-1 flex justify-center">
+            <span className={`size-3 rounded-full ${tone}`} title={st === null ? t("p4.nothingLogged") : t(`fam.status.${st}`, { n: 0 })} />
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function History({ entries, memberId, member, day, onPick }: { entries: LogEntry[]; memberId: string | null; member: Member | null; day: string; onPick: (day: string) => void }) {
+  const [range, setRange] = useState<1 | 7 | 30>(7);
   const [id, setId] = useState<TrackedNutrient>("total_sugars");
   const points = trend(entries, memberId, lastDays(range, dateOf(day)), id);
   const max = Math.max(...points.map((p) => Number(p.value ?? 0)), 0);
@@ -103,10 +123,10 @@ function History({ entries, memberId, day, onPick }: { entries: LogEntry[]; memb
     <section className={SK.section} aria-labelledby="history-heading">
       <div className={SK.head}>
         <h2 id="history-heading" className={SK.h2}>{s("historyTitle")}</h2>
-        <div className="inline-flex rounded-full bg-surface-container-low border border-outline-variant p-0.5" role="tablist">
-          {([7, 30] as const).map((n) => (
-            <button key={n} type="button" role="tab" aria-selected={range === n} onClick={() => setRange(n)} className={`px-gutter-md py-gutter-xs rounded-full font-label text-label-sm ${range === n ? "bg-primary text-on-primary" : "text-on-surface-variant"}`}>
-              {s(n === 7 ? "weeklyTab" : "monthlyTab")}
+        <div className="inline-flex rounded-full bg-black/[0.04] p-1" role="tablist">
+          {([1, 7, 30] as const).map((n) => (
+            <button key={n} type="button" role="tab" aria-selected={range === n} onClick={() => setRange(n)} className={`min-h-9 px-gutter-md rounded-full font-label text-label-sm transition-colors duration-state-change ${range === n ? "bg-white shadow-sm text-on-surface" : "text-on-surface-variant"}`}>
+              {s(n === 1 ? "dayTab" : n === 7 ? "weeklyTab" : "monthlyTab")}
             </button>
           ))}
         </div>
@@ -120,14 +140,14 @@ function History({ entries, memberId, day, onPick }: { entries: LogEntry[]; memb
             ))}
           </select>
         </div>
-        <ul className={`flex items-end h-32 border-b border-outline-variant ${range === 7 ? "gap-gutter-sm" : "gap-px"}`}>
+        <ul className={`flex items-end h-32 border-b border-outline-variant ${range !== 30 ? "gap-gutter-sm" : "gap-px"}`}>
           {points.map((p, i) => {
             const label = `${dateOf(p.day).toLocaleDateString(locale(), { day: "numeric", month: "short" })}: ${p.entries === 0 ? t("p4.nothingLogged") : p.value === null ? t("p4.unavailable") : p.partial ? t("fam.atLeast", { amount: amountText(id, p.value) }) : amountText(id, p.value)}`;
             return (
               <li key={p.day} className="flex-1 min-w-0 h-full">
                 <button type="button" title={label} aria-pressed={p.day === day} onClick={() => onPick(p.day)} className={`w-full h-full flex flex-col items-center justify-end gap-gutter-xs rounded-t-md ${p.day === day ? "bg-primary-container/60" : "hover:bg-surface-container-low"}`}>
                 <span className="sr-only">{label}</span>
-                {range === 7 && <span aria-hidden="true" className="font-body text-body-sm text-on-surface-variant tabular-nums">{p.value === null ? "—" : `${number(p.value)}${p.partial ? "+" : ""}`}</span>}
+                {range !== 30 && <span aria-hidden="true" className="font-body text-body-sm text-on-surface-variant tabular-nums">{p.value === null ? "—" : `${number(p.value)}${p.partial ? "+" : ""}`}</span>}
                 <span
                   aria-hidden="true"
                   className={`w-full rounded-t-full ${i === points.length - 1 ? "bg-primary" : "bg-sage-green"} ${p.partial ? "opacity-60" : ""}`}
@@ -139,7 +159,7 @@ function History({ entries, memberId, day, onPick }: { entries: LogEntry[]; memb
           })}
         </ul>
         <div aria-hidden="true" className="flex justify-between font-body text-body-sm text-on-surface-variant">
-          {range === 7 ? (
+          {range !== 30 ? (
             points.map((p) => (
               <span key={p.day} className="flex-1 text-center">{dateOf(p.day).toLocaleDateString(locale(), { weekday: "short" })}</span>
             ))
@@ -150,6 +170,7 @@ function History({ entries, memberId, day, onPick }: { entries: LogEntry[]; memb
             </>
           )}
         </div>
+        {range === 7 && member && <BalanceDots entries={entries} member={member} days={points.map((p) => p.day)} />}
         <p className="font-body text-body-sm text-on-surface-variant">
           {average ? t("p4.average", { amount: amountText(id, average.value), n: average.days }) : t("p4.noAverage")} {t("p4.partialKey")}
         </p>
@@ -337,6 +358,7 @@ export function Tracking() {
             <History
               entries={fam.entries}
               memberId={memberId}
+              member={member}
               day={day}
               onPick={(d) => {
                 setPicked(d); // a bar opens that day: totals and foods above

@@ -262,9 +262,9 @@ export function AddFood() {
         </Section>
 
         <Section title={s("methodTitle")}>
-          <div className="grid grid-cols-3 gap-gutter-xs bg-surface-container-low border border-outline-variant rounded-xl p-1" role="tablist">
+          <div className="grid grid-cols-3 gap-1 bg-black/[0.04] rounded-full p-1" role="tablist">
             {(["scanned", "search", "homemade"] as const).map((m) => (
-              <button key={m} type="button" role="tab" aria-selected={method === m} onClick={() => switchTo(m)} className={`py-gutter-xs px-gutter-xs rounded-lg font-label text-label-sm text-center ${method === m ? "bg-primary text-on-primary" : "text-on-surface-variant"}`}>
+              <button key={m} type="button" role="tab" aria-selected={method === m} onClick={() => switchTo(m)} className={`min-h-11 px-gutter-xs rounded-full font-label text-label-sm text-center transition-colors duration-state-change ${method === m ? "bg-white shadow-sm text-on-surface" : "text-on-surface-variant"}`}>
                 {s(m === "scanned" ? "tabScanned" : m === "search" ? "tabSearch" : "tabHomemade")}
               </button>
             ))}

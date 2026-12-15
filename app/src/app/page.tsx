@@ -5,15 +5,15 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { t } from "@/lib/i18n";
-import { Page, Sheet, Sym } from "@/components/ui";
+import { Page, Sheet, Sym, Toast } from "@/components/ui";
 import { SK } from "@/components/stitchKit";
 import { FamilyPill, HouseholdHeader, householdTitle, MemberAvatar } from "@/components/FamilyParts";
 import { amountText as amount, focusOf } from "@/family/focus";
 import { useApp } from "@/components/AppState";
-import { liveMembers, useFamily } from "@/family/store";
+import { addToToday, liveMembers, useFamily } from "@/family/store";
 import { localDay, type LogEntry, type Member, type TrackedNutrient } from "@/family/model";
 import { dayTotals, type DayTotal } from "@/family/totals";
-import { familyStatus } from "@/nutrition/familyStatus";
+import { familyStatus, type FamilyStatus } from "@/nutrition/familyStatus";
 import { resolveReference } from "@/nutrition/references";
 import { keyOf, useRecents, type RecentEntry } from "@/lib/recents";
 import { displayName, quickRows } from "@/lib/productView";
@@ -21,6 +21,78 @@ import { defaultPortion } from "@/nutrition/portion";
 import { portionLabel, sourceLabel } from "@/lib/labels";
 
 const s = (k: string, v?: Record<string, string | number>) => t(`stitch.homeDashboard.${k}`, v);
+
+const RING_STROKE: Record<FamilyStatus, string> = {
+  ok: "stroke-primary",
+  reached: "stroke-primary",
+  progress: "stroke-primary",
+  caution: "stroke-muted-amber",
+  over: "stroke-error",
+  neutral: "stroke-outline-variant",
+  incomplete: "stroke-outline-variant",
+  no_reference: "stroke-outline-variant",
+  none_logged: "stroke-outline-variant",
+};
+
+/** Thin progress ring around a member avatar: today's progress against their own reference, coloured by status. */
+function AvatarRing({ status, fill, children }: { status: FamilyStatus; fill: number; children: React.ReactNode }) {
+  const r = 24;
+  const c = 2 * Math.PI * r;
+  const pct = Math.min(1, Math.max(0, fill));
+  return (
+    <div className="relative grid h-[52px] w-[52px] shrink-0 place-items-center">
+      <svg viewBox="0 0 52 52" className="absolute inset-0 -rotate-90" aria-hidden="true">
+        <circle cx="26" cy="26" r={r} fill="none" strokeWidth="2" className="stroke-black/[0.06]" />
+        <circle cx="26" cy="26" r={r} fill="none" strokeWidth="2" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - pct)} className={`ring-arc ${RING_STROKE[status]}`} />
+      </svg>
+      {children}
+    </div>
+  );
+}
+
+/** One-tap re-log of foods this member has already logged (same portion), newest first. */
+function KitchenStaples({ member, entries }: { member: Member; entries: LogEntry[] }) {
+  const [toast, setToast] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const seen = new Set<string>();
+  const staples = entries
+    .filter((e) => !e.deletedAt && e.memberId === member.id)
+    .sort((a, b) => (b.eatenAt ?? "").localeCompare(a.eatenAt ?? ""))
+    .filter((e) => (seen.has(e.productRef) ? false : (seen.add(e.productRef), true)))
+    .slice(0, 6);
+  if (staples.length === 0) return null;
+  const log = async (e: LogEntry) => {
+    setBusy(e.id);
+    try {
+      await addToToday({ memberId: member.id, productLabel: e.productLabel, productRef: e.productRef, sourceLabel: e.sourceLabel, portion: e.portion, records: e.records, sample: e.sample });
+      setToast(t("stitchx.staplesLogged", { item: e.productLabel, name: member.name }));
+    } catch {
+      setToast(t("stitchx.staplesError"));
+    } finally {
+      setBusy(null);
+    }
+  };
+  return (
+    <section aria-label={t("stitchx.kitchenStaples")} className="flex flex-col gap-gutter-sm">
+      <h3 className="font-label text-label-md text-on-surface-variant">{t("stitchx.kitchenStaples")}</h3>
+      <div className="-mx-gutter-xs flex gap-gutter-sm overflow-x-auto px-gutter-xs pb-gutter-xs">
+        {staples.map((e) => (
+          <button
+            key={e.id}
+            type="button"
+            disabled={busy === e.id}
+            onClick={() => void log(e)}
+            className="inline-flex min-h-11 shrink-0 items-center gap-gutter-xs rounded-full border border-black/[0.08] bg-white px-gutter-md font-label text-label-md text-on-surface transition-all duration-150 ease-out active:scale-[0.97] disabled:opacity-60"
+          >
+            <Sym name="add" className="text-[16px] text-primary" />
+            <span className="max-w-[160px] truncate">{e.productLabel}</span>
+          </button>
+        ))}
+      </div>
+      <Toast message={toast} onDone={() => setToast(null)} />
+    </section>
+  );
+}
 
 function MemberCard({ m, entries, selected, onSelect }: { m: Member; entries: LogEntry[]; selected: boolean; onSelect: () => void }) {
   const id = focusOf(m);
@@ -36,7 +108,9 @@ function MemberCard({ m, entries, selected, onSelect }: { m: Member; entries: Lo
       className={`member-card h-full w-full text-left bg-surface-container-lowest border ${selected ? "border-primary shadow-sm" : "border-outline-variant hover:border-sage-green"} rounded-lg p-gutter-md active:scale-[0.98] transition-colors duration-state-change flex flex-col justify-between gap-gutter-md`}
     >
       <div className="flex items-center gap-gutter-sm">
-        <MemberAvatar m={m} />
+        <AvatarRing status={st.status} fill={st.fill}>
+          <MemberAvatar m={m} />
+        </AvatarRing>
         <div className="min-w-0">
           <h3 className="font-headline text-title-md text-on-surface">{m.name}</h3>
           <p className="font-body text-body-sm text-on-surface-variant">{m.healthNotes.length ? t(`fam.note.${m.healthNotes[0]}`) : t(`nutrient.${id}`)}</p>
@@ -259,11 +333,12 @@ export default function Home() {
             </p>
             <Link
               href="/scan"
-              className="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-gutter-md rounded-full bg-primary text-on-primary font-label text-label-lg shadow-sm hover:opacity-90 active:scale-[0.98] transition-colors duration-state-change"
+              className={SK.primary}
             >
               <Sym name="qr_code_scanner" className="text-[20px]" />
               <span>{s("scanCta")}</span>
             </Link>
+            {viewing && <KitchenStaples key={viewing.id} member={viewing} entries={fam.entries} />}
           </article>
         </section>
 
@@ -326,6 +401,13 @@ export default function Home() {
             </div>
             <Link href="/family" className="font-label text-label-md text-primary hover:underline shrink-0">{s("viewAll")}</Link>
           </div>
+          {fam.ready && members.length === 0 && (
+            <div className={`${SK.card} flex flex-col gap-gutter-sm`}>
+              <p className="font-headline text-title-md text-on-surface">{t("fam.emptyTitle")}</p>
+              <p className="font-body text-body-sm text-on-surface-variant">{t("fam.emptyBody")}</p>
+              <Link href="/family/add" className={SK.primary}>{t("profiles.add")}</Link>
+            </div>
+          )}
           {members.length > 0 && (
             <div className="grid grid-cols-2 gap-gutter-md items-stretch">
               {members.slice(0, 4).map((m) => (

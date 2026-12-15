@@ -552,6 +552,7 @@
       "paused": "The camera was turned off (for example, when you switched apps). Tap Try again to start it."
     },
     "pointAt": "Hold the barcode inside the frame",
+    "foundChecking": "Found! Checking nutrition…",
     "typeHint": "8, 12, 13 or 14 digits. Shop codes are fine too.",
     "badCheckDigit": "One of these digits looks wrong (the last digit doesn’t match). Check the number under the bars.",
     "empty": "Type the number printed under the barcode.",
@@ -751,6 +752,9 @@
     "partial": "partial — {n} price(s) unavailable",
     "pricesSimulated": "Simulated prices for the demo.",
     "finish": "Finish billing",
+    "ready": "Ready for barcode gun",
+    "showQr": "Finish & show QR",
+    "items": "Items",
     "summaryTitle": "Grocery nutrition summary",
     "summaryCounts": "{total} products · nutrition available for {ok} · {check} need checking on the packet",
     "summaryNote": "Per 100 g/ml as declared on each product — not what anyone ate. No basket-wide score: every product stays separate.",
@@ -1621,6 +1625,7 @@
       "memRajesh": "Rajesh",
       "memAarav": "Aarav",
       "memKamala": "Kamala",
+      "howCalc": "How was this calculated?",
       "calcNoteText": "These values are calculated from the confirmed physical product label and your selected portion.",
       "addLogBtn": "Add to Food Log",
       "saveCalcBtn": "Save Calculation",
@@ -1692,6 +1697,7 @@
       "insContrib": "Logged breakfast cereals and oats contributed 5.3 g of dietary fibre today.",
       "insChange": "Confirmed added sugar logged today is 3.2 g lower than yesterday's logged entries.",
       "historyTitle": "History",
+      "dayTab": "Day",
       "weeklyTab": "Weekly",
       "monthlyTab": "Monthly",
       "chartSugarLabel": "Logged nutrient trend",
@@ -2073,6 +2079,9 @@
     }
   },
   "stitchx": {
+    "kitchenStaples": "Kitchen staples",
+    "staplesLogged": "Added {item} to {name}’s today",
+    "staplesError": "Couldn’t add that. Please try again.",
     "viewing": "Viewing: {name}",
     "today": "Today",
     "yesterday": "Yesterday",

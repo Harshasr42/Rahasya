@@ -13,19 +13,19 @@ export const nutrientName = (id: NutrientId) => t(id === "carbohydrate" ? "stitc
 
 export const SK = {
   primary:
-    "w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-gutter-md rounded-full bg-primary text-on-primary font-label text-label-lg shadow-sm hover:opacity-90 active:scale-[0.98] transition-colors duration-state-change disabled:opacity-60 disabled:cursor-not-allowed",
+    "w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-gutter-md rounded-full bg-primary text-on-primary font-label text-label-lg shadow-sm hover:opacity-90 active:scale-[0.97] transition-all duration-150 ease-out disabled:opacity-60 disabled:cursor-not-allowed",
   secondary:
-    "w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-gutter-md rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface font-label text-label-lg hover:bg-surface-container-low transition-colors duration-state-change disabled:opacity-60 disabled:cursor-not-allowed",
+    "w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-gutter-md rounded-full bg-white border border-black/[0.08] text-on-surface font-label text-label-lg hover:bg-surface-container-low active:scale-[0.97] transition-all duration-150 ease-out disabled:opacity-60 disabled:cursor-not-allowed",
   textLink: "w-full inline-flex items-center justify-center py-gutter-sm font-label text-label-md text-primary hover:underline",
-  pillPrimary: "min-h-11 px-gutter-md py-gutter-xs rounded-full bg-primary text-on-primary font-label text-label-sm disabled:opacity-60",
-  pillOutline: "min-h-11 px-gutter-md py-gutter-xs rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface font-label text-label-sm",
-  card: "bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-lg shadow-sm",
-  h2: "font-headline text-headline-md text-on-surface",
+  pillPrimary: "inline-flex items-center justify-center min-h-11 px-gutter-md py-gutter-xs rounded-full bg-primary text-on-primary font-label text-label-sm active:scale-[0.97] transition-all duration-150 ease-out disabled:opacity-60",
+  pillOutline: "inline-flex items-center justify-center min-h-11 px-gutter-md py-gutter-xs rounded-full bg-white border border-black/[0.08] text-on-surface font-label text-label-sm active:scale-[0.97] transition-all duration-150 ease-out",
+  card: "bg-white border border-black/[0.06] rounded-2xl p-gutter-lg shadow-[0_2px_8px_rgba(0,0,0,0.04)]",
+  h2: "font-headline text-headline-md tracking-[-0.02em] text-on-surface",
   section: "flex flex-col gap-gutter-sm",
   head: "flex items-center justify-between gap-gutter-sm",
   actions: "pt-gutter-sm pb-gutter-xl mb-gutter-lg flex flex-col gap-gutter-sm scroll-mb-48",
   input:
-    "w-full min-h-12 rounded-md border border-outline-variant bg-surface px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+    "w-full min-h-12 rounded-2xl border border-black/[0.08] bg-white px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 focus-visible:ring-2 focus-visible:ring-primary/20",
 } as const;
 
 /** The grey "info" note every Stitch screen ends with. */

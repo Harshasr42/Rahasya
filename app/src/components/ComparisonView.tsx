@@ -109,6 +109,16 @@ export function ComparisonView({ snapshot, embedded = false, sample = false }: {
       </div>
     </div>
   );
+  // One calm line of B against A (e.g. "-20% Sugar · +10% Sodium"); only nutrients both products declare. Never a winner.
+  const pill = (["total_sugars", "sodium"] as const)
+    .map((id) => {
+      const v = r.amounts[id];
+      if (!v?.a || !v.b || v.a.n <= 0) return null;
+      const pct = Math.round(((v.b.n - v.a.n) / v.a.n) * 100);
+      return `${pct > 0 ? "+" : pct < 0 ? "−" : "±"}${Math.abs(pct)}% ${nutrientName(id)}`;
+    })
+    .filter(Boolean)
+    .join(" · ");
   const current = data.scan && (data.scan.product.barcode ?? data.scan.scanId) === original.ref ? data.scan : scanFromSide(original);
 
   return (
@@ -144,6 +154,11 @@ export function ComparisonView({ snapshot, embedded = false, sample = false }: {
         <div>
           <h2 id="table-heading" className={SK.h2}>{embedded ? t("ab.resultTitle") : s("tableTitle")}</h2>
           <p className="font-body text-body-sm text-on-surface-variant">{t("compare3.tableSub", { portion })}</p>
+          {pill && (
+            <span data-testid="tradeoff-pill" className="mt-gutter-xs inline-flex rounded-full border border-outline-variant/60 bg-black/[0.04] px-gutter-md py-gutter-xs font-label text-label-md text-on-surface tabular-nums">
+              {pill}
+            </span>
+          )}
         </div>
         <article className={`${CARD} overflow-hidden`}>
           <table className="w-full table-fixed">

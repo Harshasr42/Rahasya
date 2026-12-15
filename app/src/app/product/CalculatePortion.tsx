@@ -14,10 +14,11 @@ import { amountsFor } from "@/family/amounts";
 import { dayTotals } from "@/family/totals";
 import { limitLines, productFit, type FitReason, type FitState, type MemberFit } from "@/family/productFit";
 import { alertText } from "@/nutrition/extraction";
+import { teaspoons } from "@/nutrition/labelIntel";
 import type { SanityResult } from "@/nutrition/sanity";
 import type { TrustLine } from "@/trust/line";
 import { localDay, type Member, type TrackedNutrient } from "@/family/model";
-import { portionToQuantity, stepPortion, type PortionChip } from "@/nutrition/portion";
+import { portionToQuantity, presetBase, stepPortion, type PortionChip } from "@/nutrition/portion";
 import { portionLabel } from "@/lib/labels";
 import { t } from "@/lib/i18n";
 import type { LensRow } from "@/nutrition/familyLens";
@@ -86,7 +87,7 @@ export function CalculatePortion({
   const ref = scan.nutrients.find((n) => n.declaredValue !== null) ?? scan.nutrients[0] ?? null;
   const amount = ref ? portionToQuantity(portion, ref) : null;
   const { servingQty, servingUnit } = scan.product;
-  const serving = servingQty && servingUnit && Number(servingQty) > 0 ? { qty: servingQty, unit: servingUnit } : null;
+  const serving = servingQty && servingUnit && Number(servingQty) > 0 ? { qty: servingQty, unit: servingUnit } : presetBase(scan.nutrients);
   const shownValue = amount ? amount.value : portion.kind === "pack" ? portion.fraction : portion.kind === "quantity" ? portion.value : portion.count;
   const shownUnit = amount ? amount.unit : t(portion.kind === "servings" ? "stitchx.portionServings" : portion.kind === "pieces" ? "stitchx.portionPieces" : "stitchx.portionPack");
   const ratio = amount && serving && amount.unit === serving.unit ? new Decimal(amount.value).div(serving.qty).toFixed(1) : null;
@@ -128,6 +129,9 @@ export function CalculatePortion({
   const stepBtn = "w-11 h-11 rounded-full bg-surface-container-low border border-outline-variant text-on-surface hover:bg-primary-container hover:border-sage-green flex items-center justify-center shrink-0 transition-colors duration-state-change";
   const chip = (on: boolean) =>
     `py-gutter-xs px-gutter-sm rounded-full font-label text-label-md tabular-nums transition-colors duration-state-change ${on ? "bg-primary text-on-primary" : "bg-surface-container-low border border-outline-variant text-on-surface hover:border-sage-green"}`;
+
+  const seg = (on: boolean) =>
+    `min-h-11 px-gutter-sm rounded-full font-label text-label-md tabular-nums transition-colors duration-state-change ${on ? "bg-white shadow-sm text-on-surface" : "text-on-surface-variant"}`;
 
   return (
     <>
@@ -214,9 +218,9 @@ export function CalculatePortion({
                   <Sym name="add" className="text-[20px]" />
                 </button>
               </div>
-              <div className="grid grid-cols-4 gap-gutter-sm" role="group" aria-label={s("portionTitle")}>
+              <div className="grid grid-cols-4 gap-1 rounded-full bg-black/[0.04] p-1" role="group" aria-label={s("portionTitle")}>
                 {presets.map((p) => (
-                  <button key={p.key} type="button" aria-pressed={p.on} onClick={() => setPortion(p.portion)} className={chip(p.on)}>
+                  <button key={p.key} type="button" aria-pressed={p.on} onClick={() => setPortion(p.portion)} className={seg(p.on)}>
                     {p.label}
                   </button>
                 ))}
@@ -252,6 +256,7 @@ export function CalculatePortion({
                 {amount ? t("stitchx.forPortion", { qty: amount.value, unit: amount.unit }) : portionText}
               </span>
             </div>
+            <SpoonRow rows={rows} />
             <article className="bg-surface-container-lowest border border-outline-variant rounded-xl shadow-sm overflow-hidden" aria-live="polite">
               <ul className="divide-y divide-outline-variant">
                 {sorted.map((r) => (
@@ -278,9 +283,15 @@ export function CalculatePortion({
         </section>
       )}
 
-      <InfoNote label={s("calcNoteText")}>
-        <p>{status.confirmed ? s("calcNoteText") : t("product.hypothetical")}</p>
-      </InfoNote>
+      {status.confirmed ? (
+        <Expander label={s("howCalc")}>
+          <p className="font-body text-body-sm text-on-surface-variant">{s("calcNoteText")}</p>
+        </Expander>
+      ) : (
+        <InfoNote label={s("calcNoteText")}>
+          <p>{t("product.hypothetical")}</p>
+        </InfoNote>
+      )}
 
       <div className={SK.actions}>
         <button type="button" disabled={busy || chips.length === 0 || !(Number(shownValue) > 0)} onClick={() => void addToLog()} className={SK.primary}>
@@ -299,6 +310,31 @@ export function CalculatePortion({
         )}
       </div>
     </>
+  );
+}
+
+const gramsOf = (r: LensRow | undefined) => (r && r.kind === "calculated" && r.unit === "g" ? r.unrounded : null);
+
+/** Total sugar as teaspoons (same ≈ total sugar ÷ 4 g helper as the label intel), drawn as filled spoons. */
+function SpoonRow({ rows }: { rows: LensRow[] }) {
+  const n = teaspoons(gramsOf(rows.find((r) => r.nutrientId === "total_sugars")));
+  if (n === null) return null;
+  const less = n.startsWith("less");
+  const count = less ? 0 : Number(n);
+  const full = Math.floor(count);
+  return (
+    <div className={`${SK.card} flex flex-col gap-gutter-xs border-outline-variant/60 shadow-none`} data-testid="spoon-row">
+      <p className="font-label text-label-md text-on-surface">
+        <span className="tabular-nums">{less ? t("intel.tspLess") : t("intel.tsp", { n })}</span> {t("intel.tspTotal")}
+      </p>
+      <div className="flex flex-wrap gap-1" aria-hidden="true">
+        {Array.from({ length: Math.min(full, 16) }, (_, i) => (
+          <span key={i} className="h-3 w-5 rounded-full bg-primary" />
+        ))}
+        {count % 1 !== 0 && full < 16 && <span className="h-3 w-2.5 rounded-full bg-primary" />}
+      </div>
+      <p className="font-body text-label-sm text-on-surface-variant">{t("intel.tspHow")}</p>
+    </div>
   );
 }
 
@@ -366,7 +402,7 @@ function TrustLineView({ line }: { line: TrustLine }) {
 
 function FitCard({ fits }: { fits: MemberFit[] }) {
   return (
-    <section aria-labelledby="fit-heading" className={`${SK.card} flex flex-col gap-gutter-sm`} data-testid="fit-card">
+    <section aria-labelledby="fit-heading" className={`${SK.card} flex flex-col gap-gutter-sm border-outline-variant/60 shadow-none`} data-testid="fit-card">
       <h2 id="fit-heading" className="font-headline text-title-md text-on-surface">
         {t("fit.title")}
       </h2>
@@ -422,7 +458,7 @@ function Targets({ member, amounts, entries }: { member: Member; amounts: Return
                 {pct !== null && ` (${pct}%)`}
               </span>
             </div>
-            <div className="w-full h-2 rounded-full bg-surface-container-low overflow-hidden">
+            <div className="w-full h-2.5 rounded-full bg-black/[0.06] overflow-hidden">
               <div className={`h-full rounded-full ${l.over ? "bg-error" : "bg-primary"}`} style={{ width: `${Math.min(100, pct ?? 0)}%` }} />
             </div>
             <p className="font-body text-label-sm text-on-surface-variant tabular-nums">

@@ -72,7 +72,7 @@ export function CompareHub() {
 
   return (
     <>
-      <Header title={t("compareHub.title")} sub={t("p5.cmp.sub")} back={{ href: "/", label: t("tabs.home") }} />
+      <Header title={t("compareHub.title")} sub={t("p5.cmp.sub")} back={scan && (a?.scanId === scan.scanId || b?.scanId === scan.scanId) ? { href: "/product", label: t("scan.product") } : { href: "/", label: t("tabs.home") }} />
       <Page>
         {/* 1. Two products side by side: the main job of this screen */}
         <section aria-labelledby="ab-h" className={SK.section}>
@@ -84,7 +84,7 @@ export function CompareHub() {
               const other = slot === "a" ? b : a;
               const recentsFor = recents.filter((r) => !r.sample || sample).filter((r) => !other || !other.scanId.endsWith(r.ref)).slice(0, 3);
               return (
-                <div key={slot} className={`rounded-xl p-gutter-md flex flex-col gap-gutter-sm ${v ? "bg-primary-container border border-sage-green" : "bg-surface-container-low border-2 border-dashed border-outline-variant"}`}>
+                <div key={slot} className={`rounded-xl p-gutter-md flex flex-col gap-gutter-sm ${v ? "bg-primary-container/50 border border-outline-variant/60" : "bg-surface border border-dashed border-outline-variant"}`}>
                   <p className="flex items-center gap-gutter-xs font-label text-label-md text-on-surface-variant">
                     <span className="w-6 h-6 rounded-full bg-primary text-on-primary flex items-center justify-center font-label text-label-sm">{slot.toUpperCase()}</span>
                     <span>{t(`ab.slot_${slot}`)}</span>
@@ -157,7 +157,7 @@ export function CompareHub() {
           ) : (
             <article className={`${SK.card} flex flex-col items-start gap-gutter-sm`}>
               <h3 className="font-headline text-title-md text-on-surface">{t(scan ? "compareHub.notComparable" : "compareHub.emptyTitle")}</h3>
-              <p className="font-body text-body-sm text-on-surface-variant">{t(scan ? "compareHub.notComparableBody" : "compareHub.emptyBody")}</p>
+              <p className="font-body text-body-sm text-on-surface-variant">{t(scan ? (scan.product.barcode ? "compareHub.notComparableBarcode" : "compareHub.notComparableBody") : "compareHub.emptyBody")}</p>
               <Link href="/barcode" className={`${SK.pillPrimary} inline-flex items-center gap-gutter-xs`}>
                 <Sym name="barcode_scanner" className="text-[18px]" />
                 {t("home.scanBarcode")}

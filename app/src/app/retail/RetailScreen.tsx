@@ -20,7 +20,7 @@ import { keyOf, recordRecent, setSaved } from "@/lib/recents";
 import { WhoIsThisFor } from "@/components/WhoIsThisFor";
 import { candidateLabel, identifyBill, type IdentifyResult, type MatchCandidate } from "@/retail/billIdentify";
 import { atAGlance, buildMessage, glanceText, isConfirmed, itemCard, purchase, purchaseText } from "@/retail/billView";
-import { Button, Wordmark } from "@/components/ui";
+import { Button, Sheet, Wordmark } from "@/components/ui";
 import { IconBarcode, IconCheck, IconClose, IconExternal, IconMinus, IconPlus } from "@/components/icons";
 import { currentLang, t, type Lang } from "@/lib/i18n";
 import { cleanBarcode, gtinValid } from "@/lib/productView";
@@ -255,6 +255,7 @@ export function RetailScreen() {
   const glance = useMemo(() => atAGlance(lines), [lines]);
   const confirmedCount = lines.filter(isConfirmed).length;
   const [familyFor, setFamilyFor] = useState<string | null>(null);
+  const [qrOpen, setQrOpen] = useState(false);
   const [savedNote, setSavedNote] = useState<string | null>(null);
   /** Confirmed lines only, on this device (recents + star). */
   function saveProducts() {
@@ -309,7 +310,10 @@ export function RetailScreen() {
           <Link href="/" className="pressable -m-1 rounded-xl p-1" aria-label={t("app.name")}>
             <Wordmark />
           </Link>
-          <span className="rounded-full border border-line bg-primary text-on-primary px-3 py-1 text-[13px] font-extrabold">{t("retail.badge")}</span>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-primary text-on-primary px-3 py-1 text-[13px] font-extrabold">
+            <span aria-hidden="true" className="size-2 rounded-full bg-green-400" />
+            {t("retail.badge")}
+          </span>
         </div>
         <p role="note" className="border-t border-line bg-accent-wash px-4 py-1.5 text-center text-[13px] font-bold text-accent-ink">
           {t("retail.disclosure")}
@@ -353,6 +357,10 @@ export function RetailScreen() {
         {step === "bill" && (
           <section className="mt-5">
             <h1 className="text-3xl font-semibold">{t("retail.billTitle")}</h1>
+            <p role="status" className="mt-1 inline-flex items-center gap-1.5 text-[13px] font-bold text-ink-2">
+              <span aria-hidden="true" className="size-2 animate-pulse rounded-full bg-green-500" />
+              {t("retail.ready")}
+            </p>
             <form
               className="mt-3 flex gap-2"
               onSubmit={(e) => {
@@ -474,11 +482,11 @@ export function RetailScreen() {
                       <div className="num text-lg font-extrabold">{p ? rupees(p.paise * l.qty) : t("retail.priceUnavailable")}</div>
                       {p?.origin === "manual" && <div className="text-[11px] text-ink-3">{t("retail.enteredManually")}</div>}
                       <div className="flex items-center gap-1">
-                        <button type="button" aria-label={t("product.less")} disabled={l.qty <= 1} onClick={() => setLines((ls) => setQty(ls, l.id, l.qty - 1))} className="pressable grid size-9 place-items-center rounded-lg border border-line-strong disabled:opacity-40">
+                        <button type="button" aria-label={t("product.less")} disabled={l.qty <= 1} onClick={() => setLines((ls) => setQty(ls, l.id, l.qty - 1))} className="pressable grid size-11 place-items-center rounded-full border border-line-strong disabled:opacity-40">
                           <IconMinus size={14} />
                         </button>
                         <span className="num w-6 text-center font-bold">{l.qty}</span>
-                        <button type="button" aria-label={t("product.more")} disabled={l.qty >= 99} onClick={() => setLines((ls) => setQty(ls, l.id, l.qty + 1))} className="pressable grid size-9 place-items-center rounded-lg border border-line-strong disabled:opacity-40">
+                        <button type="button" aria-label={t("product.more")} disabled={l.qty >= 99} onClick={() => setLines((ls) => setQty(ls, l.id, l.qty + 1))} className="pressable grid size-11 place-items-center rounded-full border border-line-strong disabled:opacity-40">
                           <IconPlus size={14} />
                         </button>
                         <button type="button" aria-label={t("retail.remove")} onClick={() => remove(l)} className="pressable grid size-9 place-items-center rounded-lg text-ink-3">
@@ -498,17 +506,30 @@ export function RetailScreen() {
                 </button>
               </p>
             )}
-            <div className="mt-3 flex items-center justify-between rounded-2xl border border-primary/40 bg-primary-wash px-4 py-3 text-ink">
-              <span className="font-bold">
-                {t("retail.total")}
-                {total.partial && <span className="ml-1 text-[12px] font-normal text-ink-2">({t("retail.partial", { n: total.unpriced })})</span>}
-              </span>
-              <span className="num text-2xl font-extrabold">{rupees(total.paise)}</span>
+            <p className="mt-2 text-[12px] text-ink-3">{t("retail.pricesSimulated")}</p>
+            <div className="sticky bottom-[calc(var(--nav-h)+0.5rem)] z-20 mt-4 flex flex-col gap-2 rounded-2xl border border-line bg-bg/80 px-4 py-3 shadow-lg backdrop-blur-md">
+              <div className="flex items-end justify-between gap-3">
+                <span className="num text-[12px] text-ink-3">
+                  {t("retail.items")} {lines.length} · {t("retail.total")}
+                  {total.partial && <span className="ml-1 text-ink-2">({t("retail.partial", { n: total.unpriced })})</span>}
+                </span>
+                <span className="num text-2xl font-extrabold">{rupees(total.paise)}</span>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <Button variant="secondary" disabled={lines.length === 0} onClick={finish}>
+                  {t("retail.finish")}
+                </Button>
+                <Button
+                  disabled={lines.length === 0}
+                  onClick={() => {
+                    finish();
+                    setQrOpen(true);
+                  }}
+                >
+                  {t("retail.showQr")}
+                </Button>
+              </div>
             </div>
-            <p className="mt-1 text-[12px] text-ink-3">{t("retail.pricesSimulated")}</p>
-            <Button className="mt-4 w-full" disabled={lines.length === 0} onClick={finish}>
-              {t("retail.finish")}
-            </Button>
           </section>
         )}
 
@@ -608,7 +629,9 @@ export function RetailScreen() {
             )}
 
             <BillInsights lines={lines} sample={sample} store={STORE.name} />
-            <BillQr lines={lines} sample={sample} store={STORE.name} />
+            <div className="mx-auto mt-4 max-w-sm rounded-3xl bg-white p-6 text-center shadow-lg">
+              <BillQr lines={lines} sample={sample} store={STORE.name} />
+            </div>
 
             {step === "summary" && (
               <div className="mt-5 grid gap-2 sm:grid-cols-2">
@@ -633,6 +656,13 @@ export function RetailScreen() {
           </section>
         )}
       </main>
+      {qrOpen && (
+        <Sheet title={t("retail.showQr")} onClose={() => setQrOpen(false)}>
+          <div className="mx-auto max-w-sm rounded-3xl bg-white p-6 text-center shadow-lg">
+            <BillQr lines={lines} sample={sample} store={STORE.name} />
+          </div>
+        </Sheet>
+      )}
     </div>
   );
 }

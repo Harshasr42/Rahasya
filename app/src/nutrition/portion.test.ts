@@ -1,6 +1,6 @@
 // TC-FL-02 (portion options) and comparable-portion conversion.
 import { describe, expect, it } from "vitest";
-import { defaultPortion, portionKinds, portionToQuantity, stepPortion } from "./portion";
+import { defaultPortion, portionKinds, presetBase, portionToQuantity, stepPortion } from "./portion";
 import { rec } from "./testkit";
 
 describe("portion options", () => {
@@ -61,5 +61,13 @@ describe("portion chips — only from the label", () => {
     const pack = portionChips([r]).find((c) => c.id === "pack")!;
     const c = calculate(r, pack.portion);
     expect(c.blocked ? null : c.value.toString()).toBe("30");
+  });
+  it("preset base falls back to the 100 g label base, then the pack, when no serving is declared", () => {
+    const none = { servingQty: null, servingUnit: null };
+    expect(presetBase([rec()])).toEqual({ qty: "30", unit: "g" });
+    expect(presetBase([rec({ ...none, basis: "per_100g" })])).toEqual({ qty: "100", unit: "g" });
+    expect(presetBase([rec({ ...none, basis: "per_100ml" })])).toEqual({ qty: "100", unit: "ml" });
+    expect(presetBase([rec({ ...none, basis: "per_pack", netQty: "400", netUnit: "g" })])).toEqual({ qty: "400", unit: "g" });
+    expect(presetBase([rec({ ...none, basis: "per_pack" })])).toBeNull();
   });
 });

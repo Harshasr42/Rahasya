@@ -15,7 +15,7 @@ import { t } from "@/lib/i18n";
 import { lookupBarcodeClient } from "@/lib/products";
 import { CameraStatus } from "@/components/CameraStatus";
 import { isProblem, useBarcodeCamera, type Detection } from "@/lib/useBarcodeCamera";
-import { catalogueToCurrent, entryToCurrent, type BarcodeView, type Current } from "@/lib/productView";
+import { catalogueToCurrent, displayName, entryToCurrent, type BarcodeView, type Current } from "@/lib/productView";
 import { CandidateCard, IdentityCandidates } from "@/components/IdentityCandidates";
 import { buildHandoff, buildManualHandoff } from "@/products/handoff";
 import { buildRecovery } from "@/products/recovery";
@@ -209,7 +209,7 @@ export function BarcodeScreen() {
 
   return (
     <>
-      <Header sample={sample} back={data.pickingSlot ? { href: "/compare", label: t("compareHub.title") } : { href: "/", label: t("tabs.scan") }} note={data.pickingSlot ? t("p5.cmp.picking", { slot: data.pickingSlot.toUpperCase() }) : undefined} />
+      <Header sample={sample} back={data.pickingSlot ? { href: "/compare", label: t("compareHub.title") } : { href: "/scan", label: t("tabs.scan") }} note={data.pickingSlot ? t("p5.cmp.picking", { slot: data.pickingSlot.toUpperCase() }) : undefined} />
       <Page>
         <h1 className="text-[2rem] font-semibold leading-tight">{t("barcode.title")}</h1>
         <p className="mt-1 text-ink-2">{t("barcode.lead")}</p>
@@ -219,13 +219,13 @@ export function BarcodeScreen() {
           <video ref={videoRef} playsInline muted className={`absolute inset-0 size-full object-cover ${camOn ? "" : "hidden"}`} aria-label={t("barcode.cameraLabel")} />
           {camOn && (
             <>
-              <span aria-hidden="true" className="corner absolute inset-[18%_12%] rounded-xl border-2 border-white/80" />
-              <span aria-hidden="true" className="absolute inset-x-[14%] top-1/2 h-0.5 -translate-y-1/2 rounded bg-accent" />
-              <p role="status" className="absolute inset-x-0 top-3 text-center text-[14px] font-bold text-white drop-shadow">
-                {t("barcode.pointAt")}
-              </p>
+              <span aria-hidden="true" className="reticle-pulse absolute left-[12%] top-[18%] size-7 rounded-tl-xl border-l-[3px] border-t-[3px] border-white" />
+              <span aria-hidden="true" className="reticle-pulse absolute right-[12%] top-[18%] size-7 rounded-tr-xl border-r-[3px] border-t-[3px] border-white" />
+              <span aria-hidden="true" className="reticle-pulse absolute bottom-[18%] left-[12%] size-7 rounded-bl-xl border-b-[3px] border-l-[3px] border-white" />
+              <span aria-hidden="true" className="reticle-pulse absolute bottom-[18%] right-[12%] size-7 rounded-br-xl border-b-[3px] border-r-[3px] border-white" />
+              <span aria-hidden="true" className="reticle-pulse absolute inset-x-[14%] top-1/2 h-0.5 -translate-y-1/2 rounded bg-primary/80" />
               {facing !== "environment" && (
-                <p className="absolute inset-x-0 top-9 text-center text-[13px] font-bold text-white drop-shadow">{t(facing === "user" ? "barcode.facingUser" : "barcode.facingUnknown")}</p>
+                <p className="absolute inset-x-0 top-14 text-center text-[13px] font-bold text-white drop-shadow">{t(facing === "user" ? "barcode.facingUser" : "barcode.facingUnknown")}</p>
               )}
               {hint && (
                 <p role="status" className="absolute inset-x-3 bottom-16 rounded-lg bg-black/60 px-3 py-2 text-center text-[14px] font-bold text-white">
@@ -233,6 +233,11 @@ export function BarcodeScreen() {
                 </p>
               )}
             </>
+          )}
+          {(camOn || looking) && (
+            <p role="status" className="absolute left-1/2 top-3 z-20 max-w-[calc(100%-1.5rem)] -translate-x-1/2 truncate rounded-full border border-white/15 bg-black/45 px-4 py-1.5 text-center text-[14px] font-bold text-white backdrop-blur-xl">
+              {t(looking ? "barcode.foundChecking" : "barcode.pointAt")}
+            </p>
           )}
           {!camOn && (
             <div className="relative z-10 flex flex-col items-center gap-3 px-6 text-center">
@@ -287,7 +292,7 @@ export function BarcodeScreen() {
               }}
               aria-invalid={!!inputError}
               aria-describedby={inputError ? "bc-err" : "bc-hint"}
-              className={`min-h-12 min-w-0 flex-1 rounded-xl border bg-surface px-3 text-lg font-bold tracking-wider ${inputError ? "border-danger" : "border-line-strong"}`}
+              className={`min-h-12 min-w-0 flex-1 rounded-2xl border bg-white px-3 text-lg font-bold tracking-wider focus:ring-2 focus:ring-primary/20 ${inputError ? "border-danger" : "border-black/[0.08]"}`}
               placeholder="8901234567890"
             />
             <Button type="submit" disabled={looking || cleanCode(draft).length < 4}>
@@ -381,7 +386,7 @@ export function BarcodeScreen() {
                   <li key={p.id}>
                     <button type="button" onClick={() => pickVariant(p)} className="pressable flex min-h-14 w-full items-center justify-between gap-3 px-4 text-left font-bold hover:bg-muted">
                       <span className="min-w-0 break-words">
-                        {p.brand} {p.name} · {p.variant}
+                        {displayName(p.brand, p.name)} · {p.variant}
                       </span>
                       <span className="shrink-0 text-ink-2">
                         {p.netQty} {p.netUnit}

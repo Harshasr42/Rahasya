@@ -150,7 +150,7 @@ export function FamilyHub() {
           <div className="flex flex-col gap-gutter-xs">
             <div className="flex items-center gap-gutter-sm">
               <h1 id="page-heading" className="font-display text-display-lg-mobile text-on-surface">{s("pageTitle")}</h1>
-              {members.length > 0 && <span className="font-label text-label-sm bg-primary-container text-on-primary-container px-gutter-sm py-gutter-xs rounded-full tabular-nums">{t("p4.profiles", { n: members.length })}</span>}
+              {members.length > 0 && <span className="font-label text-label-sm bg-primary-container text-on-primary-container px-gutter-sm py-gutter-xs rounded-full tabular-nums">{t(members.length === 1 ? "p4.profileOne" : "p4.profiles", { n: members.length })}</span>}
             </div>
             <p className="font-body text-body-md text-on-surface-variant">{s("pageSubtitle")}</p>
           </div>

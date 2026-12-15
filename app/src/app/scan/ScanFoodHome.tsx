@@ -86,18 +86,18 @@ export function ScanFoodHome({
           </span>
         </div>
 
-        <article className="bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-md shadow-sm flex flex-col gap-gutter-md">
+        <article className={`${SK.card} !p-gutter-md flex flex-col gap-gutter-md`}>
           <div className="relative rounded-lg bg-surface-container border border-outline-variant p-gutter-lg min-h-[280px] flex flex-col items-center justify-center overflow-hidden">
             {!unavailable && (
               <>
-                <div className="absolute top-3 left-1/2 -translate-x-1/2 z-10 max-w-[calc(100%-3rem)] px-gutter-sm py-gutter-xs rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant font-label text-label-sm flex items-center justify-center gap-gutter-xs shadow-sm text-center">
+                <div className="absolute top-3 left-1/2 -translate-x-1/2 z-10 max-w-[calc(100%-3rem)] px-gutter-sm py-gutter-xs rounded-full bg-white/85 backdrop-blur-xl border border-black/[0.07] text-on-surface-variant font-label text-label-sm flex items-center justify-center gap-gutter-xs shadow-sm text-center">
                   <Sym name="center_focus_strong" className="text-primary text-[14px]" />
                   <span>{s("guideBadge")}</span>
                 </div>
-                <span aria-hidden="true" className="absolute top-3 left-3 w-6 h-6 border-t-2 border-l-2 border-primary rounded-tl-sm" />
-                <span aria-hidden="true" className="absolute top-3 right-3 w-6 h-6 border-t-2 border-r-2 border-primary rounded-tr-sm" />
-                <span aria-hidden="true" className="absolute bottom-3 left-3 w-6 h-6 border-b-2 border-l-2 border-primary rounded-bl-sm" />
-                <span aria-hidden="true" className="absolute bottom-3 right-3 w-6 h-6 border-b-2 border-r-2 border-primary rounded-br-sm" />
+                <span aria-hidden="true" className="reticle-pulse absolute top-3 left-3 w-7 h-7 border-t-[3px] border-l-[3px] border-primary rounded-tl-xl" />
+                <span aria-hidden="true" className="reticle-pulse absolute top-3 right-3 w-7 h-7 border-t-[3px] border-r-[3px] border-primary rounded-tr-xl" />
+                <span aria-hidden="true" className="reticle-pulse absolute bottom-3 left-3 w-7 h-7 border-b-[3px] border-l-[3px] border-primary rounded-bl-xl" />
+                <span aria-hidden="true" className="reticle-pulse absolute bottom-3 right-3 w-7 h-7 border-b-[3px] border-r-[3px] border-primary rounded-br-xl" />
               </>
             )}
             {unavailable ? (
@@ -192,7 +192,7 @@ export function ScanFoodHome({
             type="button"
             onClick={onGallery}
             disabled={unavailable}
-            className="text-left bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-md shadow-sm flex items-center gap-gutter-md hover:border-sage-green active:scale-[0.99] transition-colors duration-state-change disabled:opacity-60"
+            className={`${SK.card} !p-gutter-md text-left flex items-center gap-gutter-md hover:border-sage-green active:scale-[0.97] transition-all duration-150 ease-out disabled:opacity-60`}
           >
             <span className="w-10 h-10 rounded-full bg-soft-mint text-on-soft-mint flex items-center justify-center shrink-0">
               <Sym name="photo_library" className="text-[20px]" />
@@ -226,7 +226,7 @@ function ModeCard({ on, icon, iconClass, title, tag, desc, onClick }: { on: bool
       type="button"
       aria-pressed={on}
       onClick={onClick}
-      className={`text-left bg-surface-container-lowest border ${on ? "border-primary" : "border-outline-variant hover:border-sage-green"} rounded-xl p-gutter-md shadow-sm flex items-start gap-gutter-md active:scale-[0.99] transition-colors duration-state-change`}
+      className={`${SK.card} !p-gutter-md text-left ${on ? "!border-primary" : "hover:border-sage-green"} flex items-start gap-gutter-md active:scale-[0.97] transition-all duration-150 ease-out`}
     >
       <span className={`w-10 h-10 rounded-full ${iconClass} flex items-center justify-center shrink-0`}>
         <Sym name={icon} className="text-[20px]" />

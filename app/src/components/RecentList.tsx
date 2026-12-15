@@ -2,13 +2,13 @@
 // "Recently checked" on the home screen: one tap reopens a product WITHOUT a new photo. Kept on this device only.
 import Link from "next/link";
 import { t } from "@/lib/i18n";
-import { forgetRecent, keyOf, useRecents } from "@/lib/recents";
+import { forgetRecent, keyOf, setSaved, useRecents } from "@/lib/recents";
 import { freshnessOf } from "@/nutrition/freshness";
 import { IconChevron, IconClock, IconClose, IconStar } from "./icons";
 
-export function RecentList({ only, limit, empty }: { only?: "saved"; limit?: number; empty?: React.ReactNode } = {}) {
+export function RecentList({ only, limit, empty }: { only?: "saved" | "history"; limit?: number; empty?: React.ReactNode } = {}) {
   const all = useRecents();
-  const recents = (only === "saved" ? all.filter((r) => r.saved) : all).slice(0, limit ?? all.length);
+  const recents = (only === "saved" ? all.filter((r) => r.saved) : only === "history" ? all.filter((r) => !r.saved) : all).slice(0, limit ?? all.length);
   if (recents.length === 0)
     return empty ?? <p className="mt-2 rounded-2xl border border-dashed border-line-strong px-4 py-4 text-ink-2">{t("home.recentEmpty")}</p>;
   const saved = recents.filter((r) => r.saved);
@@ -41,7 +41,7 @@ export function RecentList({ only, limit, empty }: { only?: "saved"; limit?: num
             </Link>
             <button
               type="button"
-              onClick={() => forgetRecent(keyOf(r))}
+              onClick={() => (only === "saved" ? setSaved(keyOf(r), false) : forgetRecent(keyOf(r)))}
               aria-label={t("home.recentRemove", { label: r.label })}
               className="pressable grid w-12 shrink-0 place-items-center text-ink-3 hover:text-ink"
             >

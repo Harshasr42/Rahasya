@@ -101,7 +101,7 @@ export function Header({
 }) {
   return (
     <>
-      <header className="sticky top-inset z-30 bg-surface border-b border-outline-variant px-page-margin py-gutter-md flex items-center justify-between gap-gutter-sm">
+      <header className="sticky top-inset z-30 backdrop-blur-xl bg-surface/80 border-b border-black/[0.05] px-page-margin py-gutter-md flex items-center justify-between gap-gutter-sm">
         <div className="flex items-center gap-gutter-sm min-w-0">
           {back && (
             <Link href={back.href} onClick={back.onClick} aria-label={back.label} className={`${ICON_BTN} shrink-0`}>
@@ -171,10 +171,10 @@ export function BottomNav() {
   return (
     <nav
       aria-label={t("tabs.label")}
-      className={`fixed bottom-0 left-1/2 -translate-x-1/2 w-full ${columnClass(pathname)} z-40 bg-surface-container-lowest border-t border-outline-variant px-gutter-sm pt-gutter-sm`}
-      style={{ paddingBottom: "calc(10px + var(--inset-b))" }}
+      className={`pointer-events-none fixed bottom-0 left-1/2 -translate-x-1/2 w-full ${columnClass(pathname)} z-40 px-gutter-md pt-gutter-sm`}
+      style={{ paddingBottom: "calc(12px + var(--inset-b))" }}
     >
-      <div className="grid grid-cols-5 items-center">
+      <div className="pointer-events-auto mx-auto grid max-w-[400px] grid-cols-5 items-center rounded-full border border-black/[0.07] bg-white/85 px-gutter-sm py-gutter-xs shadow-[0_8px_30px_rgba(0,0,0,0.08)] backdrop-blur-xl">
         {TABS.map(({ href, key, icon }) => {
           const on = active === href;
           if (href === "/scan")
@@ -197,7 +197,7 @@ export function BottomNav() {
               key={href}
               href={href}
               aria-current={on ? "page" : undefined}
-              className={`flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs ${on ? "text-primary" : "text-on-surface-variant hover:text-on-surface"}`}
+              className={`flex flex-col items-center justify-center gap-gutter-xs rounded-full py-gutter-xs ${on ? "bg-primary/10 text-primary" : "text-on-surface-variant hover:text-on-surface"}`}
             >
               <Sym name={icon} className="text-[22px]" fill={on} />
               <span className={`font-label text-label-sm${on && (href === "/tracking" || href === "/saved") ? " text-primary" : ""}`}>{t(key)}</span>
@@ -538,10 +538,10 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
     >
       <div
         ref={panel}
-        className={`max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-t-3xl bg-bg px-4 pb-[calc(1.5rem+var(--inset-b))] pt-2 shadow-[var(--shadow-lift)] transition-transform duration-500 ease-[var(--ease-drawer)] [@starting-style]:translate-y-full ${closing ? "translate-y-full" : ""}`}
+        className={`max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-t-3xl bg-white px-4 pb-[calc(1.5rem+var(--inset-b))] pt-2 shadow-[var(--shadow-lift)] transition-transform duration-500 ease-[var(--ease-drawer)] [@starting-style]:translate-y-full ${closing ? "translate-y-full" : ""}`}
       >
         <div className="cursor-grab touch-none pb-1 pt-1 active:cursor-grabbing" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
-          <div className="mx-auto mb-2 h-1.5 w-11 rounded-full bg-line-strong" aria-hidden="true" />
+          <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-black/15" aria-hidden="true" />
           <div className="mb-3 flex items-center justify-between gap-3">
             <h2 className="text-xl font-semibold">{title}</h2>
             <button type="button" onClick={close} className="pressable grid size-11 place-items-center rounded-full bg-muted" aria-label={t("profiles.close")}>

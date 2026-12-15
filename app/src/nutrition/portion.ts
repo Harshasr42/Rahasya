@@ -100,5 +100,18 @@ export function portionChips(records: NutrientRecord[]): PortionChip[] {
   return chips;
 }
 
+/** The amount that the 0.5×/1×/1.5×/2× presets scale: the declared serving, else the label's 100 g/ml base, else the pack. */
+export function presetBase(records: NutrientRecord[]): { qty: string; unit: QtyUnit } | null {
+  const usable = records.filter((r) => r.declaredValue !== null);
+  const ref = usable[0] ?? records[0];
+  if (!ref) return null;
+  if (ref.servingQty && ref.servingUnit && new Decimal(ref.servingQty).gt(0)) return { qty: ref.servingQty, unit: ref.servingUnit };
+  const bases = new Set(usable.map((r) => r.basis));
+  if (bases.has("per_100g")) return { qty: "100", unit: "g" };
+  if (bases.has("per_100ml")) return { qty: "100", unit: "ml" };
+  if (ref.netQty && ref.netUnit && new Decimal(ref.netQty).gt(0)) return { qty: ref.netQty, unit: ref.netUnit };
+  return null;
+}
+
 /** Default chip: the declared serving when unambiguous, otherwise the first available chip. */
 export const defaultChip = (chips: PortionChip[]): PortionChip | null => chips.find((c) => c.id === "serving" && c.amount) ?? chips[0] ?? null;

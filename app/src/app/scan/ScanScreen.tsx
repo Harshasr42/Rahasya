@@ -505,7 +505,7 @@ export function ScanScreen() {
         )}
         {/* The human check stays mounted across the capture and review phases (its token is single-use). */}
         {!fixture && liveConfigured() && (
-          <div className={signedIn && phase.k === "rows" ? "hidden" : "-mt-section flex justify-center"}>
+          <div className={signedIn && phase.k === "rows" ? "hidden" : "relative flex max-w-full justify-center overflow-hidden"}>
             <Turnstile quiet ref={turnstile} onToken={onToken} onError={() => setTurnstileError(true)} />
           </div>
         )}

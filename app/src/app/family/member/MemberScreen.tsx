@@ -106,8 +106,10 @@ function Preferences({ m, id }: { m: Member; id: TrackedNutrient }) {
 
   async function save() {
     try {
-      if (value.trim() === "") await setReference(m.id, { nutrientId: id, remove: true });
-      else {
+      if (value.trim() === "") {
+        if (!own) return setError(t("fam.form.emptyTarget", { nutrient: t(`nutrient.${id}`) }));
+        await setReference(m.id, { nutrientId: id, remove: true });
+      } else {
         if (!/^\d{1,5}(\.\d{1,3})?$/.test(value) || Number(value) <= 0) return setError(t("fam.form.badNumber", { nutrient: t(`nutrient.${id}`) }));
         await setReference(m.id, {
           nutrientId: id,
@@ -150,7 +152,7 @@ function Preferences({ m, id }: { m: Member; id: TrackedNutrient }) {
               {s("editTargetLabel")} · {t(`nutrient.${id}`)} ({mg ? "mg" : id === "energy" ? "kcal" : "g"})
             </label>
             <div className="flex items-center gap-gutter-sm">
-              <input id="editTarget" inputMode="decimal" value={value} onChange={(e) => setValue(decimalInput(e.target.value, 6, 2))} className="w-28 rounded-md border border-outline-variant bg-surface px-gutter-sm py-gutter-xs font-body text-body-md text-on-surface tabular-nums" />
+              <input id="editTarget" inputMode="decimal" value={value} onChange={(e) => setValue((e.target.value.startsWith("-") ? "-" : "") + decimalInput(e.target.value, 6, 2))} className="w-28 rounded-md border border-outline-variant bg-surface px-gutter-sm py-gutter-xs font-body text-body-md text-on-surface tabular-nums" />
               <button type="button" onClick={() => void save()} className="px-gutter-md py-gutter-xs rounded-full bg-primary text-on-primary font-label text-label-md">{s("saveTargetBtn")}</button>
             </div>
             {error && <p role="alert" className="font-body text-body-sm text-error">{error}</p>}

@@ -25,7 +25,7 @@ export function CandidateCard({ entry, also, onConfirm, confirmLabel, children }
       <div className="flex gap-3">
         {c.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element -- Open Food Facts image host only (validated by the candidate schema)
-          <img src={c.imageUrl} alt="" width={72} height={72} loading="lazy" referrerPolicy="no-referrer" className="size-[72px] shrink-0 rounded-xl border border-line bg-muted object-contain" />
+          <img src={c.imageUrl} alt={title} width={72} height={72} loading="lazy" referrerPolicy="no-referrer" className="size-[72px] shrink-0 rounded-xl border border-line bg-muted object-contain" />
         ) : (
           <span aria-hidden="true" className="grid size-[72px] shrink-0 place-items-center rounded-xl bg-muted text-center text-[11px] leading-tight text-ink-3">
             {t("identity.noImage")}
