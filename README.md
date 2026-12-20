@@ -1,11 +1,12 @@
-# RAHASYA (ರಹಸ್ಯ)
+# Rahasya · ರಹಸ್ಯ
 
-**Packaged-food label intelligence for Indian families and shops.**
+A packaged-food label assistant for Indian families and shops. Change the serving size to see the amount for your portion, how it was calculated, and where the original data came from. Missing values stay unknown rather than becoming zero.
 
-Labels are small, written per 100 g, and silent about *your* portion, *your* child or *your* limit. RAHASYA reads the
-barcode or the label photo and turns the declared values into a decision made in the aisle: portion-based numbers,
-plain-language allergen and additive information, comparable alternatives, and a clear record of where every value
-came from.
+**Try the sample first:** Run the web app locally using the [setup steps](#getting-started). Open **More → Samples**, choose a product, change the portion, and open **How was this calculated?** The built-in samples do not need live-service keys.
+
+**The engineering choice:** AI can help read label text. Regular code does the nutrition arithmetic, and the UI shows where the numbers came from. The [Playwright demo test](app/tests/e2e/demo.spec.ts) includes a sample flow with API requests blocked.
+
+**Project context:** Team Phoenix Bytes submitted Rahasya at HackBites 4.0. The [submission report](app/docs/FINAL-REPORT.md) separates what the team tested live from what was fixture-tested or still needed device testing.
 
 ---
 
@@ -106,12 +107,11 @@ mode (More → Samples) works without them.
 ```bash
 git clone https://github.com/Harshasr42/Rahasya.git
 cd Rahasya/app
-cp .env.example .env.local     # then fill in the values below
 npm ci
 npm run dev                    # http://localhost:3000
 ```
 
-Apply the SQL files in `app/supabase/migrations/` to your Supabase project in order.
+For sample mode, go to **More → Samples** after starting the app. For live mode, copy `.env.example` to `.env.local`, configure the required services, and apply the SQL files in `app/supabase/migrations/` to your Supabase project in order.
 
 ## Configuration
 
