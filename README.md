@@ -2,7 +2,7 @@
 
 A packaged-food label assistant for Indian families and shops. Change the serving size to see the amount for your portion, how it was calculated, and where the original data came from. Missing values stay unknown rather than becoming zero.
 
-**Try the sample first:** Run the web app locally using the [setup steps](#getting-started). Open **More → Samples**, choose a product, change the portion, and open **How was this calculated?** The built-in samples do not need live-service keys.
+**Try the sample first (no API keys or photo needed):** Open the [partly readable label demo](https://rahasya-delta.vercel.app/scan?fixture=partial). Select **Take a photo of the nutrition table** to load the built-in sample, then **Confirm the clear values** → **Continue**. Switch from **1 serving (30 g)** to **Half packet (75 g)** and open the **Total sugars** row to see why it changes from **7.4 g** to **18.4 g**. Protein stays **Not readable**.
 
 **The engineering choice:** AI can help read label text. Regular code does the nutrition arithmetic, and the UI shows where the numbers came from. The [Playwright demo test](app/tests/e2e/demo.spec.ts) includes a sample flow with API requests blocked.
 
@@ -102,7 +102,7 @@ app/
 ## Getting started
 
 **Prerequisites:** Node.js 20+ and npm. A Supabase project and API keys are needed for live mode; the built-in sample
-mode (More → Samples) works without them.
+mode works without them.
 
 ```bash
 git clone https://github.com/Harshasr42/Rahasya.git
@@ -111,7 +111,7 @@ npm ci
 npm run dev                    # http://localhost:3000
 ```
 
-For sample mode, go to **More → Samples** after starting the app. For live mode, copy `.env.example` to `.env.local`, configure the required services, and apply the SQL files in `app/supabase/migrations/` to your Supabase project in order.
+For sample mode, open `http://localhost:3000/scan?fixture=partial` after starting the app and follow the demo steps above. For live mode, copy `.env.example` to `.env.local`, configure the required services, and apply the SQL files in `app/supabase/migrations/` to your Supabase project in order.
 
 ## Configuration
 
