@@ -2681,6 +2681,7 @@
     "label_inconsistent": "The label contradicts itself. Check the packet.",
     "over_limit": "{nutrient}: this portion ({portion}) is over {limit} a day ({source}).",
     "over_limit_today": "{nutrient}: {today} today + {portion} = {total}, over {limit} a day ({source}).",
+    "not_this_label": "Nothing found, but this isn’t from your packet’s own label. Check the packet.",
     "no_ingredients_allergen": "No ingredient list, so allergens can’t be checked.",
     "no_ingredients_diet": "No ingredient list, so the diet can’t be checked.",
     "not_declared": "The label doesn’t give {nutrient} ({limit} a day limit set).",

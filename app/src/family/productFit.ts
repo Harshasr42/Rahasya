@@ -31,6 +31,8 @@ export type FitReason =
   | { kind: "label_inconsistent" }
   | { kind: "child"; flag: ChildFlag; evidence: string[] }
   | { kind: "over_limit"; nutrientId: TrackedNutrient; today: string | null; portion: string; total: string; ref: ResolvedReference }
+  /** Nothing was found, but not in a trusted record of this very product. */
+  | { kind: "not_this_label" }
   | { kind: "no_ingredients"; about: "allergen" | "diet" }
   | { kind: "not_declared"; nutrientId: TrackedNutrient; ref: ResolvedReference };
 
@@ -47,13 +49,17 @@ export interface FitProduct {
   allergenTags?: string[] | null;
   tracesTags?: string[] | null;
   sanity: Pick<SanityResult, "state"> | null;
+  /** false: the words come from a web page, another pack or one person's entry. They may warn, never clear. */
+  clears?: boolean;
+  /** Estimated amounts are never held against a member's limit. */
+  estimated?: boolean;
   /** This portion's amounts (amountsFor). */
   amounts: Record<TrackedNutrient, LoggedAmount>;
 }
 
 const DIET_RULES: readonly string[] = ["veg", "egg", "jain", "vegan"];
 const isLimit = (r: ResolvedReference) => r.type === "upper_limit" || r.type === "personal_limit";
-const ORDER: Record<FitReason["kind"], number> = { allergen: 0, diet: 1, label_inconsistent: 2, child: 3, over_limit: 4, diet_may_contain: 5, no_ingredients: 6, not_declared: 7 };
+const ORDER: Record<FitReason["kind"], number> = { allergen: 0, diet: 1, label_inconsistent: 2, child: 3, over_limit: 4, diet_may_contain: 5, no_ingredients: 6, not_this_label: 7, not_declared: 8 };
 const AVOID: readonly FitReason["kind"][] = ["allergen", "diet"];
 
 const CHILD_WARNING = /not\s+(?:recommended|suitable|meant|intended)\s+for\s+(?:young\s+)?(children|kids|infants)[^.;]*/gi;
@@ -103,6 +109,7 @@ export function memberFit(p: FitProduct, m: FitMember, today?: Record<TrackedNut
     if (a.state === "present" || a.state === "may_contain") reasons.push({ kind: "allergen", group: g, state: a.state, evidence: a.evidence });
     else if (a.state === "insufficient") allergenUnknown = true;
   }
+  if (p.clears === false && !allergenUnknown) reasons.push({ kind: "not_this_label" });
   if (allergenUnknown) reasons.push({ kind: "no_ingredients", about: "allergen" });
 
   if (DIET_RULES.includes(m.diet)) {
@@ -115,7 +122,7 @@ export function memberFit(p: FitProduct, m: FitMember, today?: Record<TrackedNut
   if (p.sanity?.state === "suspicious") reasons.push({ kind: "label_inconsistent" });
   reasons.push(...childFlags(p, m));
 
-  for (const id of opts.limits === false ? [] : TRACKED) {
+  for (const id of opts.limits === false || p.estimated ? [] : TRACKED) {
     const ref = resolveReference(m, id);
     if (!ref || !isLimit(ref)) continue;
     const portion = p.amounts[id]?.value ?? null;

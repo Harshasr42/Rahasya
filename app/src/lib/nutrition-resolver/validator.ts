@@ -91,6 +91,11 @@ export function applyBasisFix(records: NutrientRecord[], fix: BasisFix): Nutrien
   return records.map((r) => (r.basis === fix.from && fix.nutrients.includes(r.nutrientId) ? { ...r, basis: fix.to } : r));
 }
 
+/** Lowest and highest value of the estimated records (always per 100 g). */
+export function per100Ranges(records: NutrientRecord[]): Partial<Record<NutritionField, { low: number; high: number }>> {
+  return Object.fromEntries(records.flatMap((r) => (r.range && FIELD_OF[r.nutrientId] ? [[FIELD_OF[r.nutrientId]!, { low: Number(r.range.low), high: Number(r.range.high) }]] : [])));
+}
+
 /** The records per 100 g or 100 ml, in the payload's units. A value that cannot be put on that basis stays out. */
 export function per100Values(records: NutrientRecord[]): { basis: "per_100g" | "per_100ml" | null; values: Partial<Record<NutritionField, number>> } {
   const found = new Map<NutritionField, { value: Decimal; qty: "g" | "ml" }>();

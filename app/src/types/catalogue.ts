@@ -41,5 +41,5 @@ export interface CatalogueProduct {
 }
 
 export type ExtractResult =
-  | { status: "ok"; scanId: string; product: ProductInfo; nutrients: NutrientRecord[]; pack?: PackText; isSample?: boolean }
+  | { status: "ok"; scanId: string; product: ProductInfo; nutrients: NutrientRecord[]; pack?: PackText; isSample?: boolean; /** Every label check passed: usable before the user confirms. */ accepted?: boolean; /** Rows had the wrong "per" and were corrected: ask the user to check. */ basisFixed?: boolean }
   | { status: "retake"; issues: string[]; isSample?: boolean };

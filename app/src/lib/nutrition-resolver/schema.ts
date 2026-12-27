@@ -67,6 +67,8 @@ export const ProductNutritionPayloadZ = z.strictObject({
   fiber_g: amount.optional(),
   trans_fat_g: amount.optional(),
   cholesterol_mg: amount.optional(),
+  /** Estimates only: how far the value could be off. */
+  ranges: z.partialRecord(z.enum(NUTRITION_FIELDS), z.strictObject({ low: z.number().min(0), high: z.number().min(0) })).optional(),
   serving_size_g: z.number().positive().finite().optional(),
   serving_label: z.string().max(40).optional(),
 

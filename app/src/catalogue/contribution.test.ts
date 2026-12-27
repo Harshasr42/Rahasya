@@ -61,6 +61,13 @@ describe("contributionFromScan", () => {
     expect(contributionFromScan({ ...product, fssaiLicence: "1001" }, [confirmed])?.market).toBe("INDIA");
     expect(validateContribution(body).ok).toBe(true);
   });
+  it("a decoded label shares its ingredients and allergens; text with a contact detail is left out, the values still go", () => {
+    const row = { ...confirmed, extractionState: "awaiting_confirmation" as const };
+    const pack = { ingredients: "Malted barley, sugar", allergenStatement: "Contains barley, milk", mayContainStatement: "Care: help@brand.example", vegMark: "green" as const, claims: ["Tasty"], bestBefore: "12/2027", mfgDate: "01/2027", unreadable: [] };
+    const r = validateContribution(contributionFromScan(product, [row], [row], pack));
+    expect(r.ok && r.row).toMatchObject({ ingredientsText: "Malted barley, sugar", allergenStatement: "Contains barley, milk", mayContainStatement: null });
+    expect(JSON.stringify(r)).not.toMatch(/2027|green|Tasty|brand\.example/);
+  });
   it("nothing to share without a GTIN, a pack size, a name or a confirmed value", () => {
     expect(contributionFromScan({ ...product, barcode: null }, [confirmed])).toBeNull();
     expect(contributionFromScan({ ...product, netQty: null }, [confirmed])).toBeNull();

@@ -145,6 +145,8 @@ export function applyCorrection(
 /** The user confirms a value as shown on the pack. */
 export function confirmRecord(r: NutrientRecord): NutrientRecord {
   if (r.declaredValue === null || r.extractionState === "needs_review") return r;
+  // An estimate, or another pack's value, is not on this packet: agreeing with it cannot make it a label value.
+  if (r.source === "estimate" || r.source === "other_pack") return r;
   // An external record confirmed against the user's own packet keeps its source (open_food_facts).
   if (r.extractionState !== "awaiting_confirmation" && r.extractionState !== "external_record") return r;
   return { ...r, extractionState: "user_confirmed", evidenceStatus: "user_confirmed_against_package" };

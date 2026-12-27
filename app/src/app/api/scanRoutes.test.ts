@@ -15,6 +15,8 @@ const m = vi.hoisted(() => ({
   rpcCalls: 0,
   findings: [] as { nutrients: string[] }[],
   packStored: false,
+  after: [] as Promise<void>[],
+  shared: [] as unknown[],
 }));
 
 function chain(table: string) {
@@ -57,7 +59,9 @@ vi.mock("@/nutrition/extraction", () => ({
     o.retake ? { status: "retake", issues: ["blur"] } : { status: "ok", product: { name: "Millet Cereal" }, nutrients: o.nutrients ?? [{ nutrientId: "protein" }], pack: PACK },
   toPackText: () => PACK,
 }));
-vi.mock("@/nutrition/sanity", () => ({ checkSanity: () => ({ findings: m.findings }) }));
+vi.mock("@/nutrition/sanity", async (orig) => ({ ...(await orig<object>()), checkSanity: () => ({ findings: m.findings, state: m.findings.length ? "suspicious" : "consistent" }) }));
+vi.mock("next/server", () => ({ after: (f: () => Promise<void>) => void m.after.push(f()) }));
+vi.mock("@/catalogue/share", () => ({ shareContribution: async (_c: unknown, row: unknown) => (m.shared.push(row), { ok: true }) }));
 vi.mock("@/lib/scanRows", () => ({
   NUT_COLS: "*",
   SCAN_COLS: "*",
@@ -93,6 +97,8 @@ beforeEach(() => {
   m.rpcCalls = 0;
   m.findings = [];
   m.packStored = false;
+  m.after = [];
+  m.shared = [];
   m.extract.mockReset().mockResolvedValue({ ok: true, model: "mock-model", output: { product: {} } });
 });
 
@@ -151,6 +157,29 @@ describe("POST /api/extract (AI mocked)", () => {
     m.hitOk = false;
     expect((await send()).status).toBe(429);
     expect(m.extract).not.toHaveBeenCalled();
+  });
+
+  describe("a label that passes every check", () => {
+    const label = (state = "awaiting_confirmation") => m.extract.mockResolvedValue({ ok: true, model: "mock-model", output: { product: {}, nutrients: [rec({ extractionState: state as never })] } });
+    const saved = () => (m.writes.find((w) => w.table === "scan_nutrients" && w.op === "insert")?.value as { evidenceStatus?: string }[])[0];
+    it("is usable at once, and says so", async () => {
+      label();
+      expect(await (await send()).json()).toMatchObject({ accepted: true });
+      expect(saved().evidenceStatus).toBe("live_decoded");
+    });
+    it("a doubtful row keeps the whole label waiting for the user, and nothing is shared", async () => {
+      label("needs_review");
+      expect(await (await send({ share: "1", barcode: "8901063011236" })).json()).toMatchObject({ accepted: false });
+      expect(saved().evidenceStatus).not.toBe("live_decoded");
+      expect(m.shared).toEqual([]);
+    });
+    it("is shared only with share=1 and a real barcode", async () => {
+      label();
+      await send({ barcode: "8901063011236" });
+      await send({ share: "1" });
+      await send({ share: "1", barcode: "2000000000015" });
+      expect(m.after).toEqual([]);
+    });
   });
 
   describe("T4 second read", () => {

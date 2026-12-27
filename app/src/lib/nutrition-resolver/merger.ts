@@ -10,7 +10,7 @@ import { compareNutrient } from "@/nutrition/labelVerify";
 import type { ProductInfo } from "@/contracts";
 import type { NutrientId, NutrientRecord } from "@/types/nutrition";
 import { BADGE, FIELD_OF, gs1Prefix, ORIGINS, type Origin, type ProductNutritionPayload, type SourceLayer } from "./schema";
-import { per100Values } from "./validator";
+import { per100Ranges, per100Values } from "./validator";
 
 type Facts = Partial<Pick<ProductInfo, "name" | "brand" | "variant" | "netQty" | "netUnit" | "servingQty" | "servingUnit" | "category" | "fssaiLicence">>;
 
@@ -26,6 +26,10 @@ export interface LayerResult {
   tracesTags?: string[];
   /** Different people who read the same values (origin "matched_people"). */
   people?: number;
+  /** The pack the values belong to, e.g. "120 g" (origin "other_pack"). */
+  fromPack?: string;
+  /** Pages the values were read from (origin "web"); shown with them. */
+  links?: { title: string; url: string }[];
 }
 type From = { layer: SourceLayer; origin: Origin };
 
@@ -42,6 +46,9 @@ export interface Merged {
   clears: boolean;
   /** Sources kept out of the gaps because they disagree, with the nutrients that differ (empty: too little in common). */
   refused: { origin: Origin; nutrients: NutrientId[] }[];
+  /** Set when any value shown comes from another pack size. */
+  fromPack: string | null;
+  links: { title: string; url: string }[];
 }
 
 /** Records of this very barcode that the app already trusts to answer "nothing found". One person's entry is not enough. */
@@ -125,6 +132,8 @@ export function mergeLayers(results: LayerResult[]): Merged {
     warn: { ingredients: listed.map((r) => r.ingredients!.trim()).join(". ") || null, allergenTags: tags("allergenTags"), tracesTags: tags("tracesTags") },
     clears: listed.some((r) => CLEARS.includes(r.origin)),
     refused,
+    fromPack: Object.values(sources).some((s) => s.origin === "other_pack") ? (words.find((r) => r.origin === "other_pack")?.fromPack ?? null) : null,
+    links: words.flatMap((r) => r.links ?? []),
   };
 }
 
@@ -157,6 +166,7 @@ export function toPayload(m: Merged, barcode: string | null): ProductNutritionPa
   }
   if (m.ingredients) field_sources.ingredients_raw = { layer: m.ingredients.layer, origin: m.ingredients.origin };
   // The badge is the weakest one among the values shown: one estimated number is not covered by a matched record.
+  const ranges = per100Ranges(m.nutrients);
   const badges = [lead, ...Object.values(m.sources)].map((s) => BADGE[s.origin]);
   const badge = (["estimated", "live_decoded", "verified"] as const).find((b) => badges.includes(b))!;
   const alerts = allergenAlerts(m.warn);
@@ -177,6 +187,7 @@ export function toPayload(m: Merged, barcode: string | null): ProductNutritionPa
     fat_g: values.fat_g ?? null,
     saturated_fat_g: values.saturated_fat_g ?? null,
     sodium_mg: values.sodium_mg ?? null,
+    ...(Object.keys(ranges).length ? { ranges } : {}),
     ...(values.fiber_g !== undefined ? { fiber_g: values.fiber_g } : {}),
     ...(values.trans_fat_g !== undefined ? { trans_fat_g: values.trans_fat_g } : {}),
     ...(values.cholesterol_mg !== undefined ? { cholesterol_mg: values.cholesterol_mg } : {}),

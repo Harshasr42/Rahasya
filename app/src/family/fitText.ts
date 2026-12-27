@@ -22,6 +22,8 @@ export function fitLine(r: FitReason): string {
     }
     case "no_ingredients":
       return t(r.about === "allergen" ? "fit.no_ingredients_allergen" : "fit.no_ingredients_diet");
+    case "not_this_label":
+      return t("fit.not_this_label");
     case "not_declared":
       return t("fit.not_declared", { nutrient: t(`nutrient.${r.nutrientId}`), limit: show(r.nutrientId, r.ref.value) });
   }

@@ -10,6 +10,12 @@ import { checkSanity } from "@/nutrition/sanity";
 import { applySecondRead, secondReadTargets } from "@/nutrition/secondRead";
 import { NUT_COLS, packStored, packToRow, recordToRow, rowToRecord, scanCols, type ScanNutrientRow, type ScanRow } from "@/lib/scanRows";
 import { loadScan } from "@/lib/loaders";
+import { acceptLabel, fixBasis } from "@/lib/nutrition-resolver/layers/layer4-vision";
+import { validateContribution } from "@/catalogue/contribution";
+import { contributionFromScan } from "@/catalogue/fromScan";
+import { shareContribution } from "@/catalogue/share";
+import { checkBarcode } from "@/products/barcode";
+import { after } from "next/server";
 
 // POST handlers are never cached; responses also send Cache-Control: no-store (doc 05 §5).
 // 60 s: the first read plus at most one T4 second read, each inside the provider's own budget (≤ 25 s).
@@ -117,7 +123,9 @@ export async function POST(req: Request): Promise<Response> {
   }
 
   // T4: at most ONE second read, only for rows the T2 cross-checks flagged or mapping left as needs_review. It uses quota.
-  let nutrients = mapped.nutrients;
+  // Rows whose "per" the label itself disproves are corrected first, which also saves the second read they would cause.
+  const basis = fixBasis(mapped.nutrients, mapped.pack);
+  let nutrients = basis.nutrients;
   let secondRead: { status: "done"; agreed: string[]; disagreed: string[] } | { status: "skipped"; reason: "quota" | "provider"; fields: string[] } | undefined;
   const targets = secondReadTargets(nutrients, checkSanity(nutrients, mapped.pack?.ingredients ?? null, mapped.pack ?? {}));
   if (targets.length) {
@@ -137,12 +145,30 @@ export async function POST(req: Request): Promise<Response> {
     }
   }
 
+  // A label that passes every check can be used at once (live_decoded); anything doubtful waits for the user, as before.
+  const label = acceptLabel(nutrients, mapped.pack, basis.fixed);
+  nutrients = label.nutrients;
+
   const ins = await caller.db.from("scan_nutrients").insert(nutrients.map((n) => recordToRow(n, scanRow.id))).select(NUT_COLS);
   if (ins.error) return fail(500, "db_error", "Could not save the scan.");
   await caller.db.from("extract_idempotency").upsert({ household_id: caller.householdId, key: idempotencyKey, scan_id: scanRow.id });
 
+  // Shared with other users only when the app says so (share=1: the Privacy switch) and every check passed. Product facts
+  // only (contribution.ts refuses the rest); after the answer, so it never delays or breaks a scan.
+  const code = checkBarcode(String(form.get("barcode") ?? ""));
+  if (label.accepted && form.get("share") === "1" && code.kind === "gtin") {
+    const entry = validateContribution(contributionFromScan({ ...mapped.product, barcode: code.code }, nutrients, nutrients, mapped.pack));
+    if (entry.ok)
+      after(async () => {
+        const shared = (await hit(caller, "catalogue_contribute_day", 86_400, 20)) ? await shareContribution(caller, entry.row) : null;
+        if (shared && !shared.ok) console.error(JSON.stringify({ route: "extract", step: "share", error: shared.reason }));
+      });
+  }
+
   return json({
     status: "ok",
+    accepted: label.accepted,
+    ...(basis.fixed ? { basisFixed: true } : {}),
     scanId: scanRow.id,
     product: mapped.product,
     nutrients: (ins.data as unknown as ScanNutrientRow[]).map((n) => rowToRecord(n, scanRow)),

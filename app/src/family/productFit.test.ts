@@ -37,6 +37,18 @@ describe("productFit — Avoid", () => {
   });
 });
 
+describe("words that are not from this very label (web, another pack, one person)", () => {
+  it("may warn, but never say nothing was found, whoever asks", () => {
+    expect(memberFit(product({ clears: false, ingredients: "Wheat flour, milk solids" }), member({ allergens: ["milk"] })).state).toBe("avoid");
+    for (const m of [member({ allergens: ["milk"] }), member({ diet: "jain" }), member()]) expect(memberFit(product({ clears: false }), m)).toMatchObject({ state: "check", reasons: [{ kind: "not_this_label" }] });
+  });
+  it("an estimate is never held against a member's limit", () => {
+    const m = member({ references: [{ nutrientId: "sodium", type: "personal_limit", value: "0.1", label: "your_limit" }] as never });
+    const over = (estimated: boolean) => memberFit(product({ estimated }), m).reasons.some((r) => r.kind === "over_limit");
+    expect([over(false), over(true)]).toEqual([true, false]);
+  });
+});
+
 describe("productFit — Check", () => {
   it("allergy but no ingredient list → check, never fits", () => {
     const f = memberFit(product({ ingredients: null }), member({ allergens: ["milk"] }));

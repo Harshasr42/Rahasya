@@ -130,6 +130,8 @@ export interface NutrientRecord {
   capturedAt: string;
   /** Kept when a user corrects an extracted value (TC-PROV-02). */
   originalExtracted?: OriginalValue;
+  /** Estimates only: the lowest and highest value the ingredient order allows, in the declared unit and basis. */
+  range?: { low: string; high: string };
   /** Internal only — never displayed (patch 1). */
   modelConfidence?: number;
 }

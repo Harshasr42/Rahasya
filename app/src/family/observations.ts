@@ -78,7 +78,7 @@ export interface WeekInsight {
   swap: Swap | null;
 }
 
-const SWAP_BLOCKERS: readonly FitReason["kind"][] = ["allergen", "diet", "diet_may_contain", "no_ingredients", "label_inconsistent", "child"];
+const SWAP_BLOCKERS: readonly FitReason["kind"][] = ["allergen", "diet", "diet_may_contain", "no_ingredients", "not_this_label", "label_inconsistent", "child"];
 const NO_AMOUNTS = Object.fromEntries(TRACKED.map((id) => [id, { value: null, formula: null }])) as Record<TrackedNutrient, LoggedAmount>;
 
 /** The catalogue product a log entry came from: "cat:<id>", or "off:<barcode>" when the catalogue has that barcode. */

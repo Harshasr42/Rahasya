@@ -46,6 +46,7 @@ function dec(s: string | null | undefined): Decimal | null {
   }
 }
 
+const LABELLED: readonly NutrientRecord["source"][] = ["open_food_facts", "community", "web", "other_pack", "estimate"];
 /** Only values in these states (or catalogue/manufacturer sources) may enter maths (doc 03 §4 E). */
 export function isCalculable(r: NutrientRecord): BlockReason | null {
   if (r.declaredValue === null) return r.unavailableReason ?? "not_extracted";
@@ -54,9 +55,11 @@ export function isCalculable(r: NutrientRecord): BlockReason | null {
   if (r.extractionState === "needs_review") return "needs_review";
   const trustedSource = r.source === "catalogue_double_transcription" || r.source === "manufacturer";
   const confirmed = r.extractionState === "user_confirmed" || r.extractionState === "corrected_by_user";
-  // External community values are usable only as labelled external records from that exact source.
-  const external = r.extractionState === "external_record" && (r.source === "open_food_facts" || r.source === "community");
-  if (!confirmed && !trustedSource && !external) return "not_confirmed";
+  // Values that are not the user's own are usable only as labelled external records.
+  const external = r.extractionState === "external_record" && LABELLED.includes(r.source);
+  // A photo value the user has not confirmed yet counts only when every label check passed (layer4-vision.ts).
+  const decoded = r.extractionState === "awaiting_confirmation" && r.evidenceStatus === "live_decoded" && r.source === "package_photo";
+  if (!confirmed && !trustedSource && !external && !decoded) return "not_confirmed";
   const v = dec(r.declaredValue);
   if (v === null || v.isNegative()) return "needs_review";
   if (r.basis === null) return "basis_unclear";
