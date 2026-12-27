@@ -1,7 +1,9 @@
 // Community records → candidates and Quick View records: agreed version first, conflicts show no values, a single entry
 // is labelled as one user's, and nothing ever carries a contributor id.
 import { describe, expect, it } from "vitest";
-import { communityCandidate, communityProducts, isAgreedCommunity, type ContributionRow, type VersionRow } from "./community";
+import { communityCandidate, communityProducts, createCommunityAdapter, isAgreedCommunity, type ContributionRow, type VersionRow } from "./community";
+import { catalogueToCurrent } from "@/lib/productView";
+import { allergenAlerts } from "@/nutrition/labelIntel";
 import { calculate } from "@/nutrition/engine";
 
 const key = { barcode: "08901063011236", pack_qty: "100", pack_unit: "g" as const, variant_key: "", market: "INDIA" as const, preparation: "as_sold" as const };
@@ -23,6 +25,20 @@ describe("communityProducts", () => {
     expect(p.nutrients[0].declaredValue).toBe("26");
     expect(isAgreedCommunity(p)).toBe(true);
     expect(communityProducts([version(1, { value_sources: { total_sugars: { basis: "admin", agreeing: 1 } } })], [])[0].evidenceStatus).toBe("community_admin");
+  });
+  it("label text agreed by two people reaches the allergy check; one person's text never does", () => {
+    const [p] = communityProducts([version(1, { ingredients_text: "Wheat flour, sugar", allergen_statement: "Contains wheat", may_contain_statement: "May contain milk" })], []);
+    const state = (id: string) => allergenAlerts(catalogueToCurrent(p)).find((a) => a.id === id)?.state;
+    expect([state("wheat_gluten"), state("milk"), state("peanut")]).toEqual(["present", "may_contain", "not_found"]);
+    const single = communityProducts([], [{ ...contrib("a"), ingredients_text: "Wheat flour, sugar" } as ContributionRow])[0];
+    expect(allergenAlerts(catalogueToCurrent(single)).every((a) => a.state === "insufficient")).toBe(true);
+  });
+  it("still reads versions while the 0009 text columns do not exist", async () => {
+    const asked: string[] = [];
+    const db = { from: (table: string) => ({ select: (cols: string) => ({ eq: async () => (asked.push(cols), table === "contributions" ? { data: [], error: null } : cols.includes("ingredients_text") ? { data: null, error: { code: "42703" } } : { data: [version(1)], error: null }) }) }) };
+    const r = await createCommunityAdapter(() => db as never).lookup("8901063011236", new AbortController().signal);
+    expect(r.kind).toBe("found");
+    expect(asked).toHaveLength(3);
   });
   it("entries that conflict show NO values", () => {
     const [p] = communityProducts([], [contrib("a", { status: "conflict" }), contrib("bb")]);

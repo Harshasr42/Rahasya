@@ -15,10 +15,12 @@ import type { SourceHit } from "./types";
 import { catalogueNutrition } from "./catalogue";
 
 export const VERSION_SELECT = "id,version,barcode,pack_qty,pack_unit,variant_key,market,preparation,name,brand,variant,category_tags,basis,nutrients,value_sources,created_at";
+/** Label text two people agreed on (0009). Only a published version carries it: one person's list proves nothing yet. */
+export const VERSION_TEXT_SELECT = "ingredients_text,allergen_statement,may_contain_statement";
 export const CONTRIBUTION_PUBLIC_SELECT = "id,barcode,pack_qty,pack_unit,variant_key,market,preparation,name,brand,variant,category_tags,nutrients,status,created_at";
 
 type KeyCols = { barcode: string; pack_qty: number | string; pack_unit: "g" | "ml"; variant_key: string; market: "INDIA" | "OTHER" | "UNKNOWN"; preparation: "as_sold" | "prepared" };
-export type VersionRow = KeyCols & { id: string; version: number; name: string; brand: string | null; variant: string | null; category_tags: string[] | null; basis: "community_agreement" | "admin"; nutrients: ContribNutrient[]; value_sources: Record<string, { basis: string; agreeing: number }>; created_at: string };
+export type VersionRow = KeyCols & { id: string; version: number; name: string; brand: string | null; variant: string | null; category_tags: string[] | null; basis: "community_agreement" | "admin"; nutrients: ContribNutrient[]; value_sources: Record<string, { basis: string; agreeing: number }>; created_at: string; ingredients_text?: string | null; allergen_statement?: string | null; may_contain_statement?: string | null };
 export type ContributionRow = KeyCols & { id: string; name: string; brand: string | null; variant: string | null; category_tags: string[] | null; nutrients: ContribNutrient[]; status: "unconfirmed" | "conflict" | "agreed"; created_at: string };
 
 const keyOf = (r: KeyCols) => [r.barcode, new Decimal(r.pack_qty).toString(), r.pack_unit, r.variant_key, r.market, r.preparation].join("|");
@@ -81,7 +83,11 @@ export function communityProducts(versions: VersionRow[], contributions: Contrib
     if (out.has(k)) continue;
     const evidence: EvidenceStatus = Object.values(v.value_sources ?? {}).some((s) => s.basis === "admin") ? "community_admin" : "community_agreed";
     const pack = { qty: new Decimal(v.pack_qty).toString(), unit: v.pack_unit };
-    out.set(k, product(`com:v:${v.id}`, v, evidence, records(`com:v:${v.id}`, v.nutrients, evidence, pack, v.created_at), v.created_at));
+    out.set(k, {
+      ...product(`com:v:${v.id}`, v, evidence, records(`com:v:${v.id}`, v.nutrients, evidence, pack, v.created_at), v.created_at),
+      ingredients: v.ingredients_text ?? null,
+      allergensDeclared: [v.allergen_statement, v.may_contain_statement].filter(Boolean).join(". ") || null,
+    });
   }
   const byKey = new Map<string, ContributionRow[]>();
   for (const c of contributions) byKey.set(keyOf(c), [...(byKey.get(keyOf(c)) ?? []), c]);
@@ -139,7 +145,12 @@ export function createCommunityAdapter(getDb: () => CommunityDb | null): SourceA
       const gtin = canonicalGtin(code);
       if (!db) return { kind: "not_configured" };
       if (!gtin) return { kind: "not_found" };
-      const [v, c] = await Promise.all([db.from("catalogue_versions").select(VERSION_SELECT).eq("barcode", gtin), db.from("contributions").select(CONTRIBUTION_PUBLIC_SELECT).eq("barcode", gtin)]);
+      const versions = async () => {
+        const r = await db.from("catalogue_versions").select(`${VERSION_SELECT},${VERSION_TEXT_SELECT}`).eq("barcode", gtin);
+        // Before 0009 the text columns are not there: read the versions without them.
+        return (r.error as { code?: string } | null)?.code === "42703" ? db.from("catalogue_versions").select(VERSION_SELECT).eq("barcode", gtin) : r;
+      };
+      const [v, c] = await Promise.all([versions(), db.from("contributions").select(CONTRIBUTION_PUBLIC_SELECT).eq("barcode", gtin)]);
       // A table that is not migrated yet means this source is simply not there.
       const missing = (e: unknown) => !!e && ["42P01", "PGRST205"].includes((e as { code?: string }).code ?? "");
       if (missing(v.error) || missing(c.error)) return { kind: "not_configured" };

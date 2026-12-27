@@ -25,6 +25,9 @@ export const SOURCE_KEY: Record<Source, string> = {
   manufacturer: "scan.fromManufacturer",
   open_food_facts: "scan.fromOpenFoodFacts",
   community: "scan.fromCommunity",
+  web: "scan.fromWeb",
+  other_pack: "scan.fromOtherPack",
+  estimate: "scan.fromEstimate",
 };
 export const sourceLabel = (s: Source) => t(SOURCE_KEY[s]);
 

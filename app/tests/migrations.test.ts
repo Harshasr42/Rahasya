@@ -133,3 +133,36 @@ describe("migration 0007 shared catalogue (static; behaviour: supabase/checks/pg
     expect(r7).not.toMatch(/drop table if exists public\.external_product_cache/);
   });
 });
+
+describe("migration 0009 product resolver (static; behaviour: supabase/checks/pglite-0009.mjs)", () => {
+  const m9 = strip(read("migrations/0009_product_resolver.sql"));
+  const r9 = strip(read("rollback/0009_rollback.sql"));
+  it("one transaction; never touches household, scan, log or curated tables, and deletes no rows", () => {
+    for (const sql of [m9, r9]) {
+      expect(sql.trim().startsWith("begin;")).toBe(true);
+      expect(sql.trim().endsWith("commit;")).toBe(true);
+      expect(sql).not.toMatch(/alter table public\.(scans|scan_nutrients|households|profiles|log_entries|catalogue_products)/i);
+      expect(sql).not.toMatch(/\bdelete\s+from\b|\btruncate\b/i);
+    }
+  });
+  it("the search, consensus input and web checks are for the server only", () => {
+    for (const f of ["find_cached_products(text, text, int)", "consensus_pool(text, numeric, text, text, text, text)"]) {
+      expect(m9).toContain(`revoke execute on function public.${f} from public, anon, authenticated;`);
+      expect(m9).toContain(`grant execute on function public.${f} to service_role;`);
+    }
+    expect(m9).toMatch(/alter table public\.resolver_web_checks enable row level security/);
+    expect(m9).toMatch(/revoke all on table public\.resolver_web_checks from public, anon, authenticated/);
+  });
+  it("web checks keep a barcode, a date and yes/no: nothing from the search results", () => {
+    const def = /create table if not exists public\.resolver_web_checks \(([\s\S]*?)\n\);/.exec(m9)?.[1] ?? "";
+    expect(def.trim().split("\n").map((l) => l.trim().split(/\s+/)[0])).toEqual(["barcode", "checked_at", "found"]);
+  });
+  it("shared label text: clients never get contributor_id, and the database refuses contact details and image data itself", () => {
+    for (const g of m9.matchAll(/grant (select|insert) \(([^)]*)\) on public\.contributions/g)) expect(g[2]).toBe("ingredients_text, allergen_statement, may_contain_statement");
+    expect(m9.match(/!~\* '@\|https\?:\|www\\\.\|data:\|base64/g)).toHaveLength(3);
+  });
+  it("the rollback removes what 0009 added and keeps cached products, entries and versions", () => {
+    for (const c of ["ingredients_text", "allergen_statement", "may_contain_statement", "search_text"]) expect(r9).toContain(`drop column if exists ${c}`);
+    expect(r9.match(/drop table if exists public\.(\w+)/g)).toEqual(["drop table if exists public.resolver_web_checks"]);
+  });
+});

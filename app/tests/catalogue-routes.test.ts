@@ -71,6 +71,14 @@ describe("/api/catalogue/contribute", () => {
     const ins = s.inserts.find((i) => (i as { table: string }).table === "contributions") as { row: Record<string, unknown> };
     expect(ins.row).toMatchObject({ barcode: "08901063011236", pack_qty: "100", pack_unit: "g", variant_key: "", market: "INDIA" });
     expect(Object.keys(ins.row)).not.toContain("status");
+    expect(Object.keys(ins.row).filter((k) => /_text|_statement/.test(k))).toEqual([]); // columns of 0009 only when there is text
+  });
+  it("stores label text when sent, and refuses a photo or an identifier with nothing written", async () => {
+    expect((await call({ ...good, ingredientsText: "Wheat flour, sugar", allergenStatement: "Contains wheat" })).status).toBe(201);
+    expect((s.inserts[0] as { row: object }).row).toMatchObject({ ingredients_text: "Wheat flour, sugar", allergen_statement: "Contains wheat" });
+    s.inserts = [];
+    for (const bad of [{ photo: "data:image/jpeg;base64,AAAA" }, { userId: "u1" }, { ingredientsText: "mail me@example.org" }]) expect((await call({ ...good, ...bad })).status).toBe(400);
+    expect(s.inserts).toEqual([]);
   });
 });
 

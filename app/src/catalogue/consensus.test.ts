@@ -1,4 +1,4 @@
-// A3: community consensus. Exact printed values only, 3 agreeing accounts at least 3 days old, conflicts kept, the full
+// A3: community consensus. Exact printed values only, 2 agreeing accounts at least 3 days old, conflicts kept, the full
 // identity key must match, versions never overwritten, no contributor trace in what is published.
 import { describe, expect, it } from "vitest";
 import { evaluateConsensus, type ContribNutrient, type IdentityKey, type PoolEntry } from "./consensus";
@@ -32,6 +32,22 @@ const entry = (contributor: string, nutrients: ContribNutrient[], o: Partial<Poo
 const sugar = (r: ReturnType<typeof evaluateConsensus>) => r.version?.nutrients.find((x) => x.nutrientId === "total_sugars")?.value;
 
 describe("evaluateConsensus", () => {
+  it("2 people reading the same printed values publish them; one person never does", () => {
+    const r = evaluateConsensus([entry("a", ESS("25")), entry("b", ESS("25"))], KEY, NOW, null);
+    expect(sugar(r)).toBe("25");
+    expect(r.version?.valueSources.total_sugars).toEqual({ basis: "community_agreement", agreeing: 2 });
+    expect(evaluateConsensus([entry("a", ESS("25"))], KEY, NOW, null).version).toBeNull();
+  });
+  it("the same person twice is still one person", () => {
+    const pool = [entry("a", ESS("25"), { createdAt: "2026-12-01T00:00:00Z" }), entry("a", ESS("25"), { createdAt: "2026-12-05T00:00:00Z" })];
+    expect(evaluateConsensus(pool, KEY, NOW, null)).toMatchObject({ version: null, eligible: [pool[1].id] });
+  });
+  it("those who agree must outnumber those who clash by 2: 3–1 publishes, 2–1 and 3–2 do not", () => {
+    const vote = (yes: number, no: number) => evaluateConsensus([...Array(yes)].map((_, i) => entry(`y${i}`, ESS("25"))).concat([...Array(no)].map((_, i) => entry(`n${i}`, ESS(`${40 + i * 10}`)))), KEY, NOW, null);
+    expect(sugar(vote(3, 1))).toBe("25");
+    expect(vote(2, 1).version).toBeNull();
+    expect(vote(3, 2).version).toBeNull();
+  });
   it("3 identical printed values from 3 accounts publish that exact value", () => {
     const r = evaluateConsensus([entry("a", ESS("25")), entry("b", ESS("25")), entry("c", ESS("25"))], KEY, NOW, null);
     expect(sugar(r)).toBe("25");
@@ -58,32 +74,33 @@ describe("evaluateConsensus", () => {
     expect(r.eligible).toHaveLength(3); // nothing dropped
   });
   it("an account younger than 3 days does not count", () => {
-    const r = evaluateConsensus([entry("a", ESS("25")), entry("b", ESS("25")), entry("c", ESS("25"), { accountCreatedAt: "2026-12-08T00:00:00Z" })], KEY, NOW, null);
-    expect(r.eligible).toHaveLength(2);
+    const r = evaluateConsensus([entry("a", ESS("25")), entry("c", ESS("25"), { accountCreatedAt: "2026-12-08T00:00:00Z" })], KEY, NOW, null);
+    expect(r.eligible).toHaveLength(1);
     expect(r.version).toBeNull();
   });
   it("one contributor counts once: only their latest entry", () => {
     const pool = [entry("a", ESS("25"), { createdAt: "2026-12-01T00:00:00Z" }), entry("a", ESS("26"), { createdAt: "2026-12-05T00:00:00Z" }), entry("a", ESS("25"), { createdAt: "2026-12-02T00:00:00Z" }), entry("b", ESS("25"))];
     const r = evaluateConsensus(pool, KEY, NOW, null);
     expect(r.eligible).toHaveLength(2);
-    expect(r.version).toBeNull();
+    expect(r.version).toBeNull(); // 26 against 25: close, not identical
   });
   it("blocked and rejected entries are ignored; a rejected one is never changed", () => {
-    const pool = [entry("a", ESS("25")), entry("b", ESS("25"), { blocked: true }), entry("c", ESS("25"), { status: "rejected" }), entry("d", ESS("25"))];
+    const pool = [entry("a", ESS("25")), entry("b", ESS("25"), { blocked: true }), entry("c", ESS("25"), { status: "rejected" })];
     const r = evaluateConsensus(pool, KEY, NOW, null);
-    expect(r.eligible).toHaveLength(2);
+    expect(r.eligible).toHaveLength(1);
+    expect(r.version).toBeNull();
     expect(r.statusUpdates.some((u) => u.id === pool[2].id)).toBe(false);
   });
   it("a different market, preparation, pack or variant never agrees", () => {
     for (const other of [{ ...KEY, market: "OTHER" as const }, { ...KEY, preparation: "prepared" as const }, { ...KEY, packQty: "120" }, { ...KEY, variantKey: "cashew" }]) {
-      const r = evaluateConsensus([entry("a", ESS("25")), entry("b", ESS("25")), entry("c", ESS("25"), { key: other })], KEY, NOW, null);
+      const r = evaluateConsensus([entry("a", ESS("25")), entry("c", ESS("25"), { key: other })], KEY, NOW, null);
       expect(r.version, JSON.stringify(other)).toBeNull();
     }
-    expect(evaluateConsensus([entry("a", ESS("25")), entry("b", ESS("25")), entry("c", ESS("25"), { key: { ...KEY, packQty: "100.0" } })], KEY, NOW, null).version).not.toBeNull(); // same pack, written differently
+    expect(evaluateConsensus([entry("a", ESS("25")), entry("c", ESS("25"), { key: { ...KEY, packQty: "100.0" } })], KEY, NOW, null).version).not.toBeNull(); // same pack, written differently
   });
   it("values in a different unit or basis are never compared together", () => {
     const g = (o: Partial<ContribNutrient>) => ESS("25").map((x) => (x.nutrientId === "total_sugars" ? { ...x, ...o } : x));
-    const r = evaluateConsensus([entry("a", ESS("25")), entry("b", ESS("25")), entry("c", g({ basis: "per_100ml" }))], KEY, NOW, null);
+    const r = evaluateConsensus([entry("a", ESS("25")), entry("c", g({ basis: "per_100ml" }))], KEY, NOW, null);
     expect(r.version).toBeNull();
   });
   it("versions are never overwritten: same values → no new version; changed values → a new one", () => {
@@ -114,5 +131,31 @@ describe("evaluateConsensus", () => {
   it("category tags are kept only when every supporting entry agrees", () => {
     const pool = [entry("a", ESS("25")), entry("b", ESS("25")), entry("c", ESS("25"), { categoryTags: ["en:cakes"] })];
     expect(evaluateConsensus(pool, KEY, NOW, null).version?.categoryTags).toEqual([]);
+  });
+});
+
+describe("label text", () => {
+  const LIST = "Refined wheat flour (62%), sugar, palm oil, invert syrup, raising agents (503, 500), salt, emulsifier (322), dough conditioner (223)";
+  const texts = (a: string | null, b: string | null, latest: Parameters<typeof evaluateConsensus>[3] = null) =>
+    evaluateConsensus([entry("a", ESS("25"), { ingredientsText: a, createdAt: "2026-12-01T00:00:00Z" }), entry("b", ESS("25"), { ingredientsText: b, createdAt: "2026-12-02T00:00:00Z" })], KEY, NOW, latest).version;
+
+  it("is published word for word when two people read the same list", () => {
+    expect(texts(LIST, LIST.toUpperCase())?.ingredientsText).toBe(LIST.toUpperCase()); // the newest reading, unedited
+    expect(texts(LIST, null)?.ingredientsText).toBeNull();
+  });
+  it("one missing allergen word stops it, however alike the lists are", () => {
+    const long = `${LIST}, cocoa solids, rice flour, corn starch, vitamins, iron, zinc, calcium, vanilla`;
+    expect(texts(`${long}, milk solids`, long)).toMatchObject({ ingredientsText: null });
+  });
+  it("text agreed later makes a new version; the same text again does not", () => {
+    const first = texts(null, null)!;
+    const second = texts(LIST, LIST, first);
+    expect(second?.ingredientsText).toBe(LIST);
+    expect(texts(LIST, LIST.toUpperCase(), second)).toBeNull();
+  });
+  it("a published list is withdrawn once somebody reads another allergen, but not because entries were deleted", () => {
+    const published = texts(LIST, LIST)!;
+    expect(texts(LIST, `${LIST}, milk solids`, published)).toMatchObject({ ingredientsText: null });
+    expect(texts(null, null, published)).toBeNull();
   });
 });

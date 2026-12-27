@@ -178,7 +178,10 @@
       "encode_failed": "We couldn’t prepare that photo. Try again, or take a new photo."
     },
     "localOnly": "Saved on this device only, as added by you. Nothing is shared.",
-    "fromCommunity": "Shared by RAHASYA users"
+    "fromCommunity": "Shared by RAHASYA users",
+    "fromWeb": "Web listing",
+    "fromOtherPack": "Another pack size",
+    "fromEstimate": "Estimate"
   },
   "state": {
     "awaiting_confirmation": "Awaiting confirmation",
@@ -216,7 +219,11 @@
     "failed": "Failed",
     "not_applicable": "Not applicable",
     "external_community": "Community data (Open Food Facts) — not checked against your packet",
-    "community_agreed": "Community values · matching entries from 3 or more RAHASYA users · not checked by RAHASYA",
+    "live_decoded": "Read from your label photo · checks passed · not confirmed by you yet",
+    "web_listing": "Read from a web listing · not checked against your packet",
+    "other_pack": "From another pack size of this product · not checked against your packet",
+    "estimated": "Estimate · not a value from this packet",
+    "community_agreed": "Community values · matched by 2 or more people · not checked by RAHASYA",
     "community_single": "Shared by one RAHASYA user · not checked",
     "community_conflict": "Values shared by users differ · check your packet",
     "community_admin": "Community values · chosen in RAHASYA review from users’ entries · not checked against your packet"
@@ -460,7 +467,7 @@
       "catalogue": "RAHASYA catalogue",
       "sample": "Sample — not live",
       "catalogue_checked": "RAHASYA catalogue · double-checked from the packet",
-      "community_agreed": "Community values · matching entries from 3 or more RAHASYA users · not checked by RAHASYA",
+      "community_agreed": "Community values · matched by 2 or more people · not checked by RAHASYA",
       "community_single": "Shared by one RAHASYA user · not checked",
       "community_conflict": "Values shared by users differ · check your packet",
       "community_admin": "Community values · chosen in RAHASYA review from users’ entries · not checked against your packet"
@@ -2288,6 +2295,9 @@
         "community_agreed": "Values agreed by several users",
         "community": "Values shared by one user",
         "off": "Values from Open Food Facts",
+        "web": "Values from a web listing",
+        "other_pack": "Values from another pack size",
+        "estimate": "Estimated values",
         "none": "No values yet"
       },
       "checks": "{passed} checks passed, {n} to check",

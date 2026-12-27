@@ -33,6 +33,10 @@ export const POST = route("catalogue_contribute", 6, async (req, c) => {
       category_tags: r.categoryTags,
       nutrients: r.nutrients,
       method: r.method,
+      // Columns of 0009: named only when there is text, so sharing keeps working before it is applied.
+      ...(r.ingredientsText ? { ingredients_text: r.ingredientsText } : {}),
+      ...(r.allergenStatement ? { allergen_statement: r.allergenStatement } : {}),
+      ...(r.mayContainStatement ? { may_contain_statement: r.mayContainStatement } : {}),
     })
     .select("id")
     .single();

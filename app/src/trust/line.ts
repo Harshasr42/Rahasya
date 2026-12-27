@@ -13,7 +13,7 @@ import { sourceTypeOf } from "./engine";
 import { trustRequest } from "./fromScan";
 
 export type LineIdentity = "exact_barcode" | "user_confirmed" | "unconfirmed";
-export type LineBasis = "your_packet" | "catalogue" | "community_agreed" | "community" | "off" | "none";
+export type LineBasis = "your_packet" | "catalogue" | "community_agreed" | "community" | "off" | "web" | "other_pack" | "estimate" | "none";
 export type ToCheck =
   | { kind: "field"; nutrientId: NutrientId }
   | { kind: "label"; code: string }
@@ -47,7 +47,9 @@ function basisOf(nutrients: NutrientRecord[]): LineBasis {
   if (values.some((n) => sourceTypeOf(n) === "packet" || sourceTypeOf(n) === "correction")) return "your_packet";
   if (values.some((n) => n.source === "catalogue_double_transcription" || n.source === "manufacturer")) return "catalogue";
   if (values.some((n) => n.source === "community")) return values.every((n) => n.source !== "community" || n.evidenceStatus === "community_agreed") ? "community_agreed" : "community";
-  return "off";
+  if (values.some((n) => n.source === "open_food_facts")) return "off";
+  // Only values that are not this packet's own record are left: name the least certain kind.
+  return values.some((n) => n.source === "estimate") ? "estimate" : values.some((n) => n.source === "other_pack") ? "other_pack" : "web";
 }
 
 export function trustLine(scan: CurrentProduct, identity: IdentityHandoff | null, sanity: Pick<SanityResult, "findings"> | null): TrustLine {

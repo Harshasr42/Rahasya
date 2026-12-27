@@ -6,8 +6,8 @@
 import { z } from "zod";
 import { fail, json, readJson, serviceClient } from "@/lib/server";
 import { requireAdmin } from "@/lib/adminAuth";
-import { evaluateConsensus, type ContribNutrient, type IdentityKey, type PoolEntry } from "@/catalogue/consensus";
-import { runConsensus } from "@/catalogue/server";
+import { evaluateConsensus, type IdentityKey } from "@/catalogue/consensus";
+import { runConsensus, toPoolEntries, type PoolRow } from "@/catalogue/server";
 import { NUTRIENT_IDS } from "@/types/nutrition";
 
 const KeyZ = z
@@ -47,9 +47,8 @@ export async function GET(req: Request): Promise<Response> {
   for (const key of keys.values()) {
     const pool = await svc.rpc("consensus_pool", { p_barcode: key.barcode, p_pack_qty: key.packQty, p_pack_unit: key.packUnit, p_variant_key: key.variantKey, p_market: key.market, p_preparation: key.preparation });
     if (pool.error) return fail(500, "db_error", "Could not load the review list.");
-    const rows = pool.data as { id: string; contributor_id: string; created_at: string; account_created_at: string; blocked: boolean; status: PoolEntry["status"]; name: string; brand: string | null; variant: string | null; category_tags: string[] | null; nutrients: ContribNutrient[] }[];
-    const entries: PoolEntry[] = rows.map((r) => ({ id: r.id, contributorId: r.contributor_id, createdAt: r.created_at, accountCreatedAt: r.account_created_at, blocked: r.blocked, status: r.status, key, name: r.name, brand: r.brand, variant: r.variant, categoryTags: r.category_tags ?? [], nutrients: r.nutrients }));
-    const result = evaluateConsensus(entries, key, now, null);
+    const rows = pool.data as PoolRow[];
+    const result = evaluateConsensus(toPoolEntries(rows, key), key, now, null);
     items.push({
       key,
       name: rows[rows.length - 1]?.name ?? "",

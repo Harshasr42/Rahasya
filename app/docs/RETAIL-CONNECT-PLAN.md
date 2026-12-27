@@ -95,18 +95,18 @@ Works on one phone, offline, with no account.
 ### Phase 4: Product data and the bill photo route
 - **Local copy of Open Food Facts India** (27,095 products listed on its India page). Its own guidance is to use the bulk export rather than the live service for this. `scripts/off-import-india.mjs` fills the existing `external_product_cache`; refresh it monthly.
   - **First check:** import 100 rows and confirm the export has the format our reader accepts. If it doesn't, I stop and tell you before continuing.
-- **Migration 0009:** name-search columns and index, so bill names are matched locally instead of at 3 a minute. It does not depend on 0007.
+- **Migration 0010:** only what bill-name matching still needs. The name search itself (`find_cached_products()`) comes with 0009, the product resolver, which needs 0007.
 - **Customer bill photo** on `/basket`, usable in any shop, also linked from Home:
   - up to 3 photos for long bills, made smaller on the phone first (`prepareImage`);
   - the one-time person check appears right there (`SignInGate`);
   - no prices to review, just one "Are these right?" list with "Not this" on each line;
   - an item matched only by its bill name can say Avoid or Check, but **never** "Nothing found" for an allergy.
 - **Cost protection:** a daily limit on bill readings across all users, using the existing limiter.
-- **Tests:** PGlite dry run with rollback for 0009, matching on real bill abbreviations, overlapping photos, and limit reached.
+- **Tests:** PGlite dry run with rollback for 0010, matching on real bill abbreviations, overlapping photos, and limit reached.
 
 ### Phase 5: Shop account, backup and poster
 - **Email code sign-in** upgrades the current anonymous account, so nothing on the phone is lost. Billing never requires it.
-- **Migration 0010:** `shops`, `shop_items` and daily counts, each readable only by its owner. Anonymous accounts can't create a shop.
+- **Migration 0011:** `shops`, `shop_items` and daily counts, each readable only by its owner. Anonymous accounts can't create a shop.
 - **Price list backup:** works offline and syncs later. A second phone with the same email shares the list, and the latest price wins. Bills and sales totals are **not** uploaded.
 - **Poster:** an A5 picture with the shop's name, QR and three steps, shared to a print shop by WhatsApp or saved.
 - **Shop counts:** how many times customers opened a basket or poster page, per day. No customer details.
@@ -139,8 +139,8 @@ Decide these after the pilot: credit book, GST invoices and stock, a payment QR 
 
 | When | What |
 |---|---|
-| Phase 4 | OK for the large Open Food Facts download, migration 0009, and a few paid bill readings with 5–10 real bills |
-| Phase 5 | An email sending service (Supabase's built-in one allows 2 emails an hour and only to team members) and OK for migration 0010 |
+| Phase 4 | OK for the large Open Food Facts download, migration 0010, and a few paid bill readings with 5–10 real bills |
+| Phase 5 | An email sending service (Supabase's built-in one allows 2 emails an hour and only to team members) and OK for migration 0011 |
 | Phase 6 | The pilot shop, a spending cap on the AI account, and a deploy OK |
 | Before the pilot | An accountant's check of the "not a GST invoice" wording. Also whether to un-park Kannada: these screens will have only unreviewed Kannada text |
 

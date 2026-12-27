@@ -82,7 +82,7 @@ const toCmp = (v: Decimal, unit: string | null, target: "kcal" | "mg" | "g"): De
 };
 
 /** The record's value per 100 g or 100 ml in the comparison unit, or why it can't be put on that basis. */
-function per100(r: NutrientRecord): { value: Decimal; qty: QtyUnit } | { blocked: string } {
+export function per100(r: NutrientRecord): { value: Decimal; qty: QtyUnit } | { blocked: string } {
   const qty: QtyUnit | null =
     r.basis === "per_100g" ? "g" : r.basis === "per_100ml" ? "ml" : r.basis === "per_serving" ? r.servingUnit : r.basis === "per_pack" ? r.netUnit : null;
   if (!qty) return { blocked: r.basis === "per_serving" ? "serving_size_unknown" : r.basis === "per_pack" ? "pack_size_unknown" : "basis_unclear" };

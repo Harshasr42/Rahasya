@@ -44,10 +44,11 @@ PGlite dry run (2026-12-09): **50/50 passed** on 0001→0006 + 0007. That run in
 ## Behaviour to know
 
 - **Only one person has shared values:** B sees "Shared by one RAHASYA user · not checked". Open Food Facts is still asked, because a single entry never settles a scan.
-- **When a value is published:** a nutrient is published only when 3 eligible values agree within tolerance and at least 2 are the identical printed value.
+- **When a value is published:** a nutrient is published only when at least 2 people read the identical printed value, and those who agree outnumber those who clash by 2 (2–0 and 3–1 publish, 2–1 does not). Changed from 3 people on 2026-12-27.
   - The published value is that exact printed value.
   - Eligible means accounts at least 3 days old, one entry each.
   - Close but not identical values publish nothing until someone repeats a value exactly or an admin picks one of the submitted values.
+- **Label text (0009):** ingredients and allergen statements are published word for word when two people's readings match and name the same allergens. A published list is withdrawn when somebody later reads another allergen.
 - **Conflicts:** any large difference marks those entries as conflict. They are kept, and the product shows "Values shared by users differ · check your packet" with no values.
 - **Withdrawn support:** a version whose supporting entries were withdrawn shows up in `/admin`; it is never removed silently. Its decision goes to `version_reviews`.
 - **Market:** sharing sends `INDIA` only when the label has an FSSAI licence; otherwise `UNKNOWN`. Entries with different markets never agree.
@@ -57,5 +58,5 @@ PGlite dry run (2026-12-09): **50/50 passed** on 0001→0006 + 0007. That run in
 - The staging run above.
 - The licence questions in `docs/open-food-facts.md` need a qualified reviewer.
 - The Kannada strings need a native speaker's review.
-- Label wording: "matching entries from **3 or more** RAHASYA users". The plan says "3", but a version can rest on more than three entries.
+- Label wording is now "matched by 2 or more people".
 - Not built: a community-agreed label showing on name search (community records are found by barcode). Name search stays catalogue-only, as before.

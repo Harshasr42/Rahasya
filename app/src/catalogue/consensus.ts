@@ -5,10 +5,12 @@
 //   key; anything with another key is ignored here too.
 // - Per nutrient, values are compared pairwise with the existing compareNutrient() and TOLERANCES, only within the same
 //   unit and per-100 basis.
-// - A nutrient is published only when ≥ 3 eligible values agree pairwise (VERIFIED) AND ≥ 2 of them are the identical
-//   printed value (decimal-normalised). The published value is that exact printed value: never an average, median or
-//   rounded number. Close-but-not-identical values publish nothing until a later entry repeats one exactly, or an
-//   admin picks one of the submitted values.
+// - A nutrient is published only when ≥ 2 people read the identical printed value (decimal-normalised) and those who agree
+//   (VERIFIED, pairwise) outnumber those who clash by at least 2: 2–0 and 3–1 publish, 2–1 does not. The published value
+//   is that exact printed value: never an average, median or rounded number. Close-but-not-identical values publish
+//   nothing until a later entry repeats one exactly, or an admin picks one of the submitted values.
+// - Label text (ingredients, allergen statements) is published word for word from one entry, and only when two people's
+//   texts match AND name the same allergens. Otherwise it stays empty, which reads as "cannot tell", never as "none".
 // - Any USER_VERIFICATION_REQUIRED pair marks both contributions "conflict"; every contribution is kept.
 // - A version is created only when every essential nutrient present in the pool has a published value and the result
 //   differs from the latest version. Older versions are never changed (the database enforces it as well).
@@ -16,10 +18,12 @@
 import Decimal from "decimal.js";
 import { compareNutrient } from "@/nutrition/labelVerify";
 import { ESSENTIALS } from "@/nutrition/essentials";
+import { allergenAlerts } from "@/nutrition/labelIntel";
+import { tokens } from "@/products/normalise";
 import type { NutrientId, NutrientRecord } from "@/types/nutrition";
 
 export const MIN_ACCOUNT_AGE_MS = 3 * 86_400_000;
-export const MIN_AGREEING = 3;
+export const MIN_AGREEING = 2;
 export const MIN_IDENTICAL = 2;
 
 export type Market = "INDIA" | "OTHER" | "UNKNOWN";
@@ -42,8 +46,15 @@ export interface ContribNutrient {
   unit: "g" | "mg" | "mcg" | "kcal" | "kJ";
   basis: "per_100g" | "per_100ml";
 }
+/** Text copied from the label. null = not read, or not agreed yet: it never means "none printed". */
+export interface LabelTexts {
+  ingredientsText: string | null;
+  allergenStatement: string | null;
+  mayContainStatement: string | null;
+}
+export const TEXT_FIELDS = ["ingredientsText", "allergenStatement", "mayContainStatement"] as const;
 export type ContributionStatus = "unconfirmed" | "conflict" | "agreed" | "rejected";
-export interface PoolEntry {
+export interface PoolEntry extends Partial<LabelTexts> {
   id: string;
   contributorId: string;
   createdAt: string;
@@ -60,7 +71,7 @@ export interface PoolEntry {
 }
 export type VersionNutrient = ContribNutrient;
 export type FieldBasis = "community_agreement" | "admin";
-export interface NewVersion {
+export interface NewVersion extends LabelTexts {
   basis: FieldBasis;
   name: string;
   brand: string | null;
@@ -121,7 +132,7 @@ type Val = { cid: string; n: ContribNutrient; rec: NutrientRecord; printed: stri
 const agree = (a: Val, b: Val) => compareNutrient(a.n.nutrientId, a.rec, b.rec).status === "VERIFIED";
 const clash = (a: Val, b: Val) => compareNutrient(a.n.nutrientId, a.rec, b.rec).status === "USER_VERIFICATION_REQUIRED";
 
-/** The best pairwise-agreeing set containing ≥ 2 identical printed values, or null. Deterministic. */
+/** The best pairwise-agreeing set containing ≥ 2 identical printed values and clearly outnumbering its critics, or null. */
 function publishable(vals: Val[]): { value: Val; set: Val[] } | null {
   const byPrinted = new Map<string, Val[]>();
   for (const v of vals) byPrinted.set(v.printed, [...(byPrinted.get(v.printed) ?? []), v]);
@@ -131,13 +142,29 @@ function publishable(vals: Val[]): { value: Val; set: Val[] } | null {
     const set = [...copies];
     if (!set.every((x, i) => set.every((y, j) => i === j || agree(x, y)))) continue;
     for (const v of vals) if (v.printed !== printed && set.every((s) => agree(s, v))) set.push(v);
-    if (set.length < MIN_AGREEING) continue;
+    const against = vals.filter((v) => !set.includes(v) && set.some((s) => clash(s, v))).length;
+    if (set.length - against < MIN_AGREEING) continue;
     if (!best || set.length > best.set.length || (set.length === best.set.length && copies.length > best.same)) best = { value: copies[0], set, same: copies.length };
   }
   return best && { value: best.value, set: best.set };
 }
 
 const closeTriple = (vals: Val[]) => vals.some((a, i) => vals.some((b, j) => j > i && agree(a, b) && vals.some((c, k) => k > j && agree(a, c) && agree(b, c))));
+
+const allergensIn = (text: string) => allergenAlerts({ ingredients: text }).filter((a) => a.state === "present" || a.state === "may_contain").map((a) => `${a.id}:${a.state}`).join();
+/** Two readings of one label: nearly the same words (as in verifyLabel) and exactly the same allergens. */
+function sameText(a: string, b: string): boolean {
+  const A = new Set(tokens(a));
+  const B = new Set(tokens(b));
+  const both = [...A].filter((w) => B.has(w)).length;
+  return both > 0 && both / new Set([...A, ...B]).size >= 0.9 && allergensIn(a) === allergensIn(b);
+}
+/** The newest text that somebody else read the same way and nobody read differently; null otherwise. */
+function agreedText(entries: PoolEntry[], field: keyof LabelTexts): string | null {
+  const read = entries.filter((e) => e[field]?.trim()).sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id));
+  const top = read[0]?.[field]?.trim();
+  return top && read.length >= MIN_IDENTICAL && read.every((e) => sameText(top, e[field]!)) ? top : null;
+}
 
 const sameNutrients = (a: VersionNutrient[], b: VersionNutrient[]) => {
   const s = (x: VersionNutrient[]) => x.map((n) => `${n.nutrientId}|${norm(n.value)}|${n.unit}|${n.basis}`).sort().join(";");
@@ -148,7 +175,7 @@ const sameNutrients = (a: VersionNutrient[], b: VersionNutrient[]) => {
  * @param latest the newest published version for this key (null when none)
  * @param adminPicks nutrient → one of the SUBMITTED printed values, chosen by an admin for a close-but-not-identical case
  */
-export function evaluateConsensus(pool: PoolEntry[], key: IdentityKey, now: number, latest: { nutrients: VersionNutrient[] } | null, adminPicks: Partial<Record<NutrientId, string>> = {}): ConsensusResult {
+export function evaluateConsensus(pool: PoolEntry[], key: IdentityKey, now: number, latest: ({ nutrients: VersionNutrient[] } & Partial<LabelTexts>) | null, adminPicks: Partial<Record<NutrientId, string>> = {}): ConsensusResult {
   const eligible = eligiblePool(pool, key, now);
   const nutrientStates: ConsensusResult["nutrientStates"] = {};
   const conflicted = new Set<string>();
@@ -198,9 +225,18 @@ export function evaluateConsensus(pool: PoolEntry[], key: IdentityKey, now: numb
   const essentialsPresent = ESSENTIALS.filter((id) => ids.includes(id));
   const complete = published.length > 0 && essentialsPresent.every((id) => nutrientStates[id] === "published");
   let version: NewVersion | null = null;
-  if (complete && !(latest && sameNutrients(latest.nutrients, published))) {
-    const support = new Set([...agreedSets.values()].flat().map((v) => v.cid));
-    const supporters = eligible.filter((e) => support.has(e.id));
+  const support = new Set([...agreedSets.values()].flat().map((v) => v.cid));
+  const supporters = eligible.filter((e) => support.has(e.id));
+  const sameValues = !!latest && sameNutrients(latest.nutrients, published);
+  const texts: LabelTexts = { ingredientsText: null, allergenStatement: null, mayContainStatement: null };
+  for (const f of TEXT_FIELDS) {
+    const agreed = agreedText(supporters, f);
+    const kept = sameValues ? (latest?.[f] ?? null) : null; // other values may mean another recipe: its text is not carried over
+    const doubted = kept !== null && supporters.some((e) => e[f]?.trim() && allergensIn(e[f]!) !== allergensIn(kept));
+    // A published list somebody now reads with other allergens is withdrawn: it must not go on answering "nothing found".
+    texts[f] = agreed && !(kept && sameText(kept, agreed)) ? agreed : doubted ? null : kept;
+  }
+  if (complete && !(sameValues && TEXT_FIELDS.every((f) => texts[f] === (latest?.[f] ?? null)))) {
     const tagSets = new Set(supporters.map((e) => [...e.categoryTags].sort().join(",")));
     const lead = [...supporters].sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id))[0];
     version = {
@@ -210,6 +246,7 @@ export function evaluateConsensus(pool: PoolEntry[], key: IdentityKey, now: numb
       variant: lead.variant,
       categoryTags: tagSets.size === 1 ? [...supporters[0].categoryTags].sort() : [],
       nutrients: published.sort((a, b) => a.nutrientId.localeCompare(b.nutrientId)),
+      ...texts,
       valueSources,
       evidence: [...agreedSets.entries()].flatMap(([nutrientId, set]) => set.map((v) => ({ nutrientId, contributionId: v.cid }))),
     };

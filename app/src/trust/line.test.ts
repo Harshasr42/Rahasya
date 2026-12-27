@@ -54,6 +54,11 @@ describe("trustLine (T6)", () => {
     expect(trustLine(scan([offRow({ nutrientId: "sodium", declaredValue: null, unavailableReason: "not_declared" })]), null, null).basis).toBe("none");
   });
 
+  it("a web listing, another pack or an estimate is named as such, never as a database record", () => {
+    for (const [source, evidenceStatus] of [["web", "web_listing"], ["other_pack", "other_pack"], ["estimate", "estimated"]] as const)
+      expect(trustLine(scan([offRow({ source, evidenceStatus })]), null, null).basis).toBe(source);
+  });
+
   it("counts one check per declared field; a contradiction or a row under review goes to 'to check'", () => {
     expect(trustLine(scan(good), null, null)).toMatchObject({ passed: 3, toCheck: [] });
     const bad = [offRow({ nutrientId: "carbohydrate", declaredValue: "10" }), offRow({ nutrientId: "total_sugars", declaredValue: "30" }), offRow({ nutrientId: "sodium", declaredValue: "400", declaredUnit: "mg", extractionState: "needs_review" })];

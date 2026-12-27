@@ -1,6 +1,6 @@
 // A2 validators: the shared identity is built on the server; any missing part refuses the whole request.
 import { describe, expect, it } from "vitest";
-import { validateContribution } from "./contribution";
+import { shareableText, validateContribution } from "./contribution";
 import { contributionFromScan } from "./fromScan";
 import { rec } from "@/nutrition/testkit";
 
@@ -28,6 +28,26 @@ describe("validateContribution", () => {
     expect(validateContribution({ ...good, nutrients: [good.nutrients[0], good.nutrients[0]] }).ok).toBe(false);
     expect(validateContribution({ ...good, memberId: "m1" }).ok).toBe(false);
     expect(validateContribution({ ...good, name: "<<>>" }).ok).toBe(false);
+  });
+});
+
+describe("only product facts are shared", () => {
+  it("ingredients and allergen statements are accepted, tidied", () => {
+    const r = validateContribution({ ...good, ingredientsText: "Wheat flour (62%),\n sugar", allergenStatement: "Contains wheat", mayContainStatement: null });
+    expect(r.ok && r.row).toMatchObject({ ingredientsText: "Wheat flour (62%), sugar", allergenStatement: "Contains wheat", mayContainStatement: null });
+    expect(validateContribution(good).ok && (validateContribution(good) as { row: { ingredientsText: unknown } }).row.ingredientsText).toBeNull(); // older senders
+  });
+  it("a photo, a user, household or member id, or any other field refuses the whole request", () => {
+    for (const extra of ["photo", "image", "imageUrl", "userId", "householdId", "profileId", "deviceId", "contributor_id", "capturedAt"]) expect(validateContribution({ ...good, [extra]: "x" }), extra).toEqual({ ok: false, reason: "invalid" });
+    expect(validateContribution({ ...good, nutrients: [{ ...good.nutrients[0], userId: "u1" }] }).ok).toBe(false);
+  });
+  it("text that holds a contact detail, a link or image data is refused, and the sender leaves it out", () => {
+    for (const bad of ["Sugar, write to me@example.org", "Sugar https://x.example", "www.example.org", "data:image/jpeg;base64,AAAA", "Sugar, call 98765 43210", "Lic. 10012345678901"]) {
+      expect(shareableText(bad), bad).toBeNull();
+      expect(validateContribution({ ...good, ingredientsText: bad }).ok, bad).toBe(false);
+    }
+    expect(shareableText("Sugar, emulsifiers (322, 471, 476), colour (102, 110, 122, 124, 133), salt 0.5%")).not.toBeNull(); // INS lists are not phone numbers
+    expect(shareableText("  ")).toBeNull();
   });
 });
 
