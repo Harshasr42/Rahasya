@@ -317,7 +317,7 @@ export function RetailScreen() {
             {t("retail.badge")}
           </span>
         </div>
-        <p role="note" className="border-t border-line bg-accent-wash px-4 py-1.5 text-center text-[13px] font-bold text-accent-ink">
+        <p role="note" className="border-t border-line bg-accent-wash px-4 py-1.5 text-center text-[13px] font-bold text-on-warning-container">
           {t("retail.disclosure")}
           {sample && ` · ${t("app.sampleBadge")}`}
         </p>
@@ -676,7 +676,7 @@ export function RetailScreen() {
 function StatusChip({ lookup }: { lookup: Lookup }) {
   const map: Record<Lookup["k"], { cls: string; key: string }> = {
     pending: { cls: "border-ink-3 text-ink-2 animate-pulse", key: "retail.status.pending" },
-    nutrition: { cls: "border-primary bg-primary-wash text-primary", key: "retail.status.nutrition" },
+    nutrition: { cls: "border-primary bg-primary-wash text-on-success-container", key: "retail.status.nutrition" },
     no_nutrition: { cls: "border-danger bg-danger-wash text-danger", key: "retail.status.no_nutrition" },
     unidentified: { cls: "border-danger bg-danger-wash text-danger", key: "retail.status.unidentified" },
     failed: { cls: "border-primary bg-accent-wash text-ink", key: "retail.status.failed" },
@@ -725,7 +725,7 @@ function Consent({ store, lines, onOpened, onCancel, opened, onNewBill }: { stor
     );
   return (
     <section className="rise mt-6 rounded-[24px] border border-line bg-surface p-4" aria-labelledby="consent-h">
-      <p className="text-[12px] font-extrabold uppercase tracking-[0.08em] text-accent-ink">{t("retail.customerReads")}</p>
+      <p className="text-[12px] font-extrabold uppercase tracking-[0.08em] text-on-warning-container">{t("retail.customerReads")}</p>
       <h2 id="consent-h" className="text-2xl font-semibold">
         {t("retail.consentTitle")}
       </h2>

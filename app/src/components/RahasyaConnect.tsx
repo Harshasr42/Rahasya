@@ -262,7 +262,7 @@ export function RahasyaConnect({
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => setStep("portal_opened")}
-              className="pressable flex min-h-14 items-center justify-center gap-2 rounded-2xl border border-line bg-primary px-4 py-2 text-lg font-extrabold text-ink"
+              className="pressable flex min-h-14 items-center justify-center gap-2 rounded-2xl border border-line bg-primary px-4 py-2 text-lg font-extrabold text-on-primary"
             >
               {t("rahasya.openPortal")} ↗
             </a>

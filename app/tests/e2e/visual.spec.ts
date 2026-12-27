@@ -130,7 +130,7 @@ test.describe("@visual S6 baseline", () => {
 });
 
 test.describe("@visual Phase D", () => {
-  test("retail bill with lines, consent form; Rahasya Connect summary step", async ({ page }, info) => {
+  test("retail bill with lines, consent form", async ({ page }, info) => {
     await page.goto("/retail?fixture=retail");
     for (const code of ["8909106018327", "2001000000050", "8901234567890"]) {
       await page.getByPlaceholder("Scan or type barcode").fill(code);
@@ -141,6 +141,10 @@ test.describe("@visual Phase D", () => {
     await page.getByRole("button", { name: "Finish billing" }).click();
     await page.getByRole("button", { name: "Customer can’t scan?" }).click();
     await audit(page, "retail-consent", info.project.name);
+  });
+
+  // Not in the approved visible design (see rahasya.spec.ts, RC-01): there is no button to open it from.
+  test.skip("Rahasya Connect summary step", async ({ page }, info) => {
     await openSampleBoost(page);
     await page.getByRole("button", { name: "Report a concern" }).first().click();
     await page.getByRole("button", { name: "I suspect something is wrong" }).click();

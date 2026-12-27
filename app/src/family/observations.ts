@@ -1,5 +1,6 @@
 // Plain observations for one member over the last 7 days. Deterministic, built only from counts — no advice, no
 // judgement of foods. Each observation is a message key plus the numbers it prints.
+import { alertText } from "@/nutrition/extraction";
 import Decimal from "decimal.js";
 import type { CatalogueProduct } from "@/types/catalogue";
 import { basisDimension, findAlternatives, GOAL_DIRECTION, isGoal, type Goal } from "@/nutrition/alternatives";
@@ -110,7 +111,7 @@ export function oneSwap(m: Member, top: Contributor | undefined, nutrientId: Tra
   if (r.status !== "ok") return null;
   for (const c of r.candidates) {
     if (!c.assessment.eligible) continue;
-    const fit = memberFit({ ingredients: c.product.ingredients, sanity: null, amounts: NO_AMOUNTS }, m);
+    const fit = memberFit({ ingredients: alertText({ ingredients: c.product.ingredients, allergenStatement: c.product.allergensDeclared, mayContainStatement: null }), sanity: null, amounts: NO_AMOUNTS }, m);
     if (fit.reasons.some((x) => SWAP_BLOCKERS.includes(x.kind))) continue;
     return { from: top.label, product: c.product, nutrientId, original: c.goal.original.display, alternative: c.goal.alternative.display, basis: dim };
   }

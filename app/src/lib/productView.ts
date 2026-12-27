@@ -1,4 +1,5 @@
 // Pure view logic for discovery + Quick View (unit-tested). No React, no network.
+import { alertText } from "@/nutrition/extraction";
 import { ProductCandidateZ } from "@/contracts/candidate";
 import type { ProductInfo } from "@/contracts";
 import type { EntryView, IdentityBlock } from "@/products/response";
@@ -16,7 +17,7 @@ export interface Current {
   nutrients: NutrientRecord[];
   missingEssentials?: NutrientId[];
   countriesTags?: string[];
-  /** Ingredient text as the source gives it (used by the sanity check; never rewritten). */
+  /** Ingredient text as the source gives it, plus a catalogue record's own allergen statement. Never rewritten. */
   ingredients?: string | null;
   /** Packet text read with the label photos (T1). */
   pack?: import("@/contracts").PackText;
@@ -148,7 +149,8 @@ export function catalogueToCurrent(p: CatalogueProduct): Current {
       category: p.category,
     },
     nutrients: p.nutrients,
-    ingredients: p.ingredients,
+    // With the packet's own "Contains …" statement, so every allergy check reads it (alertText).
+    ingredients: alertText({ ingredients: p.ingredients, allergenStatement: p.allergensDeclared, mayContainStatement: null }),
     missingEssentials: ESSENTIALS.filter((id) => !p.nutrients.some((n) => n.nutrientId === id && n.declaredValue !== null)),
   };
 }

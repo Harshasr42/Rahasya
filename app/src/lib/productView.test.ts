@@ -19,6 +19,7 @@ import {
 import { mapProductV36 } from "./off/mapper";
 import { FIXTURES, SAMPLE_BARCODE, SAMPLE_CATALOGUE, sampleBarcodeView } from "@/fixtures";
 import { rec } from "@/nutrition/testkit";
+import { allergenAlerts } from "@/nutrition/labelIntel";
 import en from "@/messages/en.json";
 import type { CatalogueProduct } from "@/types/catalogue";
 
@@ -103,6 +104,14 @@ describe("search: exact variant selection", () => {
 });
 
 describe("Quick View rows", () => {
+  it("a catalogue record's separate allergen statement reaches every allergy check", () => {
+    const p = { ...SAMPLE_CATALOGUE[0], ingredients: "Rice, salt", allergensDeclared: "Contains peanut" };
+    const state = (x: typeof p) => allergenAlerts(catalogueToCurrent(x)).find((a) => a.id === "peanut")!.state;
+    expect(state(p)).toBe("present");
+    expect(state({ ...p, allergensDeclared: "May contain traces of peanut" })).toBe("may_contain");
+    expect(state({ ...p, allergensDeclared: null as never })).toBe("not_found");
+    expect(state({ ...p, ingredients: null as never })).toBe("insufficient"); // a statement alone never reads as a full list
+  });
   it("OFF values calculate for the chosen portion with full provenance (community evidence)", () => {
     const rows = quickRows(off.data.nutrients, { kind: "quantity", value: "30", unit: "g" });
     const sugar = rows.find((r) => r.nutrientId === "total_sugars")!;

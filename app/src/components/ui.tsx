@@ -255,10 +255,10 @@ export function NavRow({ href, icon, title, note, onClick }: { href?: string; ic
 // ---------------------------------------------------------------- status
 
 const CHIP: Record<ExtractionState, { cls: string; icon: ReactNode }> = {
-  awaiting_confirmation: { cls: "bg-accent-wash text-accent-ink", icon: <IconQuestion size={14} /> },
+  awaiting_confirmation: { cls: "bg-accent-wash text-on-warning-container", icon: <IconQuestion size={14} /> },
   needs_review: { cls: "bg-danger-wash text-danger", icon: <IconAlert size={14} /> },
   corrected_by_user: { cls: "bg-muted text-ink", icon: <IconPencil size={14} /> },
-  user_confirmed: { cls: "bg-primary-wash text-primary-ink", icon: <IconCheck size={14} /> },
+  user_confirmed: { cls: "bg-primary-wash text-on-success-container", icon: <IconCheck size={14} /> },
   not_readable: { cls: "bg-muted text-ink-2", icon: <IconClose size={14} /> },
   not_declared: { cls: "bg-muted text-ink-2", icon: <IconMinusDash /> },
   external_record: { cls: "bg-info-wash text-info", icon: <IconInfo size={14} /> },
@@ -282,8 +282,8 @@ export type PillTone = "neutral" | "info" | "primary" | "accent" | "danger";
 const PILL: Record<PillTone, string> = {
   neutral: "bg-muted text-ink-2",
   info: "bg-info-wash text-info",
-  primary: "bg-primary-wash text-primary-ink",
-  accent: "bg-accent-wash text-accent-ink",
+  primary: "bg-primary-wash text-on-success-container",
+  accent: "bg-accent-wash text-on-warning-container",
   danger: "bg-danger-wash text-danger",
 };
 /** A small status label. Always words (and usually an icon), never colour alone. */
@@ -338,7 +338,7 @@ export function Expander({ label, children, className = "", tone = "link" }: { l
 
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "ink" | "danger";
 const BTN: Record<ButtonVariant, string> = {
-  primary: "bg-primary shadow-[var(--shadow-soft)] hover:bg-primary-ink disabled:bg-muted disabled:text-ink-3 disabled:shadow-none",
+  primary: "bg-primary text-on-primary shadow-[var(--shadow-soft)] hover:bg-primary-ink disabled:bg-muted disabled:text-ink-3 disabled:shadow-none",
   ink: "bg-ink text-bg hover:bg-ink-2 disabled:bg-line disabled:text-ink-3",
   secondary: "border border-line-strong bg-surface text-ink hover:bg-muted disabled:text-ink-3",
   ghost: "text-primary hover:bg-primary-wash",
