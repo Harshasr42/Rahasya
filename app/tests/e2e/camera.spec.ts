@@ -86,14 +86,12 @@ test.describe("@journey @entry Barcode camera", () => {
     await expect(page.getByLabel(/type the barcode/i)).toBeEnabled();
   });
 
-  test("SC-20 Retail scan sheet: closing it releases the camera; shows the same truthful message on failure", async ({ page }) => {
+  test("SC-20 Retail counter camera: closing it releases the camera", async ({ page }) => {
     await installCamera(page, { script: [{ facing: "environment" }] });
     await page.goto("/retail?fixture=retail");
     await page.getByRole("button", { name: "Scan with camera" }).first().click();
-    await expect(page.getByRole("dialog")).toBeVisible();
     await expect.poll(() => camCalls(page).then((c) => c.length)).toBe(1);
-    await page.getByRole("button", { name: /cancel/i }).first().click();
-    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.getByRole("button", { name: "Stop camera" }).click();
     await expect.poll(() => camStopped(page)).toBeGreaterThanOrEqual(1);
   });
 });

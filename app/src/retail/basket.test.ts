@@ -71,7 +71,7 @@ describe("simulated billing", () => {
   });
 });
 
-import { applyLookup, parseRupees, restoreBill, serializeBill, setManualName, statsCsv } from "./basket";
+import { applyLookup, parseRupees, statsCsv } from "./basket";
 import { ITEM_MASTER } from "./store";
 import { gtinValid } from "@/lib/productView";
 
@@ -90,14 +90,6 @@ describe("Retail safeguards", () => {
     l = applyLookup(cur(), { billId: "b", sessionId: "s", barcode: "8901234567890" }, { k: "unidentified" });
     l = applyLookup(cur(), { billId: "b", sessionId: "s", barcode: "8901063139374" }, { k: "failed", reason: "offline" });
     expect(l.map((x) => x.lookup.k)).toEqual(["failed", "unidentified"]);
-  });
-  it("S1: the saved bill has no customer field; tampered data is refused; pending lookups are re-asked", () => {
-    const l = setManualName(addLine([], "8901234567890", master, "a"), "a", "Loose dal");
-    const raw = serializeBill("b1", l);
-    expect(raw).not.toMatch(/phone|consent|\+91|wa\.me/i);
-    expect(restoreBill(raw)).toEqual({ billId: "b1", lines: l });
-    expect(restoreBill('{"v":1,"billId":"x","lines":[{"barcode":"<script>"}]}')).toBeNull();
-    expect(restoreBill("not json")).toBeNull();
   });
   it("S5: prices are typed rupees with ≤ 2 decimals, or nothing", () => {
     expect(parseRupees("25")).toBe(2500);

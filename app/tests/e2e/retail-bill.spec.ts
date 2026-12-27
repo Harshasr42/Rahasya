@@ -32,6 +32,7 @@ test("@retail @billmatch nothing about a suggested match is used until Yes", asy
     await r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ results: [{ status: "suggested", candidates: [cand(marie)] }, { status: "suggested", candidates: [cand(fantasy)] }, { status: "unidentified", candidates: [] }] }) });
   });
   await page.goto("/retail");
+  await page.getByRole("button", { name: "See summary" }).click();
   await page.getByLabel("Bill photo file").setInputFiles({ name: "bill.jpg", mimeType: "image/jpeg", buffer: Buffer.from([0xff, 0xd8, 0xff]) });
   const review = page.getByRole("region", { name: "Check the items read from the bill" });
   await expect(review).toContainText("Our reading: Britannia Marie Gold · 2 × 100 g pack (200 g bought)");
@@ -41,15 +42,13 @@ test("@retail @billmatch nothing about a suggested match is used until Yes", asy
   // Only names (and the printed pack / reading / food hint) go to identify: no prices.
   await expect(page.getByText("Is this Britannia Marie Gold · 100 g?")).toBeVisible();
   expect(JSON.stringify(identifyBodies)).not.toMatch(/30|6000|price|amount/i);
-  await expect(page.getByText("₹60.00")).toBeVisible();
   await expect(page.getByText("2 × 100 g pack (200 g bought)")).toBeVisible();
   await expect(page.getByText("Couldn't identify this item from the bill.", { exact: false })).toBeVisible();
   await expectNoOverflow(page);
 
   // One match confirmed now (Dark Fantasy); Marie Gold stays only suggested.
   await page.getByRole("group", { name: "Match for SUNF DARK FANTASY" }).getByRole("button", { name: "Yes" }).click();
-  await page.getByRole("button", { name: "Finish billing" }).click();
-  const main = page.locator("main");
+    const main = page.locator("main");
   await expect(main).toContainText("BRIT MARIE GOLD");
   await expect(main).toContainText("Not matched to a product yet. Check this on the packet.");
   await expect(main).not.toContainText("22.0 g"); // Marie Gold's sugar is not shown before Yes
@@ -62,12 +61,14 @@ test("@retail @billmatch nothing about a suggested match is used until Yes", asy
   await expect(preview).toContainText("Check these on the packet:\n- BRIT MARIE GOLD\n- ATTA");
   await expect(preview).not.toContainText("22.0 g");
 
-  // The bill survives a reload in this tab: now the cashier confirms Marie Gold.
+  // The bill survives a reload: now the cashier confirms Marie Gold.
+  await page.getByRole("button", { name: "Back to bill" }).click();
+  await expect(page.locator("[data-payable]")).toHaveText("₹150.00"); // the printed prices are on the counter
   await page.reload();
+  await page.getByRole("button", { name: "See summary" }).click();
   await page.getByRole("group", { name: "Match for BRIT MARIE GOLD" }).getByRole("button", { name: "Yes" }).click();
   await page.getByRole("button", { name: "No packet label (loose item)" }).click();
-  await page.getByRole("button", { name: "Finish billing" }).click();
-  await expect(main).toContainText("Matched by you from the bill · values from the RAHASYA catalogue");
+    await expect(main).toContainText("Matched by you from the bill · values from the RAHASYA catalogue");
   await expect(main).toContainText("In what was bought: Sugar 44.0 g"); // 2 × 100 g at 22 g per 100 g, from the engine
   await expect(page.getByRole("heading", { name: "At a glance" })).toBeVisible();
   await expect(main).toContainText("Most total sugars per 100 g among these items: Sunfeast Dark Fantasy (35.0 g), Britannia Marie Gold (22.0 g)");

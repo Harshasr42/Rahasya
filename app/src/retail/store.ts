@@ -13,4 +13,9 @@ export const ITEM_MASTER: StoreItem[] = [
   // Store-internal code (EAN-13 prefix 20–29, S3): accepted and found in the item master, never rejected as a typo.
   { barcode: "2001000000050", name: "Store-packed groundnuts 500 g", category: "Loose / store-packed", pricePaise: 9000 },
   { barcode: "8901063093287", name: "Britannia Good Day Cashew 200 g", category: "Biscuits", pricePaise: 5000 },
+  { barcode: "loose-rice", name: "Sona Masoori rice", category: "Loose", pricePaise: 5200, per: "kg" },
+  { barcode: "loose-toordal", name: "Toor dal", category: "Loose", pricePaise: 16000, per: "kg" },
+  { barcode: "loose-sugar", name: "Sugar", category: "Loose", pricePaise: 4600, per: "kg" },
+  { barcode: "loose-oil", name: "Groundnut oil", category: "Loose", pricePaise: 18000, per: "L" },
+  { barcode: "loose-egg", name: "Egg", category: "Loose", pricePaise: 700, per: "pc" },
 ];

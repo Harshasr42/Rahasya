@@ -19,7 +19,7 @@ export { purchase, type Purchase } from "./basket";
 
 export const isConfirmed = (l: Line) => l.lookup.k === "nutrition" && confirmedBy(l) !== null;
 
-const qtyText = (amount: Decimal, unit: "g" | "ml") =>
+export const qtyText = (amount: Decimal, unit: "g" | "ml") =>
   amount.gte(1000) ? `${amount.div(1000).toDecimalPlaces(3).toString()} ${unit === "g" ? "kg" : "L"}` : `${amount.toDecimalPlaces(3).toString()} ${unit}`;
 
 export function purchaseText(p: Purchase, lang?: Lang): string {

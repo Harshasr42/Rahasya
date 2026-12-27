@@ -26,7 +26,7 @@ describe("store item cache", () => {
     expect(c.all()).toHaveLength(0);
   });
   it("a failing backend is a typed result and the memory copy still serves", async () => {
-    const bad: ItemBackend = { loadAll: async () => Promise.reject(new Error("x")), put: async () => Promise.reject(new Error("x")) };
+    const bad: ItemBackend = { loadAll: async () => Promise.reject(new Error("x")), put: async () => Promise.reject(new Error("x")), del: async () => undefined };
     const c = createItemCache(bad);
     expect(await c.load()).toEqual({ ok: false, reason: "storage" });
     expect(await c.remember(item(4))).toEqual({ ok: false, reason: "storage" });

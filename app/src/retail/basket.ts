@@ -12,13 +12,19 @@ import { parsePack } from "@/products/normalise";
 import type { SoldWeight } from "./billExtraction";
 import type { IdentifyStatus, MatchCandidate } from "./billIdentify";
 
+/** What a loose item's price is for. */
+export const PERS = ["kg", "L", "pc"] as const;
+export type Per = (typeof PERS)[number];
 export interface StoreItem {
+  /** The packet's barcode, or "loose-…" for an item the shop sells by weight, volume or piece. */
   barcode: string;
   /** The store's own shelf name (item master) — nutrition never comes from here. */
   name: string;
   category: string;
-  /** SIMULATED price in paise. */
+  /** Per packet; per kg, litre or piece for a loose item. */
   pricePaise: number;
+  /** Loose items only. */
+  per?: Per;
 }
 
 /** Where a record's values come from. */
@@ -51,7 +57,7 @@ export interface Line {
   barcode: string;
   qty: number;
   item: StoreItem | null;
-  /** Operator-entered price for items not in the item master, labelled "entered manually". */
+  /** This bill's own price for the line: wins over the saved price. For a weighed line, the line's amount. */
   manualPricePaise: number | null;
   /** Operator-typed name for an item not in the item master, labelled "named by hand". */
   manualName?: string | null;
@@ -84,7 +90,13 @@ export function purchase(l: Line): Purchase {
 export const BarcodeZ = z.string().regex(/^\d{8,14}$/);
 /** Key of a line read from a bill photo (no barcode printed on the bill). */
 export const BillKeyZ = z.string().regex(/^bill-\d{1,6}$/);
+/** Key of a loose item in the shop's own list. */
+export const LooseKeyZ = z.string().regex(/^loose-[a-z0-9]{1,24}$/);
+export const isLoose = (l: Pick<Line, "barcode">) => LooseKeyZ.safeParse(l.barcode).success;
 export const isBillLine = (l: Pick<Line, "barcode">) => BillKeyZ.safeParse(l.barcode).success;
+/** ₹1,00,000: the highest price a line can hold. */
+export const PRICE_MAX = 10_000_000;
+export const PaiseZ = z.number().int().min(1).max(PRICE_MAX);
 export const QtyZ = z.number().int().min(1).max(99);
 
 export function addLine(lines: Line[], barcode: string, master: StoreItem[], id: string): Line[] {
@@ -103,7 +115,7 @@ export function addBillLines(lines: Line[], items: ({ name: string; qty: number;
       qty: QtyZ.parse(it.qty),
       item: null,
       manualName: z.string().trim().min(1).max(60).parse(it.name),
-      manualPricePaise: it.pricePaise === null ? null : z.number().int().min(1).max(10_000_000).parse(it.pricePaise),
+      manualPricePaise: it.pricePaise === null ? null : PaiseZ.parse(it.pricePaise),
       lookup: { k: "pending" },
       bill: BillInfoZ.parse({ suggestedName: it.suggestedName ?? null, packText: it.packText ?? null, soldWeight: it.soldWeight ?? null, isFood: it.isFood ?? null }),
       identityConfirmedBy: null,
@@ -127,17 +139,47 @@ export const setLookup = (lines: Line[], barcode: string, lookup: Lookup) => lin
 /** The user's answer for a bill line: a confirmed record (identityConfirmedBy "user"), or a status like "not this". */
 export const setLineLookup = (lines: Line[], id: string, lookup: Lookup, by?: "user") => lines.map((l) => (l.id === id ? { ...l, lookup, ...(by ? { identityConfirmedBy: by } : {}) } : l));
 export const setManualPrice = (lines: Line[], id: string, paise: number | null) =>
-  lines.map((l) => (l.id === id ? { ...l, manualPricePaise: paise === null ? null : z.number().int().min(1).max(10_000_000).parse(paise) } : l));
+  lines.map((l) => (l.id === id ? { ...l, manualPricePaise: paise === null ? null : PaiseZ.parse(paise) } : l));
 
 export const setManualName = (lines: Line[], id: string, name: string) =>
   lines.map((l) => (l.id === id ? { ...l, manualName: z.string().trim().max(60).parse(name) || null } : l));
+
+// ---- loose items: sold by weight, volume or piece ----
+export type Sale = { amount: string } | { worthPaise: number } | { qty: number };
+/** 100 kg or litres: more than a counter sells at once, so a typing slip. */
+const AMOUNT_MAX = 100_000;
+const costOf = (ratePaise: number, amount: string) => new Decimal(ratePaise).mul(amount).div(1000).toDecimalPlaces(0, Decimal.ROUND_HALF_UP).toNumber();
+
+/** A loose item on the bill; null when the amount is nothing, too much, or above the highest price. */
+export function looseLine(id: string, item: StoreItem, sale: Sale): Line | null {
+  const line: Line = { id, barcode: LooseKeyZ.parse(item.barcode), qty: 1, item, manualPricePaise: null, lookup: { k: "loose" } };
+  if ("qty" in sale) return QtyZ.safeParse(sale.qty).success ? { ...line, qty: sale.qty } : null;
+  // "₹20 worth": the money is exact and the weight rounds UP to a whole gram, so the customer never gets less than they paid for.
+  const amount = "amount" in sale ? sale.amount : new Decimal(sale.worthPaise).mul(1000).div(item.pricePaise).toDecimalPlaces(0, Decimal.ROUND_UP).toString();
+  if (!new Decimal(amount).gt(0) || new Decimal(amount).gt(AMOUNT_MAX)) return null;
+  const paise = "amount" in sale ? costOf(item.pricePaise, amount) : sale.worthPaise;
+  if (!PaiseZ.safeParse(paise).success) return null;
+  return { ...line, manualPricePaise: paise, bill: { suggestedName: null, packText: null, soldWeight: { amount, unit: item.per === "L" ? "ml" : "g" }, isFood: true } };
+}
+/** The same weight at another price per kg or litre. */
+export function repriceLine(l: Line, ratePaise: number): Line | null {
+  if (!l.item || !l.bill?.soldWeight) return null;
+  return looseLine(l.id, { ...l.item, pricePaise: PaiseZ.parse(ratePaise) }, { amount: l.bill.soldWeight.amount });
+}
+/** A typed weight → grams or millilitres. `big`: typed in kg or litres. */
+export function parseWeight(raw: string, big: boolean): string | null {
+  const s = raw.trim();
+  if (!/^\d{1,6}(\.\d{1,3})?$/.test(s)) return null;
+  const v = new Decimal(s).mul(big ? 1000 : 1);
+  return v.gt(0) && v.lte(AMOUNT_MAX) ? v.toString() : null;
+}
 
 /** Rupees typed by the operator → integer paise; null unless it is a positive amount with at most 2 decimals. */
 export function parseRupees(raw: string): number | null {
   const s = raw.trim();
   if (!/^\d{1,6}(\.\d{1,2})?$/.test(s)) return null;
   const paise = new Decimal(s).mul(100).toNumber();
-  return paise >= 1 ? paise : null;
+  return paise >= 1 && paise <= PRICE_MAX ? paise : null;
 }
 
 // ---- S2: every lookup belongs to one bill and one session; a late answer for another bill is discarded ----
@@ -151,7 +193,7 @@ export function applyLookup(current: { billId: string; sessionId: string; lines:
   return setLookup(current.lines, ticket.barcode, lookup);
 }
 
-// ---- refresh mid-bill: the bill survives in this tab; the customer's number never does (S1) ----
+// ---- a stored line: item, quantity, price, lookup. No phone, consent or customer field exists in this shape (S1) ----
 const Short = z.string().max(60).nullable();
 export const BillInfoZ = z.object({
   suggestedName: Short,
@@ -159,32 +201,23 @@ export const BillInfoZ = z.object({
   soldWeight: z.object({ amount: z.string().regex(/^\d{1,6}(\.\d{1,3})?$/), unit: z.enum(["g", "ml"]) }).nullable(),
   isFood: z.boolean().nullable(),
 });
-const SavedLineZ = z.object({
+export const SavedLineZ = z.object({
   id: z.string().max(20),
-  barcode: BarcodeZ.or(BillKeyZ),
+  barcode: BarcodeZ.or(BillKeyZ).or(LooseKeyZ),
   qty: QtyZ,
-  item: z.object({ barcode: z.string(), name: z.string().max(80), category: z.string().max(40), pricePaise: z.number().int() }).nullable(),
-  manualPricePaise: z.number().int().min(1).max(10_000_000).nullable(),
+  item: z.object({ barcode: z.string(), name: z.string().max(80), category: z.string().max(40), pricePaise: z.number().int(), per: z.enum(PERS).optional() }).nullable(),
+  manualPricePaise: PaiseZ.nullable(),
   manualName: z.string().max(60).nullable().optional(),
   lookup: z.object({ k: z.enum(["pending", "nutrition", "no_nutrition", "unidentified", "failed", "match", "identified_no_record", "loose"]) }).passthrough(),
   bill: BillInfoZ.optional(),
   identityConfirmedBy: z.enum(["barcode", "user"]).nullable().optional(),
 });
-const SavedBillZ = z.object({ v: z.literal(1), billId: z.string().max(40), lines: z.array(SavedLineZ).max(200) });
-/** Only the bill: lines, quantities, prices, lookups. No phone, consent or customer field exists in this shape. */
-export const serializeBill = (billId: string, lines: Line[]) => JSON.stringify({ v: 1, billId, lines });
-export function restoreBill(raw: string | null): { billId: string; lines: Line[] } | null {
-  if (!raw) return null;
-  try {
-    const r = SavedBillZ.safeParse(JSON.parse(raw));
-    if (!r.success) return null;
-    // A lookup that was in flight when the page closed is asked again.
-    const lines = r.data.lines.map((l) => (l.lookup.k === "pending" || (l.lookup.k === "match" && l.lookup.status === "pending_retry") ? { ...l, lookup: { k: "pending" } } : l)) as Line[];
-    return { billId: r.data.billId, lines };
-  } catch {
-    return null;
-  }
-}
+/** A lookup that was in flight when the page closed is asked again. */
+export const readLines = (raw: unknown): Line[] | null => {
+  const r = z.array(SavedLineZ).max(1000).safeParse(raw);
+  if (!r.success) return null;
+  return r.data.map((l) => (l.lookup.k === "pending" || (l.lookup.k === "match" && l.lookup.status === "pending_retry") ? { ...l, lookup: { k: "pending" } } : l)) as Line[];
+};
 
 // ---- store dashboard CSV: counts only, never a customer field ----
 export interface StoreStats {
@@ -208,7 +241,7 @@ export function statsCsv(s: StoreStats, day: string): string {
 }
 
 export const unitPrice = (l: Line): { paise: number; origin: "item_master" | "manual" } | null =>
-  l.item ? { paise: l.item.pricePaise, origin: "item_master" } : l.manualPricePaise !== null ? { paise: l.manualPricePaise, origin: "manual" } : null;
+  l.manualPricePaise !== null ? { paise: l.manualPricePaise, origin: "manual" } : l.item ? { paise: l.item.pricePaise, origin: "item_master" } : null;
 
 /** Integer paise. A line without any price is excluded and the total is marked partial. */
 export function billTotal(lines: Line[]): { paise: number; partial: boolean; unpriced: number } {
@@ -220,6 +253,18 @@ export function billTotal(lines: Line[]): { paise: number; partial: boolean; unp
     else unpriced++;
   }
   return { paise, partial: unpriced > 0, unpriced };
+}
+/**
+ * What the customer pays: the nearest whole rupee, with the difference kept to show. A bill of packets alone only ever
+ * rounds down, because a packet may not be sold above its MRP.
+ */
+export function payable(lines: Line[]): { totalPaise: number; roundOffPaise: number; payablePaise: number; unpriced: number } {
+  const { paise, unpriced } = billTotal(lines);
+  const rest = paise % 100;
+  const up = rest >= 50 && lines.some((l) => isLoose(l) || l.bill?.soldWeight);
+  const rounded = paise - rest + (up ? 100 : 0);
+  const payablePaise = rounded || paise; // a 50-paise bill is not free
+  return { totalPaise: paise, roundOffPaise: payablePaise - paise, payablePaise, unpriced };
 }
 export const rupees = (paise: number) => `₹${(paise / 100).toFixed(2)}`;
 

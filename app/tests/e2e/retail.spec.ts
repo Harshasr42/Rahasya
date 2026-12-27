@@ -1,6 +1,7 @@
 // @retail — Retail Connect bill → summary → bill insights (AI validated, or a labelled template).
 import { test, expect } from "@playwright/test";
-import { expectNoOverflow, watchErrors } from "./helpers";
+import { counterAdd, expectNoOverflow, watchErrors } from "./helpers";
+import { stubBarcode } from "./stubs";
 
 async function sampleBill(page: import("@playwright/test").Page) {
   await page.goto("/retail?fixture=retail");
@@ -9,7 +10,7 @@ async function sampleBill(page: import("@playwright/test").Page) {
     await field.fill(code);
     await page.getByRole("button", { name: "Add", exact: true }).click();
   }
-  await page.getByRole("button", { name: "Finish billing" }).click();
+  await page.getByRole("button", { name: "See summary" }).click();
   await expect(page.getByRole("heading", { name: "Where the sugar and sodium come from" })).toBeVisible();
 }
 
@@ -38,10 +39,9 @@ test.describe("@retail", () => {
       });
     });
     await page.goto("/retail");
-    const field = page.getByPlaceholder("Scan or type barcode");
-    await field.fill("8909106018327");
-    await page.getByRole("button", { name: "Add", exact: true }).click();
-    await page.getByRole("button", { name: "Finish billing" }).click();
+    await stubBarcode(page);
+    await counterAdd(page, "8909106018327", { rupees: "10" });
+    await page.getByRole("button", { name: "See summary" }).click();
     const run = page.getByRole("button", { name: "Summarise this bill" });
     if (await run.count()) {
       await run.click();

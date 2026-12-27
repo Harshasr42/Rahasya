@@ -1,48 +1,53 @@
 // @retail Retail Connect checklist + safeguards S1 (phone in memory only), S2 (late answers discarded),
 // S3 (store-internal code), S5 (no invented prices).
-import { test, expect, type Page } from "@playwright/test";
-import { expectNoOverflow, watchErrors } from "./helpers";
+import { test, expect } from "@playwright/test";
+import { counterAdd as add, expectNoOverflow, watchErrors } from "./helpers";
 import { LIVE } from "./stubs";
 import { readFileSync } from "node:fs";
 
-const add = async (page: Page, code: string) => {
-  await page.getByPlaceholder("Scan or type barcode").fill(code);
-  await page.getByRole("button", { name: "Add", exact: true }).click();
-};
 const PHONE = "9876543210";
 
 test.describe("@retail checklist", () => {
   test("RT-03 remove → Undo puts the line back", async ({ page }) => {
     await page.goto("/retail?fixture=retail");
     await add(page, "8909106018327");
-    await page.getByRole("button", { name: "Remove" }).click();
+    await page.getByRole("button", { name: "Remove: Boost sachet" }).click();
     await expect(page.getByText("Removed Boost sachet.")).toBeVisible();
     await page.getByRole("button", { name: "Undo" }).click();
     await expect(page.getByText("Boost sachet").first()).toBeVisible();
   });
 
-  test("RT-04 unknown item: Price unavailable → partial total (S5); named and priced by hand, labelled", async ({ page }) => {
+  test("RT-04 a new packet asks for a name and price once; no price, no payment (S5)", async ({ page }) => {
     await page.goto("/retail?fixture=retail");
     await add(page, "8901234567890");
-    await expect(page.getByText("Price unavailable")).toBeVisible();
-    await expect(page.getByText(/partial|price/i).first()).toBeVisible();
-    await page.getByLabel("Name").fill("Loose dal");
-    await page.getByLabel("Name").blur();
-    await page.getByLabel(/Price/).fill("2.555");
-    await page.getByLabel(/Price/).blur();
-    await expect(page.getByText("Enter a price like 25 or 25.50.")).toBeVisible();
-    await page.getByLabel(/Price/).fill("25.50");
-    await page.getByLabel(/Price/).blur();
-    await expect(page.getByText("entered manually")).toBeVisible();
-    await expect(page.getByText("named by hand")).toBeVisible();
-    await expect(page.getByText("₹25.50").first()).toBeVisible();
+    const sheet = page.getByRole("dialog", { name: "New item" });
+    await expect(sheet.getByLabel(/^Price/)).toBeFocused();
+    await sheet.getByRole("button", { name: "Skip for now" }).click();
+    await expect(page.getByRole("button", { name: "Paid cash" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Add a price: 1 item(s) left" }).click();
+    await sheet.getByLabel(/^Price/).fill("0");
+    await sheet.getByRole("button", { name: "Save" }).click();
+    await expect(sheet.getByText("Enter a price like 25 or 25.50.")).toBeVisible();
+    await expect(sheet.getByText("Looking up the name…")).toHaveCount(0); // while it looks, the price alone is enough
+    await sheet.getByLabel(/^Price/).fill("25.50");
+    await sheet.getByRole("button", { name: "Save" }).click();
+    await expect(sheet.getByText("Type a name, so you know it next time.")).toBeVisible();
+    await sheet.getByLabel("Name").fill("Loose chikki");
+    await sheet.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByRole("button", { name: "Change price of Loose chikki, now ₹25.50" })).toBeVisible();
+    // Learnt: the next bill knows it, also after a reload.
+    await page.getByRole("button", { name: "Paid cash" }).click();
+    await page.getByRole("button", { name: "New bill" }).click();
+    await page.reload();
+    await add(page, "8901234567890");
+    await expect(page.getByRole("button", { name: "Change price of Loose chikki, now ₹25.50" })).toBeVisible();
+    await expect(sheet).toHaveCount(0);
   });
 
   test("RT-05 S3 store-internal code accepted and priced from the item master", async ({ page }) => {
     await page.goto("/retail?fixture=retail");
     await add(page, "2001000000050");
     await expect(page.locator("li", { hasText: "Store-packed groundnuts 500 g" })).toContainText("₹90.00");
-    await expect(page.getByText("Store code")).toBeVisible();
     await expect(page.getByText(/doesn’t look like a complete barcode/)).toHaveCount(0);
   });
 
@@ -50,7 +55,7 @@ test.describe("@retail checklist", () => {
     await page.route("**/api/products/barcode/**", (r) => r.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ error: { code: "not_found" } }) }));
     await page.goto("/retail");
     await add(page, "7622202818332"); // priced at a simulated ₹40 in the demo shop
-    await expect(page.getByText("Price unavailable")).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "New item" })).toBeVisible();
     await expect(page.locator("body")).not.toContainText(/Demo Mart|Simulated|₹40/);
     await expect(page.getByLabel("Demo items")).toHaveCount(0);
   });
@@ -66,14 +71,14 @@ test.describe("@retail checklist", () => {
       return route.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ error: { code: "not_found" } }) });
     });
     await page.goto("/retail");
-    await add(page, "8909106018327");
-    await page.getByRole("button", { name: "Finish billing" }).click();
-    await page.getByRole("button", { name: "New bill" }).click();
-    await add(page, "8909106018327");
+    await add(page, "8909106018327", { rupees: "10", name: "Boost" });
+    await page.getByRole("button", { name: "Hold bill" }).click();
+    await add(page, "8909106018327"); // already in the shop's list
+    await page.getByRole("button", { name: "See summary" }).click();
     await expect(page.getByText("Product information unavailable")).toBeVisible();
     await page.waitForTimeout(3000);
     await expect(page.getByText("Product information unavailable")).toBeVisible();
-    await expect(page.getByText("Nutrition available")).toHaveCount(0);
+    await expect(page.getByText(/^Nutrition available/)).toHaveCount(0);
   });
 
   test("RT-07 S1 hand-off: consent unticked, number validated + confirmed, preview, WhatsApp opens; number cleared and never stored; refresh keeps the bill only", async ({ page, context }) => {
@@ -81,7 +86,7 @@ test.describe("@retail checklist", () => {
     await page.goto("/retail?fixture=retail");
     await add(page, "8909106018327");
     await add(page, "7622202818332");
-    await page.getByRole("button", { name: "Finish billing" }).click();
+    await page.getByRole("button", { name: "See summary" }).click();
     await page.getByRole("button", { name: "Customer can’t scan?" }).click();
     const agree = page.getByLabel(/I agree to open WhatsApp/);
     await expect(agree).not.toBeChecked();
@@ -106,9 +111,20 @@ test.describe("@retail checklist", () => {
     expect(await stored()).not.toContain(PHONE.slice(-6));
     // refresh mid-bill: bill kept, number gone
     await page.reload();
-    await expect(page.getByText("Bill restored after a refresh.", { exact: false })).toBeVisible();
-    await expect(page.getByText("Boost sachet").first()).toBeVisible();
     await expect(page.locator("body")).not.toContainText(PHONE.slice(-4));
+    await page.getByRole("button", { name: "Back to bill" }).click();
+    await expect(page.getByText("Bill restored.", { exact: false })).toBeVisible();
+    await expect(page.getByText("Boost sachet").first()).toBeVisible();
+    const db = await page.evaluate(async () => {
+      const d = await new Promise<IDBDatabase>((res) => (indexedDB.open("rahasya-retail-sample").onsuccess = (e) => res((e.target as IDBOpenDBRequest).result)));
+      const all = await Promise.all(["items", "open", "bills"].map((n) => new Promise((res) => (d.transaction(n).objectStore(n).getAll().onsuccess = (e) => res((e.target as IDBRequest).result)))));
+      d.close();
+      return JSON.stringify(all);
+    });
+    expect(db).toContain("8909106018327");
+    expect(db).not.toContain(PHONE.slice(-6));
+    await page.getByRole("button", { name: "Today" }).click();
+    await page.getByRole("button", { name: "Nutrition counts" }).click();
     // CSV of counts only
     const dl = page.waitForEvent("download");
     await page.getByRole("button", { name: "Download counts (CSV)" }).click();

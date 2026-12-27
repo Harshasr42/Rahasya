@@ -16,6 +16,7 @@ test("@retail @billphoto bill photo → review → ₹300 bill; unmatched names 
     await r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ...validateBillExtraction(happyHome), model: "stub" }) });
   });
   await page.goto("/retail?fixture=retail");
+  await page.getByRole("button", { name: "See summary" }).click();
   await page.getByLabel("Bill photo file").setInputFiles({ name: "bill.jpg", mimeType: "image/jpeg", buffer: Buffer.from([0xff, 0xd8, 0xff]) });
 
   const review = page.getByRole("region", { name: "Check the items read from the bill" });
@@ -26,9 +27,7 @@ test("@retail @billphoto bill photo → review → ₹300 bill; unmatched names 
   await expectNoOverflow(page);
   await review.getByRole("button", { name: "Add 2 item(s) to the bill" }).click();
 
-  await expect(page.getByText("from bill")).toHaveCount(2);
   await expect(page.getByText("Couldn't identify this item from the bill.", { exact: false })).toHaveCount(2);
-  await expect(page.getByText("₹265.00")).toBeVisible();
 
   // A wrong code is explained next to the line; the camera sheet opens and closes (no camera in CI → honest message).
   await page.getByLabel("Barcode for SANDWICH CHEESE").fill("12345");
@@ -49,9 +48,12 @@ test("@retail @billphoto bill photo → review → ₹300 bill; unmatched names 
   await page.getByLabel("Barcode for DARK FANTASY CHOCO").fill("8909106018327");
   await page.getByRole("button", { name: "Use barcode" }).first().click();
   await expect(page.getByText("Nutrition available").first()).toBeVisible();
-  await expect(page.getByText("₹35.00")).toBeVisible();
-
-  await page.getByRole("button", { name: "Finish billing" }).click();
+  await page.getByRole("button", { name: "Back to bill" }).click();
+  const bill = page.getByRole("list", { name: "This bill" });
+  await expect(bill.getByText("from bill")).toHaveCount(2);
+  await expect(bill.getByRole("button", { name: /now ₹35\.00/ })).toBeVisible();
+  await expect(page.locator("[data-payable]")).toHaveText("₹300.00");
+  await page.getByRole("button", { name: "See summary" }).click();
   await expect(page.getByText("SANDWICH CHEESE").first()).toBeVisible();
   await expect(page.locator("main")).not.toContainText(BAD);
   await expectNoOverflow(page);
@@ -63,9 +65,11 @@ test("@retail @billphoto a bill whose lines don't add up is flagged, and nothing
     r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(validateBillExtraction({ items: [{ name: "BREAD", qty: "2", unit_price: "40", amount: "90" }], total: "95" })) }),
   );
   await page.goto("/retail?fixture=retail");
+  await page.getByRole("button", { name: "See summary" }).click();
   await page.getByLabel("Bill photo file").setInputFiles({ name: "bill.jpg", mimeType: "image/jpeg", buffer: Buffer.from([0xff, 0xd8, 0xff]) });
   await expect(page.getByText("Quantity × price does not match the printed amount")).toBeVisible();
   await expect(page.getByText("Lines add up to ₹80.00, but the bill says ₹95.00.")).toBeVisible();
   await page.getByRole("button", { name: "Cancel" }).click();
+  await page.getByRole("button", { name: "Back to bill" }).click();
   await expect(page.getByText("from bill")).toHaveCount(0);
 });

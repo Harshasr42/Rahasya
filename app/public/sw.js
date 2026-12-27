@@ -1,8 +1,8 @@
 // RAHASYA service worker. It caches ONLY the app shell (page HTML, which holds no personal data) and public static
 // files. It never caches /api responses, cross-origin requests, non-GET requests or RSC data requests. Family and
 // health data live in the page's own on-device storage and never pass through here.
-const VERSION = "rahasya-shell-v2";
-const SHELL = ["/", "/saved", "/product", "/barcode", "/compare", "/family", "/more", "/about"];
+const VERSION = "rahasya-shell-v3";
+const SHELL = ["/", "/saved", "/product", "/barcode", "/compare", "/family", "/more", "/about", "/retail"];
 const STATIC = /^\/(_next\/static\/|icons\/|vendor\/|favicon\.ico$|manifest\.webmanifest$)/;
 
 // Install: cache each shell page AND the /_next/static files its HTML references, so any shell page opens offline.

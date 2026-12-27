@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { validateBillExtraction } from "./billExtraction";
 import { matchByName, searchWord } from "./nameMatch";
 import { buildMessage } from "./billView";
-import { addBillLines, billTotal, isBillLine, linkBarcode, restoreBill, serializeBill, type Line } from "./basket";
+import { addBillLines, billTotal, isBillLine, linkBarcode, readLines, type Line } from "./basket";
 import { SAMPLE_CATALOGUE } from "@/fixtures";
 
 const happyHome = { items: [{ name: "DARK FANTASY CHOCO", qty: "1.00", unit_price: "35.00", amount: "35.00" }, { name: "SANDWICH CHEESE", qty: "1.00", unit_price: "265.00", amount: "265.00" }], total: "300.00" };
@@ -55,7 +55,7 @@ describe("bill lines in the basket", () => {
     const lines = addBillLines([], [{ name: "DARK FANTASY CHOCO", qty: 1, pricePaise: 3500 }, { name: "SANDWICH CHEESE", qty: 1, pricePaise: 26500 }], next);
     expect(lines.every(isBillLine)).toBe(true);
     expect(billTotal(lines)).toEqual({ paise: 30000, partial: false, unpriced: 0 });
-    expect(restoreBill(serializeBill("b1", lines))?.lines).toHaveLength(2);
+    expect(readLines(JSON.parse(JSON.stringify(lines)))).toHaveLength(2);
     const msg = buildMessage(lines.map((l) => ({ ...l, lookup: { k: "unidentified" } })) as Line[], { includePrices: true, storeName: "S", appUrl: "u" });
     expect(msg).toContain("Check these on the packet:\n- DARK FANTASY CHOCO — ₹35.00");
     expect(msg).toContain("Total: ₹300.00");
@@ -93,6 +93,6 @@ describe("R1: new fields, quantity vs pack vs weighed lines", () => {
   it("a weighed line keeps qty 1 in the basket: pack, quantity and sold weight never mix", () => {
     const [l] = addBillLines([], [{ name: "TOMATO", qty: 1, pricePaise: 10000, soldWeight: { amount: "500", unit: "g" }, packText: null, suggestedName: null, isFood: true }], () => 1);
     expect(l).toMatchObject({ qty: 1, bill: { soldWeight: { amount: "500", unit: "g" } }, identityConfirmedBy: null });
-    expect(restoreBill(serializeBill("b", [l]))?.lines[0].bill?.soldWeight).toEqual({ amount: "500", unit: "g" });
+    expect(readLines(JSON.parse(JSON.stringify([l])))?.[0].bill?.soldWeight).toEqual({ amount: "500", unit: "g" });
   });
 });

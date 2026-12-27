@@ -663,7 +663,11 @@
     "qrAlt": "QR code for the customer's nutrition summary",
     "cardAlt": "Nutrition summary card for this bill",
     "sampleNote": "Sample mode: links are not made.",
-    "err": { "not_enabled": "Private links are not switched on yet.", "sign_in": "Sign in on this device to make a link.", "failed": "Could not make the link. Please try again." },
+    "err": {
+      "not_enabled": "Private links are not switched on yet.",
+      "sign_in": "Sign in on this device to make a link.",
+      "failed": "Could not make the link. Please try again."
+    },
     "pageTitle": "Your basket, in plain words",
     "loading": "Opening your summary…",
     "gone": "This link has expired or was turned off.",
@@ -689,7 +693,9 @@
     "onDevice": "Worked out on this phone. Your family details were not sent anywhere.",
     "saveBasket": "Save Basket to Kitchen Staples",
     "saved": "Saved {n} items on this device.",
-    "openSaved": "Open Saved"
+    "openSaved": "Open Saved",
+    "waiting": "Still looking up {n} item(s). Wait a moment to include them.",
+    "nothing": "No nutrition found for these items yet, so there is no QR to show."
   },
   "retail": {
     "billPhoto": "Add from a bill photo",
@@ -721,9 +727,6 @@
     "tryBarcode": "No nutrition found yet. Scan or type the barcode on the packet.",
     "linkBarcodeFor": "Barcode for {name}",
     "byName": "matched by bill name — check the packet",
-    "badge": "Retail Connect",
-    "disclosure": "Prices come from the store’s item list or the bill.",
-    "dashboard": "Partner dashboard",
     "dashboardNote": "Counts for this session only. No customer data is stored.",
     "stat": {
       "bills": "Bills",
@@ -737,19 +740,12 @@
     "scanLabel": "Scan or type barcode",
     "add": "Add",
     "quickAdd": "Demo items",
-    "empty": "Scan items as the cashier would. Each one is looked up for nutrition automatically.",
+    "empty": "Scan the first item, or pick a loose item.",
     "unknownItem": "Item",
-    "notInMaster": "Not in store item list",
     "manualPrice": "Price",
-    "priceUnavailable": "Price unavailable",
-    "enteredManually": "entered manually",
     "remove": "Remove",
     "total": "Total",
-    "partial": "partial — {n} price(s) unavailable",
     "pricesSimulated": "Simulated prices for the demo.",
-    "finish": "Finish billing",
-    "ready": "Ready for barcode gun",
-    "showQr": "Finish & show QR",
     "items": "Items",
     "summaryTitle": "Grocery nutrition summary",
     "summaryCounts": "{total} products · nutrition available for {ok} · {check} need checking on the packet",
@@ -800,14 +796,12 @@
       "unavailable": "try again"
     },
     "manualName": "Name",
-    "namedByHand": "named by hand",
     "priceInvalid": "Enter a price like 25 or 25.50.",
     "removed": "Removed {name}.",
     "undo": "Undo",
     "csv": "Download counts (CSV)",
-    "resumed": "Bill restored after a refresh. The customer's number is never kept.",
+    "resumed": "Bill restored. The customer's number is never kept.",
     "suspicious": "Values look inconsistent — check the packet",
-    "storeCode": "Store code",
     "billSignIn": "Reading a bill photo needs the one-time person check. Photograph any label first (Scan), then try again.",
     "billQuota": "Today’s reading limit is reached. Add items by barcode, or try tomorrow.",
     "r": {
@@ -849,6 +843,93 @@
       "msgCheck": "Check these on the packet:",
       "msgPartial": "partial, some prices unavailable",
       "msgFooter": "Values are per 100 g/ml as declared, not what anyone ate. Explore any product: {url}"
+    },
+    "c": {
+      "home": "RAHASYA home",
+      "today": "Today",
+      "back": "Back to bill",
+      "bill": "This bill",
+      "loose": "Loose items",
+      "summary": "See summary",
+      "qr": "Show QR",
+      "hold": "Hold bill",
+      "held": "Held ({n})",
+      "heldTitle": "Held bills",
+      "noHeld": "No held bills.",
+      "resume": "Resume",
+      "dropTitle": "Remove this held bill?",
+      "dropBody": "Its items are deleted from this device. A bill already paid is not changed.",
+      "payCash": "Paid cash",
+      "payUpi": "Paid UPI",
+      "needPrice": "Add a price: {n} item(s) left",
+      "addPrice": "Add price",
+      "addPriceTo": "Add price: {name}",
+      "priceOf": "Change price of {name}, now {price}",
+      "roundOff": "Round off",
+      "newItem": "New item",
+      "nameComing": "Looking up the name…",
+      "nameNeeded": "Type a name, so you know it next time.",
+      "skip": "Skip for now",
+      "save": "Save",
+      "mrp": "Do not charge more than the MRP printed on the packet.",
+      "thisBill": "This bill only",
+      "always": "From now on",
+      "changePrice": "Change price",
+      "per": {
+        "pack": "each",
+        "kg": "per kg",
+        "L": "per litre",
+        "pc": "per piece"
+      },
+      "looseNew": "New loose item",
+      "looseAdd": "Add item",
+      "looseEmpty": "Add what you sell by weight or by the piece: rice, dal, sugar, eggs.",
+      "looseForget": "Remove from my list",
+      "soldBy": "Sold",
+      "otherWeight": "Another weight",
+      "unit": "Unit",
+      "addWeight": "Add this weight",
+      "worth": "Worth (₹)",
+      "addWorth": "Add this amount",
+      "weigh": "Weigh: {amount}",
+      "weightInvalid": "Enter a weight up to 100 kg or litres.",
+      "worthInvalid": "Enter an amount like 20.",
+      "pieces": "How many",
+      "piecesInvalid": "Enter 1 to 99.",
+      "editing": "Editing the bill paid at {time}. Today’s total changes when it is paid again.",
+      "dropEdit": "Undo edits",
+      "paid": {
+        "cash": "Paid in cash",
+        "upi": "Paid by UPI"
+      },
+      "by": {
+        "cash": "Cash",
+        "upi": "UPI"
+      },
+      "billLine": "{n} item(s) · {time}",
+      "notGst": "Quick bill. Not a GST tax invoice.",
+      "edit": "Edit bill",
+      "tot": {
+        "count": "Bills",
+        "sum": "Total",
+        "cash": "Cash",
+        "upi": "UPI"
+      },
+      "day": "Day",
+      "bills": "Bills",
+      "noBills": "No bills yet.",
+      "reopen": "Reopen",
+      "reopenOne": "Reopen the {time} bill, {price}",
+      "csv": "Download bills (CSV)",
+      "kept": "Bills stay on this device for 30 days. “Paid” only notes how you were paid; no money moves through RAHASYA.",
+      "counts": "Nutrition counts",
+      "shop": "Shop details",
+      "fssai": "FSSAI licence number (optional)",
+      "fssaiHint": "14 digits. Shown on the bill screen.",
+      "fssaiBad": "An FSSAI licence number has 14 digits.",
+      "savedOk": "Saved.",
+      "notSaved": "Could not save on this device. Keep this page open, and free some storage.",
+      "summaryEmpty": "No items on this bill yet. Scan items at the counter, or add them from a bill photo."
     }
   },
   "tabs": {
@@ -1363,7 +1444,8 @@
     "deviceRules": [
       "Family names, ages, photos, diets, allergies, focus choices, targets and the food log. They are used only to show progress to you.",
       "Recently checked and saved products, names you gave products, your language and your sign-in.",
-      "Family and health details are never sent to AI, written to server logs or cached by the app’s offline files."
+      "Family and health details are never sent to AI, written to server logs or cached by the app’s offline files.",
+      "Retail Connect: your shop’s price list, and bills from the last 30 days. “Delete all my data” does not remove these yet; clear this site’s storage in your browser settings to remove them."
     ],
     "onServer": "Kept on our server (only if you sign in)",
     "serverRules": [
@@ -2170,7 +2252,7 @@
   },
   "trust": {
     "line": {
-      "label": "Where this comes from",
+      "label": "Printed words on the pack disagree (see below)",
       "identity": {
         "exact_barcode": "Barcode match",
         "user_confirmed": "You confirmed this product",
@@ -2188,7 +2270,6 @@
       "noChecks": "No checks could run",
       "details": "What to check",
       "field": "{nutrient}: check against the packet",
-      "label": "Printed words on the pack disagree (see below)",
       "licence": "The FSSAI licence number read is not 14 digits. Check it on the packet.",
       "licenceOk": "FSSAI licence number has 14 digits (format only, not checked with FSSAI).",
       "licenceSource": "FSSAI, FAQs on Licensing & Registration (FoSCoS), 21.12.2022, Q43."

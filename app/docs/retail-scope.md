@@ -72,3 +72,23 @@ What the customer's page says about a bill now matches the bill. Tests: `src/ret
 - **Sources:** records shared by users are labelled as such, no longer as Open Food Facts. Scanned catalogue items keep their id, so swaps can appear.
 - **Demo shop, items and prices** exist in sample mode only. A real bill says "your shop" until shop accounts exist (Phase 5).
 - **Automatic WhatsApp sending was removed:** WhatsApp only delivers a pre-approved template to someone who has not written in the last 24 hours. "Customer can't scan?" opens WhatsApp on the shop's phone and says that the shop will see the number.
+
+## Retail Connect Phase 2: a fast counter (2026-12-27)
+
+Works on one phone, offline, with no account. Tests: `src/retail/phase2Counter.test.ts`, `tests/e2e/retail-counter.spec.ts`.
+Where this section and "Works now" above differ, this section is current.
+
+- **Counter first:** scan area, bill (newest first), total. The bill scrolls in its own space and the tab bar is hidden on `/retail`. Nutrition, AI insights, bill photo import and "Customer can't scan?" are behind "See summary".
+- **Scanning:** the camera stays on. A code counts again only after 1.5 s out of view. A gun scan is caught in any box, and the box gets its text back.
+- **Prices:** a new packet asks for price and name once. Tap a price for "This bill only" or "From now on".
+- **Loose items:** per kg, litre or piece (piece added by the owner, 2026-12-27). "₹20 worth" charges exactly ₹20 and rounds the weight up to a whole gram.
+- **Round-off:** nearest rupee, always shown. A bill of packets alone only rounds down, so it never goes above MRP.
+- **Bills:** hold and resume. "Paid cash" / "Paid UPI" only notes how it was paid, and needs a price on every item. Editing a paid bill works on a copy; the day's total changes when it is paid again.
+- **Today:** totals, CSV and reopen. Earlier days (30) are read-only.
+- **Customer QR:** still the 7-day link, made on one tap, so nothing is uploaded unless the customer wants it.
+- **Storage:** database `rahasya-retail` version 2 (`items`, `open`, `bills`), up to 5,000 items. Paid bills keep items and prices, not nutrition. Sample mode uses its own database.
+
+**Open**
+- Not tested on a real barcode gun, phone camera or speaker.
+- "Delete all my data" does not remove the shop's prices and bills yet (Phase 5). The Privacy page says so.
+- **Kannada for native review:** all of `retail.c.*`, plus `retail.resumed`, `retail.empty`, `bshare.waiting`, `bshare.nothing` and the last line of `privacy.deviceRules`. Machine-drafted.

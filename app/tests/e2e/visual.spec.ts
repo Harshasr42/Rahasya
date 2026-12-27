@@ -2,7 +2,7 @@
 // (WCAG 2 A/AA) and an overflow check on each. Run: npx playwright test --grep @visual
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { expectNoOverflow, makePhoto, openSampleBoost, watchErrors, addMember, addToLog } from "./helpers";
+import { expectNoOverflow, counterAdd, makePhoto, openSampleBoost, watchErrors, addMember, addToLog } from "./helpers";
 import path from "node:path";
 
 const OUT = path.resolve(__dirname, "../../../testdata/visual-qa");
@@ -132,15 +132,32 @@ test.describe("@visual S6 baseline", () => {
 test.describe("@visual Phase D", () => {
   test("retail bill with lines, consent form", async ({ page }, info) => {
     await page.goto("/retail?fixture=retail");
-    for (const code of ["8909106018327", "2001000000050", "8901234567890"]) {
-      await page.getByPlaceholder("Scan or type barcode").fill(code);
-      await page.getByRole("button", { name: "Add", exact: true }).click();
-    }
-    await expect(page.getByText("Looking up…")).toHaveCount(0, { timeout: 10_000 });
+    await page.getByPlaceholder("Scan or type barcode").fill("8901234567890");
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+    await audit(page, "retail-new-item", info.project.name);
+    await page.getByRole("button", { name: "Skip for now" }).click();
+    for (const code of ["8909106018327", "2001000000050", "7622202818332", "8901063093287"]) await counterAdd(page, code);
+    await page.getByRole("button", { name: "Loose items" }).click();
+    await audit(page, "retail-loose", info.project.name);
+    await page.getByRole("button", { name: /Toor dal/ }).click();
+    await page.getByLabel("Worth (₹)").fill("20.50");
+    await audit(page, "retail-loose-weight", info.project.name);
+    await page.getByRole("button", { name: "Add this amount" }).click();
     await audit(page, "retail-bill", info.project.name);
-    await page.getByRole("button", { name: "Finish billing" }).click();
+    await page.getByRole("button", { name: /Add a price/ }).click();
+    await page.getByLabel(/^Price/).fill("35");
+    await page.getByLabel("Name").fill("Local chikki");
+    await page.getByRole("button", { name: "Save" }).click();
+    await page.getByRole("button", { name: "Paid UPI" }).click();
+    await expect(page.getByText("Paid by UPI")).toBeVisible();
+    await page.waitForTimeout(3000);
+    await audit(page, "retail-done", info.project.name);
+    await page.getByRole("button", { name: "See summary" }).click();
     await page.getByRole("button", { name: "Customer can’t scan?" }).click();
     await audit(page, "retail-consent", info.project.name);
+    await page.getByRole("button", { name: "Back to bill" }).click();
+    await page.getByRole("button", { name: "Today" }).click();
+    await audit(page, "retail-today", info.project.name);
   });
 
   // Not in the approved visible design (see rahasya.spec.ts, RC-01): there is no button to open it from.

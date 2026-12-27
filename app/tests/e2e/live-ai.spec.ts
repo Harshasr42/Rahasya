@@ -12,9 +12,10 @@ test("@liveai bill summary: live answer is validated (AI or labelled template)",
   for (const code of ["8909106018327", "8909106018327", "7622202818332", "8901542016226"]) {
     await page.getByPlaceholder("Scan or type barcode").fill(code);
     await page.getByRole("button", { name: "Add", exact: true }).click();
+    const skip = page.getByRole("button", { name: "Skip for now" });
+    if (await skip.count()) await skip.click();
   }
-  await expect(page.getByText("Looking up…")).toHaveCount(0, { timeout: 10_000 });
-  await page.getByRole("button", { name: "Finish billing" }).click();
+  await page.getByRole("button", { name: "See summary" }).click();
   const res = page.waitForResponse("**/api/ai/bill-summary");
   await page.getByRole("button", { name: "Summarise this bill" }).click();
   const body = await (await res).json();

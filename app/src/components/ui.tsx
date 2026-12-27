@@ -167,7 +167,8 @@ export function BottomNav() {
   // on Home and Family. Its label is primary on Scan screens, on-surface on Home/Family and inherited elsewhere.
   const ring = active === "/scan" || active === "/tracking" || active === "/saved";
   const scanLabel = active === "/scan" ? "text-primary" : active === "/tracking" || active === "/saved" ? "" : "text-on-surface";
-  if (pathname === "/log" || pathname === "/log/") return null; // the Add Food export draws no tab bar
+  // The Add Food export draws no tab bar; the shop counter needs the whole height (its logo leads Home).
+  if (/^\/(log|retail)\/?$/.test(pathname)) return null;
   return (
     <nav
       aria-label={t("tabs.label")}
@@ -462,15 +463,20 @@ export function Skeleton({ className = "" }: { className?: string }) {
 
 // ---------------------------------------------------------------- overlays
 
+/** The first control gets the focus, or the one marked data-autofocus. A new `onClose` never moves the focus again. */
 function useFocusTrap(ref: React.RefObject<HTMLElement | null>, onClose: () => void) {
+  const close = useRef(onClose);
+  useEffect(() => {
+    close.current = onClose;
+  }, [onClose]);
   useEffect(() => {
     const el = ref.current;
     const before = document.activeElement as HTMLElement | null;
     const focusables = () =>
       [...(el?.querySelectorAll<HTMLElement>('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])') ?? [])].filter((x) => !x.hasAttribute("disabled"));
-    focusables()[0]?.focus();
+    (el?.querySelector<HTMLElement>("[data-autofocus]") ?? focusables()[0])?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") close.current();
       if (e.key !== "Tab") return;
       const f = focusables();
       if (!f.length) return;
@@ -489,7 +495,7 @@ function useFocusTrap(ref: React.RefObject<HTMLElement | null>, onClose: () => v
       window.removeEventListener("keydown", onKey);
       before?.focus?.();
     };
-  }, [ref, onClose]);
+  }, [ref]);
 }
 
 /** Bottom sheet with a spring and drag-to-dismiss (pull the handle or header down past ~1/4, or flick). */

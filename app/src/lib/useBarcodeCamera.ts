@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   type CameraFailure,
   confirmDetection,
+  dropRepeat,
   type Facing,
   initBestReader,
   initReader,
@@ -32,7 +33,11 @@ export interface Detection {
   reader: ReaderKind;
 }
 
-export function useBarcodeCamera({ onCode }: { onCode: (code: string, detection: Detection) => void }) {
+/**
+ * `continuous`: the camera stays on after a code (the shop counter). `paused`: keep the picture but take no codes; what
+ * is in view is still noticed, so a packet left there is not counted again afterwards.
+ */
+export function useBarcodeCamera({ onCode, continuous = false, paused = false }: { onCode: (code: string, detection: Detection) => void; continuous?: boolean; paused?: boolean }) {
   const [state, setState] = useState<CamState>("off");
   const [facing, setFacing] = useState<Facing>("unknown");
   const [reader, setReader] = useState<ReaderKind | null>(null);
@@ -42,6 +47,10 @@ export function useBarcodeCamera({ onCode }: { onCode: (code: string, detection:
   useEffect(() => {
     cb.current = onCode;
   }, [onCode]);
+  const hold = useRef(paused);
+  useEffect(() => {
+    hold.current = paused;
+  }, [paused]);
 
   /** Bumped by every release: an async step that finds a different value belongs to a dead session and must stop. */
   const session = useRef(0);
@@ -127,6 +136,7 @@ export function useBarcodeCamera({ onCode }: { onCode: (code: string, detection:
 
       let rs: ReaderState = { kind: rd.kind, errors: 0 };
       let pending: Pending | null = null;
+      let last: Pending | null = null;
       const tick = async () => {
         if (!live()) return;
         if (video.readyState >= 2) {
@@ -142,10 +152,21 @@ export function useBarcodeCamera({ onCode }: { onCode: (code: string, detection:
             rd = z.reader;
             setReader("zxing");
           } else if (out.k === "frame") {
-            const c = confirmDetection(pending, out.hits, Date.now());
+            const now = Date.now();
+            const seen = dropRepeat(last, out.hits, now);
+            last = seen.last;
+            const c = hold.current ? { accepted: null, pending: null } : confirmDetection(pending, seen.hits, now);
             pending = c.pending;
             if (c.accepted) {
               const detection = { format: c.accepted.format, reader: rd.kind };
+              if (continuous) {
+                last = { code: c.accepted.text, at: now };
+                timers.current.forEach((x) => window.clearTimeout(x)); // it reads: no "not reading yet?" hint
+                setHint(false);
+                cb.current(c.accepted.text, detection);
+                if (live()) tickTimer.current = window.setTimeout(tick, 250);
+                return;
+              }
               stop("off");
               cb.current(c.accepted.text, detection); // exactly once: the session is already released
               return;
@@ -156,7 +177,7 @@ export function useBarcodeCamera({ onCode }: { onCode: (code: string, detection:
       };
       void tick();
     },
-    [release, stop],
+    [release, stop, continuous],
   );
 
   const chooseAvailableCamera = useCallback(() => start(false), [start]);

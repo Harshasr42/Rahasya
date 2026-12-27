@@ -6,6 +6,18 @@ export async function expectNoOverflow(page: Page) {
   expect(sw, "horizontal overflow").toBeLessThanOrEqual(cw);
 }
 
+/** Retail counter: type a barcode and add it. A packet the shop has not sold before asks for its price; `paise` answers. */
+export async function counterAdd(page: Page, code: string, price?: { rupees: string; name?: string }) {
+  await page.getByPlaceholder("Scan or type barcode").fill(code);
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  if (!price) return;
+  const sheet = page.getByRole("dialog", { name: "New item" });
+  await sheet.getByLabel(/^Price/).fill(price.rupees);
+  if (price.name) await sheet.getByLabel("Name").fill(price.name);
+  await sheet.getByRole("button", { name: "Save" }).click();
+  await expect(sheet).toHaveCount(0);
+}
+
 /** Collect console errors and page errors (unhandled rejections) for a test. */
 export function watchErrors(page: Page) {
   const errors: string[] = [];

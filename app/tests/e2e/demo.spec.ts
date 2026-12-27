@@ -3,7 +3,7 @@
 //            route is refused so the labelled standard summary shows, as it does without a key)
 //   offline: every /api request blocked; the same journey on the built-in sample records
 import { test, expect, type Page, type BrowserContext } from "@playwright/test";
-import { expectNoOverflow, watchErrors, addToLog, productName, addMember } from "./helpers";
+import { expectNoOverflow, watchErrors, addToLog, counterAdd, productName, addMember } from "./helpers";
 import { LIVE } from "./stubs";
 import { sampleCompare } from "../../src/fixtures/sampleCompare";
 import type { ProductInfo } from "../../src/contracts";
@@ -100,12 +100,14 @@ async function journey(page: Page, context: BrowserContext, mode: Mode) {
 
   // 7) Retail Connect: repeat scan, store code, unknown item → summary → standard summary → card → consent
   await page.goto(mode === "live" ? "/retail" : "/retail?fixture=retail");
+  // The live shop is asked for each packet's price once; the demo shop knows all but the last.
+  const known = new Set(mode === "live" ? [] : ["8909106018327", "2001000000050"]);
   for (const code of ["8909106018327", "8909106018327", "2001000000050", "8901234567890"]) {
-    await page.getByPlaceholder("Scan or type barcode").fill(code);
-    await page.getByRole("button", { name: "Add", exact: true }).click();
+    await counterAdd(page, code, !known.has(code) ? { rupees: "20", name: `Item ${code.slice(-3)}` } : undefined);
+    known.add(code);
   }
+  await page.getByRole("button", { name: "See summary" }).click();
   await expect(page.getByText("Looking up…")).toHaveCount(0, { timeout: 10_000 });
-  await page.getByRole("button", { name: "Finish billing" }).click();
   await expect(page.getByRole("heading", { name: "Where the sugar and sodium come from" })).toBeVisible();
   await page.getByRole("button", { name: "Summarise this bill" }).click();
   await expect(page.getByText("Standard summary (AI not available)")).toBeVisible();

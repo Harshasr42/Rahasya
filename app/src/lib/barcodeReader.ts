@@ -159,6 +159,18 @@ export function confirmDetection(pending: Pending | null, hits: Hit[], now: numb
   return { accepted: null, pending: next };
 }
 
+/** Continuous scanning: how long a counted code must be out of view before it counts again. */
+export const REPEAT_GAP_MS = 1500;
+/**
+ * Continuous scanning: hits of the code just counted are dropped while it stays in view, so one packet held still is
+ * one item. Pure: the caller keeps `last` (code, last time seen).
+ */
+export function dropRepeat(last: Pending | null, hits: Hit[], now: number): { hits: Hit[]; last: Pending | null } {
+  if (!last || now - last.at > REPEAT_GAP_MS) return { hits, last: null };
+  const rest = hits.filter((h) => cleanCode(h.text) !== last.code);
+  return { hits: rest, last: rest.length < hits.length ? { ...last, at: now } : last };
+}
+
 // ───────────────────────────── camera ─────────────────────────────
 
 export type CameraFailure =
