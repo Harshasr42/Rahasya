@@ -18,9 +18,9 @@ const rel = (f: string) => relative(ROOT, f).split("\\").join("/");
 const src = (f: string) => readFileSync(f, "utf8");
 const has = (text: string, needles: string[]) => needles.some((n) => text.includes(n));
 
-const FAMILY_IMPORTS = ["@/family/", "WhoIsThisFor", "FamilyParts"];
+const FAMILY_IMPORTS = ["@/family/", "WhoIsThisFor", "FamilyParts", "BasketFamily"];
 const SERVER_OR_AI = ["app/api/", "lib/server", "lib/claude", "lib/gemini", "lib/extractor", "lib/extractPrompt", "lib/off/"];
-const FAMILY_CODE = ["family/", "components/FamilyParts", "components/WhoIsThisFor", "app/family/", "app/more/privacy/"];
+const FAMILY_CODE = ["family/", "components/BasketFamily", "components/BasketView", "components/FamilyParts", "components/WhoIsThisFor", "app/family/", "app/more/privacy/"];
 
 describe("privacy boundary — family & health data stay on the device", () => {
   it("no server route or AI module imports family code", () => {
@@ -32,6 +32,9 @@ describe("privacy boundary — family & health data stay on the device", () => {
     expect(fam.length).toBeGreaterThan(5);
     const bad = fam.filter((f) => has(src(f), ["console.", "fetch(", "api<", 'from "@/lib/browser"'])).map(rel);
     expect(bad).toEqual([]);
+  });
+  it("the basket lookup, the QR code and the WhatsApp text never see family code", () => {
+    for (const f of ["lib/useBasketLookup.ts", "retail/basketCode.ts", "retail/basketItems.ts", "share/basketMessage.ts", "app/basket/BasketScreen.tsx", "app/share/[token]/ShareBasket.tsx"]) expect(has(src(join(ROOT, f)), FAMILY_IMPORTS), f).toBe(false);
   });
   it("no service worker touches family data", () => {
     const sw = files.filter((f) => has(src(f), ["serviceWorker", "caches.open"]));

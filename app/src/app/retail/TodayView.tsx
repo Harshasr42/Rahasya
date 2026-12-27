@@ -1,12 +1,12 @@
 "use client";
 // The day's bills and totals from this device. Today's bills can be opened again; earlier days are for reading only.
 import { useState } from "react";
-import { Button, Expander, TextField } from "@/components/ui";
+import { Button, ConfirmDialog, Expander, TextField } from "@/components/ui";
 import { t } from "@/lib/i18n";
 import { digitsInput } from "@/lib/inputRules";
 import { saveFile } from "@/lib/saveFile";
 import { rupees, statsCsv } from "@/retail/basket";
-import { billsCsv, dayOf, dayTotals, timeOf } from "@/retail/bills";
+import { billsCsv, dayOf, dayTotals, timeOf, type PaidBill } from "@/retail/bills";
 import type { Counter } from "@/retail/useBill";
 
 const dayName = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short", weekday: "short" });
@@ -15,6 +15,7 @@ const csvFile = (name: string, text: string) => void saveFile(name, new Blob([te
 export function TodayView({ counter, fssai, onFssai, onReopen }: { counter: Counter; fssai: string; onFssai: (v: string) => boolean; onReopen: (id: string) => void }) {
   const today = dayOf();
   const [picked, setPicked] = useState<string | null>(null);
+  const [cancelling, setCancelling] = useState<PaidBill | null>(null);
   const day = picked ?? today;
   const days = [...new Set([today, ...counter.paid.map((b) => b.day)])].sort().reverse();
   const bills = counter.paid.filter((b) => b.day === day);
@@ -59,13 +60,18 @@ export function TodayView({ counter, fssai, onFssai, onReopen }: { counter: Coun
         {bills.map((b) => (
           <li key={b.id} className="flex items-center justify-between gap-2 px-3 py-1.5">
             <span className="num min-w-0">
-              <span className="font-bold">{rupees(b.payablePaise)}</span> · {t(`retail.c.by.${b.paidBy}`)}
+              <span className={b.cancelledAt ? "text-ink-2 line-through" : "font-bold"}>{rupees(b.payablePaise)}</span> · {b.cancelledAt ? <b>{t("retail.c.cancelled")}</b> : t(`retail.c.by.${b.paidBy}`)}
               <span className="block text-[13px] text-ink-2">{t("retail.c.billLine", { n: b.lines.length, time: timeOf(b.paidAt) })}</span>
             </span>
-            {day === today && (
+            {day === today && !b.cancelledAt && (
+              <span className="flex shrink-0">
+              <button type="button" aria-label={t("retail.c.cancelOne", { time: timeOf(b.paidAt), price: rupees(b.payablePaise) })} onClick={() => setCancelling(b)} className="min-h-11 px-2 font-bold text-danger underline">
+                {t("retail.c.cancel")}
+              </button>
               <button type="button" aria-label={t("retail.c.reopenOne", { time: timeOf(b.paidAt), price: rupees(b.payablePaise) })} onClick={() => onReopen(b.id)} className="min-h-11 shrink-0 px-2 font-bold text-primary-ink underline">
                 {t("retail.c.reopen")}
               </button>
+              </span>
             )}
           </li>
         ))}
@@ -75,6 +81,20 @@ export function TodayView({ counter, fssai, onFssai, onReopen }: { counter: Coun
       </Button>
       <p className="mt-2 text-[13px] text-ink-2">{t("retail.c.kept")}</p>
 
+      {cancelling && (
+        <ConfirmDialog
+          destructive
+          title={t("retail.c.cancelTitle", { time: timeOf(cancelling.paidAt), price: rupees(cancelling.payablePaise) })}
+          body={t("retail.c.cancelBody")}
+          confirmLabel={t("retail.c.cancelYes")}
+          cancelLabel={t("retail.c.cancelNo")}
+          onCancel={() => setCancelling(null)}
+          onConfirm={() => {
+            counter.cancelPaid(cancelling.id);
+            setCancelling(null);
+          }}
+        />
+      )}
       <Expander className="mt-3" tone="panel" label={t("retail.c.counts")}>
         <dl className="grid grid-cols-2 gap-x-4">
           {(["bills", "processed", "identified", "missing", "summaries", "consents"] as const).map((k) => (

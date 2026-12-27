@@ -23,6 +23,8 @@ export interface PaidBill {
   totalPaise: number;
   roundOffPaise: number;
   payablePaise: number;
+  /** Set when the shop cancelled it: still listed, never counted. */
+  cancelledAt?: string;
 }
 export const KEEP_DAYS = 30;
 
@@ -47,6 +49,8 @@ export function payBill(b: OpenBill, paidBy: PaidBy, now = new Date()): PaidBill
 }
 export const reopenBill = (p: PaidBill, now = new Date()): OpenBill => ({ ...newBill(p.id, now), lines: p.lines, paidAt: p.paidAt });
 
+export const cancelBill = (p: PaidBill, now = new Date()): PaidBill => ({ ...p, cancelledAt: now.toISOString() });
+
 export interface DayTotals {
   count: number;
   cashPaise: number;
@@ -56,7 +60,7 @@ export interface DayTotals {
 export function dayTotals(bills: PaidBill[], day: string): DayTotals {
   const t: DayTotals = { count: 0, cashPaise: 0, upiPaise: 0, totalPaise: 0 };
   for (const b of bills) {
-    if (b.day !== day) continue;
+    if (b.day !== day || b.cancelledAt) continue;
     t.count++;
     t[b.paidBy === "cash" ? "cashPaise" : "upiPaise"] += b.payablePaise;
     t.totalPaise += b.payablePaise;
@@ -70,15 +74,15 @@ export function expiredIds(bills: PaidBill[], now = new Date()): string[] {
 /** One row per bill: amounts and how it was paid. No item names, no customer field. */
 export function billsCsv(bills: PaidBill[]): string {
   const rs = (p: number) => (p / 100).toFixed(2);
-  const rows = bills.map((b) => [b.day, timeOf(b.paidAt), b.lines.length, rs(b.totalPaise), rs(b.roundOffPaise), rs(b.payablePaise), b.paidBy].join(","));
-  return ["date,time,items,items_total,round_off,paid,paid_by", ...rows].join("\n") + "\n";
+  const rows = bills.map((b) => [b.day, timeOf(b.paidAt), b.lines.length, rs(b.totalPaise), rs(b.roundOffPaise), rs(b.cancelledAt ? 0 : b.payablePaise), b.paidBy, b.cancelledAt ? "cancelled" : "paid"].join(","));
+  return ["date,time,items,items_total,round_off,paid,paid_by,status", ...rows].join("\n") + "\n";
 }
 
 // ---- storage: everything read back is checked; a damaged bill is left out, never half-used ----
 const Id = z.string().regex(/^b[a-z0-9]{1,39}$/);
 const Iso = z.string().refine((s) => Number.isFinite(Date.parse(s)));
 const OpenZ = z.object({ id: Id, startedAt: Iso, held: z.boolean(), paidAt: Iso.optional() });
-const PaidZ = z.object({ id: Id, day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), paidAt: Iso, paidBy: z.enum(["cash", "upi"]), totalPaise: z.number().int(), roundOffPaise: z.number().int(), payablePaise: z.number().int() });
+const PaidZ = z.object({ id: Id, day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), paidAt: Iso, paidBy: z.enum(["cash", "upi"]), totalPaise: z.number().int(), roundOffPaise: z.number().int(), payablePaise: z.number().int(), cancelledAt: Iso.optional() });
 const withLines = <T>(z0: z.ZodType<T>, raw: unknown): (T & { lines: Line[] }) | null => {
   const r = z0.safeParse(raw);
   const lines = r.success ? readLines((raw as { lines?: unknown }).lines) : null;

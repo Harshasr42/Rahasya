@@ -73,13 +73,13 @@ test("@retail @billmatch nothing about a suggested match is used until Yes", asy
   await expect(page.getByRole("heading", { name: "At a glance" })).toBeVisible();
   await expect(main).toContainText("Most total sugars per 100 g among these items: Sunfeast Dark Fantasy (35.0 g), Britannia Marie Gold (22.0 g)");
   await expect(page.getByRole("button", { name: "Check for my family" })).toHaveCount(2);
-  await expect(main).toContainText("You marked this as a loose item");
+  await expect(main).toContainText("Loose item with no packet label");
   await page.getByRole("button", { name: "Customer can’t scan?" }).click();
   await page.getByText("Preview the message").click();
   await expect(preview).toContainText("Britannia Marie Gold · 2 × 100 g pack (200 g bought) · per 100 g: Total sugars 22.0 g");
   await expect(preview).not.toContainText("BRIT MARIE GOLD");
   await page.getByRole("radio", { name: "ಕನ್ನಡ" }).check();
-  await expect(preview).toContainText("ಇವುಗಳನ್ನು ಪ್ಯಾಕೆಟ್‌ನಲ್ಲಿ ಪರಿಶೀಲಿಸಿ:");
+  await expect(preview).toContainText("ಬಿಡಿ ವಸ್ತುಗಳು, ಪರಿಶೀಲಿಸಲು ಲೇಬಲ್ ಇಲ್ಲ:");
   await expectNoOverflow(page);
   expect(errors).toEqual([]);
 });

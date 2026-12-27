@@ -12,7 +12,8 @@ import { useApp, type CurrentProduct } from "@/components/AppState";
 import { addToToday, deleteEntry, liveMembers, useFamily } from "@/family/store";
 import { amountsFor } from "@/family/amounts";
 import { dayTotals } from "@/family/totals";
-import { limitLines, productFit, type FitReason, type FitState, type MemberFit } from "@/family/productFit";
+import { fitLine } from "@/family/fitText";
+import { limitLines, productFit, type FitState, type MemberFit } from "@/family/productFit";
 import { alertText } from "@/nutrition/extraction";
 import { teaspoons } from "@/nutrition/labelIntel";
 import type { SanityResult } from "@/nutrition/sanity";
@@ -344,30 +345,6 @@ const FIT_TONE: Record<FitState, string> = {
   fits: "bg-success-container text-on-success-container",
 };
 const FIT_ICON: Record<FitState, string> = { avoid: "error", check: "info", fits: "check_circle" };
-
-/** One plain sentence for a reason, using the label's own words and the member's own cited limit. */
-function fitLine(r: FitReason): string {
-  switch (r.kind) {
-    case "allergen":
-      return r.state === "present" ? t("fit.allergen_present", { group: t(`fam.allergen.${r.group}`), words: r.evidence.join(", ") }) : t("fit.allergen_may", { group: t(`fam.allergen.${r.group}`) });
-    case "diet":
-      return t("fit.diet", { diet: t(`fam.diet.${r.diet}`), words: r.evidence.join(", ") });
-    case "diet_may_contain":
-      return t("fit.diet_may", { diet: t(`fam.diet.${r.diet}`), words: r.evidence.join(", ") });
-    case "label_inconsistent":
-      return t("fit.label_inconsistent");
-    case "child":
-      return t(`fit.child.${r.flag}`, { words: r.evidence.join(", ") });
-    case "over_limit": {
-      const v = { nutrient: t(`nutrient.${r.nutrientId}`), portion: show(r.nutrientId, r.portion), total: show(r.nutrientId, r.total), limit: show(r.nutrientId, r.ref.value), source: t(`fit.src.${r.ref.label}`) };
-      return r.today ? t("fit.over_limit_today", { ...v, today: show(r.nutrientId, r.today) }) : t("fit.over_limit", v);
-    }
-    case "no_ingredients":
-      return t(r.about === "allergen" ? "fit.no_ingredients_allergen" : "fit.no_ingredients_diet");
-    case "not_declared":
-      return t("fit.not_declared", { nutrient: t(`nutrient.${r.nutrientId}`), limit: show(r.nutrientId, r.ref.value) });
-  }
-}
 
 /** "Who is this for?": one row per member — name, Avoid / Check / Fits, one reason; every reason behind one tap. */
 /** One line: identity · basis · checks. What to check (and the licence format result) stays collapsed. */

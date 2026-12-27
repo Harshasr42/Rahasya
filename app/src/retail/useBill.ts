@@ -34,7 +34,7 @@ import {
 } from "./basket";
 import { candidateLabel, identifyBill, type IdentifyResult, type MatchCandidate } from "./billIdentify";
 import { isConfirmed } from "./billView";
-import { expiredIds, idbBillBackend, newBill, payBill, reopenBill, type BillBackend, type OpenBill, type PaidBill, type PaidBy } from "./bills";
+import { cancelBill, expiredIds, idbBillBackend, newBill, payBill, reopenBill, type BillBackend, type OpenBill, type PaidBill, type PaidBy } from "./bills";
 import { dbName } from "./db";
 import { createItemCache, idbItemBackend } from "./itemCache";
 import { liveRetailLookup, lookupOf } from "./liveLookup";
@@ -366,7 +366,21 @@ export function useBill(sample: boolean) {
         const already = held.find((h) => h.id === id);
         const p = paid.find((x) => x.id === id);
         if (already) open(already);
-        else if (p) open({ ...reopenBill(p), ...(last?.bill.id === id ? { lines: last.lines } : {}) });
+        else if (p && !p.cancelledAt) open({ ...reopenBill(p), ...(last?.bill.id === id ? { lines: last.lines } : {}) });
+      },
+      /** A paid bill that should not count. Any copy of it being edited goes too: paying that would bring it back. */
+      cancelPaid(id: string) {
+        const { cur, held, paid, last } = now.current;
+        const p = paid.find((x) => x.id === id);
+        if (!p || p.cancelledAt) return;
+        const bill = cancelBill(p);
+        patch({
+          paid: paid.map((x) => (x.id === id ? bill : x)),
+          held: held.filter((h) => h.id !== id),
+          ...(cur.id === id ? { cur: newBill(freshId("b")), removed: null, resumed: false, skipped: [] } : {}),
+          ...(last?.bill.id === id ? { last: null } : {}),
+        });
+        write((s) => s.pay(bill)); // stores it and deletes the open copy together
       },
       /** The summary was opened: ask again for whatever failed. */
       openedSummary() {

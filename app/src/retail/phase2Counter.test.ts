@@ -139,7 +139,7 @@ describe("bills", () => {
   });
   it("CSV: one row per bill, rupees that add up", () => {
     const csv = billsCsv([payBill(bill([pack(1050)]), "cash", T0)!]);
-    expect(csv).toBe("date,time,items,items_total,round_off,paid,paid_by\n2026-12-27,10:00,1,10.50,-0.50,10.00,cash\n");
+    expect(csv).toBe("date,time,items,items_total,round_off,paid,paid_by,status\n2026-12-27,10:00,1,10.50,-0.50,10.00,cash,paid\n");
   });
 });
 

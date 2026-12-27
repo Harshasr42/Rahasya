@@ -160,6 +160,36 @@ test.describe("@retail counter", () => {
     await expect(tot(page, "sum")).toHaveText("₹11.00");
   });
 
+  test("CN-10 cancel a paid bill: asks first, leaves the totals, stays listed, and its edit copy can't bring it back", async ({ page }, info) => {
+    await demo(page);
+    await counterAdd(page, BOOST);
+    await page.getByRole("button", { name: "Paid cash" }).click();
+    await gun(page, DAIRY);
+    await page.getByRole("button", { name: "Paid UPI" }).click();
+    await page.getByRole("button", { name: "Edit bill" }).click(); // an open copy of the ₹40 bill
+    await page.getByRole("button", { name: "Today" }).click();
+    const cancel = page.getByRole("button", { name: /Cancel the .* ₹40\.00/ });
+    await cancel.click();
+    await page.getByRole("button", { name: "Keep bill" }).click();
+    await expect(tot(page, "sum")).toHaveText("₹50.00");
+    await cancel.click();
+    await page.screenshot({ path: `../testdata/visual-qa/${info.project.name}/retail-cancel.png` });
+    await page.getByRole("button", { name: "Cancel this bill" }).click();
+    const check = async () => {
+      await expect(tot(page, "count")).toHaveText("1");
+      await expect(tot(page, "upi")).toHaveText("₹0.00");
+      await expect(tot(page, "sum")).toHaveText("₹10.00");
+      await expect(page.getByRole("list", { name: "Bills" }).getByText("Cancelled")).toBeVisible();
+      await expect(page.getByRole("button", { name: /₹40\.00/ })).toHaveCount(0);
+    };
+    await check();
+    await page.waitForTimeout(500);
+    await page.reload();
+    await check();
+    await page.getByRole("button", { name: "Back to bill" }).click();
+    await expect(payable(page)).toHaveText("₹0.00");
+  });
+
   test("CN-08 the camera stays on: a packet held in view counts once", async ({ page }) => {
     await page.addInitScript((code) => {
       const w = window as unknown as { __show: boolean };

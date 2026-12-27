@@ -12,7 +12,7 @@ import { calculate } from "@/nutrition/engine";
 import { formatNutrient, type DisplayUnit } from "@/nutrition/format";
 import { t, type Lang } from "@/lib/i18n";
 import type { BlockReason, NutrientId, NutrientRecord } from "@/types/nutrition";
-import { billTotal, confirmedBy, KEY_NUTRIENTS, purchase, rupees, unitPrice, type Line, type Purchase, type RecordSource } from "./basket";
+import { billTotal, confirmedBy, isLoose, KEY_NUTRIENTS, purchase, rupees, unitPrice, type Line, type Purchase, type RecordSource } from "./basket";
 import { itemName } from "./billFacts";
 
 export { purchase, type Purchase } from "./basket";
@@ -116,9 +116,12 @@ export function buildMessage(lines: Line[], opts: { includePrices: boolean; stor
     const per = vals.length ? ` · ${t("retail.per100", { unit: card.basisUnit ?? "g" }, lang)}: ${vals.join(", ")}` : "";
     out.push(`${i + 1}. ${card.name} · ${card.purchase}${per}${price(l)}`);
   });
-  if (others.length) {
-    if (confirmed.length) out.push("");
-    out.push(t("retail.r.msgCheck", {}, lang), ...others.map((l) => `- ${itemName(l)}${price(l)}`));
+  // A loose item has no packet to read.
+  const noPacket = (l: Line) => isLoose(l) || l.lookup.k === "loose";
+  for (const [key, ls] of [["retail.r.msgCheck", others.filter((l) => !noPacket(l))], ["retail.r.msgLoose", others.filter(noPacket)]] as const) {
+    if (!ls.length) continue;
+    if (out.at(-1) !== "") out.push("");
+    out.push(t(key, {}, lang), ...ls.map((l) => `- ${itemName(l)}${price(l)}`));
   }
   if (opts.includePrices) {
     const tot = billTotal(lines);

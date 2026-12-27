@@ -31,8 +31,8 @@ function phase2Keys(): string[] {
 /** Deliberately blank in both languages (a verification reason with nothing to add). */
 const BLANK = /^verify\.reason\./;
 /** English keys with no Kannada yet (screens outside Phase 2), as of Phase 2. Lower it as they are translated. */
-// 42 = the English-only `bshare.*` strings (basket share, Phase 4). Kannada is parked; translate them, then set this back to 0.
-const UNTRANSLATED = 42;
+// 22 = the English-only `bshare.*` strings (basket share, Phase 4). Kannada is parked; translate them, then set this back to 0.
+const UNTRANSLATED = 22;
 const holes = (s: string) => [...new Set(s.match(/\{\w+\}/g) ?? [])].sort();
 
 describe("message parity", () => {

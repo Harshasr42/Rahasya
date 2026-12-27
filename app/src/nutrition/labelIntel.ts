@@ -34,6 +34,11 @@ export function labelParts(text: string | null | undefined): { main: string; may
   return { main: norm(main), may: norm(may.join(" ")) };
 }
 const parts = labelParts;
+/** Mostly another script (Hindi, Kannada…): our word lists can't read it, so finding nothing proves nothing. */
+export function unreadable(text: string | null | undefined): boolean {
+  const letters = text?.match(/\p{L}/gu)?.length ?? 0;
+  return letters - (text?.match(/\p{Script=Latin}/gu)?.length ?? 0) > letters / 2;
+}
 const insIn = (text: string) => [...text.matchAll(INS_RE)].map((m) => m[1].toLowerCase());
 
 /**
@@ -48,6 +53,7 @@ export function allergenAlerts(input: { ingredients?: string | null; allergenTag
   const tagGroups = (tags?: string[] | null) => new Set((tags ?? []).map((t) => OFF_ALLERGEN_TAG[t]).filter(Boolean));
   const tagged = tagGroups(input.allergenTags);
   const traced = tagGroups(input.tracesTags);
+  const blind = unreadable(input.ingredients);
   const ins = p ? insIn(input.ingredients ?? "") : [];
   return Object.entries(ALLERGEN_TERMS).map(([id, terms]) => {
     const present = p ? hits(p.main, terms) : [];
@@ -57,7 +63,7 @@ export function allergenAlerts(input: { ingredients?: string | null; allergenTag
     const may = p ? hits(p.may, terms) : [];
     if (traced.has(id)) may.push("source traces list");
     if (may.length) return { id, state: "may_contain" as const, evidence: [...new Set(may)] };
-    return { id, state: p ? ("not_found" as const) : ("insufficient" as const), evidence: [] };
+    return { id, state: p && !blind ? ("not_found" as const) : ("insufficient" as const), evidence: [] };
   });
 }
 
@@ -69,6 +75,7 @@ export function dietAlert(rule: DietRule, ingredients: string | null | undefined
   if (present.length) return { id: rule, state: "present", evidence: present };
   const may = hits(p.may, DIET_TERMS[rule]);
   if (may.length) return { id: rule, state: "may_contain", evidence: may };
+  if (unreadable(ingredients)) return { id: rule, state: "insufficient", evidence: [] };
   return { id: rule, state: "not_found", evidence: [] };
 }
 

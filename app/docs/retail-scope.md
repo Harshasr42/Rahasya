@@ -85,10 +85,29 @@ Where this section and "Works now" above differ, this section is current.
 - **Round-off:** nearest rupee, always shown. A bill of packets alone only rounds down, so it never goes above MRP.
 - **Bills:** hold and resume. "Paid cash" / "Paid UPI" only notes how it was paid, and needs a price on every item. Editing a paid bill works on a copy; the day's total changes when it is paid again.
 - **Today:** totals, CSV and reopen. Earlier days (30) are read-only.
-- **Customer QR:** still the 7-day link, made on one tap, so nothing is uploaded unless the customer wants it.
+- **Customer QR:** see Phase 3 below.
 - **Storage:** database `rahasya-retail` version 2 (`items`, `open`, `bills`), up to 5,000 items. Paid bills keep items and prices, not nutrition. Sample mode uses its own database.
 
 **Open**
 - Not tested on a real barcode gun, phone camera or speaker.
 - "Delete all my data" does not remove the shop's prices and bills yet (Phase 5). The Privacy page says so.
 - **Kannada for native review:** all of `retail.c.*`, plus `retail.resumed`, `retail.empty`, `bshare.waiting`, `bshare.nothing` and the last line of `privacy.deviceRules`. Machine-drafted.
+
+## Retail Connect Phase 3: the customer's basket page (2026-12-27)
+
+Tests: `src/retail/phase3Basket.test.ts`, `tests/products-batch-route.test.ts`, `tests/e2e/retail-family.spec.ts`.
+Where this section and earlier ones differ, this section is current.
+
+- **QR:** the basket is inside it (`/basket#1.<count>.<items>`, `src/retail/basketCode.ts`), so it appears at once, offline, with no upload. Packets are barcodes only; loose items and store-made codes carry a short name. No price, shop or customer detail. A damaged or cut code is refused whole.
+- **Long bills:** above 80 items or 760 characters, the 7-day private link is used, made on one tap. `/share/[token]` shows the same page. Its picture card is no longer on the page; the route stays.
+- **Lookup:** `POST /api/products/batch`, up to 80 barcodes. A limit, outage or timeout is "busy", shown as "Looking up" and asked again for about 3 minutes, then "busy" with "Try again". Never "not found".
+- **Family check:** on the phone only. "Nothing found" needs a confirmed record with an ingredient list we can read. Everything else is Avoid, Check or "Not checked". A doubtful match or a loose item's name can warn but never clear.
+- **Ingredient lists in another script** (Hindi, Kannada) count as "not enough information" in every allergy and diet check, also on the product page.
+- **Cancel a paid bill:** from Today, with a confirmation. It stays listed as cancelled, leaves the totals, and the CSV has a new `status` column. It can't be undone.
+
+**Open**
+- Not tested with a real phone camera scanning a real screen, or in a shop's light.
+- New products share 12 lookups a minute across all users until Phase 4.
+- An ingredient list in another language written in Latin letters (French, for example) can still hide an allergen word; the source's tags are the safeguard.
+- "Other restrictions" typed on a member are not checked here, as on the product page.
+- **Kannada for native review:** `bshare.p3.*`, `retail.c.cancel*`, `retail.r.msgLoose`, `retail.r.looseNote`. Machine-drafted.

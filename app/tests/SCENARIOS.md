@@ -55,6 +55,12 @@ E2E = `tests/e2e/*.spec.ts` (Playwright, production build, 360 / 412 / 1366 px).
 | CN-07 | Retail counter | Database from before Phase 2 keeps its prices | E2E `@retail` + unit `phase2Counter.test.ts` | Pass |
 | CN-08 | Retail counter | Camera stays on; a packet held in view counts once (simulated camera) | E2E `@retail` + unit `phase2Counter.test.ts` | Pass |
 | CN-09 | Retail counter | Counter opens and bills offline | E2E `@retail` + unit `phase2Counter.test.ts` | Pass |
+| CN-10 | Retail counter | Cancel a paid bill: asks first, leaves the totals, stays listed; its edit copy can't bring it back | E2E `@retail` + unit `phase3Basket.test.ts` | Pass |
+| RF-01 | Customer basket | Bill offline, pay, QR decoded from the screen, tap an allergen, save a member, share; no family data in any request | E2E `@retail` + unit | Pass |
+| RF-02 | Customer basket | Busy says "Looking up"; second scan in the same tab; damaged and empty codes | E2E `@retail` + unit | Pass |
+| RF-03 | Customer basket | Earlier private links open the same page | E2E `@retail` + unit | Pass |
+| RF-04 | Customer basket | Expired link | E2E `@retail` | Pass |
+| RF-05 | Customer basket | A dense QR (26 named items) decodes from the screen | E2E `@retail` | Pass |
 | SL-01 | Share links | Token 32 B base64url, SHA-256 stored, malformed/unknown/expired/revoked → 404 | unit `shareTokens.test.ts` | Pass |
 | SL-02 | Share links | S4: no token / forged token → 401; revoke owner-filtered; extra fields (phone) → 400 | unit `share-routes.test.ts` (Supabase mocked) | Pass |
 | SL-03 | Share links | 0004 on PGlite: applies, re-runs, RLS, anon/authenticated denied, hash/expiry/personal-key checks, rollback | `supabase/checks/pglite-0004.mjs` 16/16 + static SQL tests | Pass (**not run on Supabase**) |

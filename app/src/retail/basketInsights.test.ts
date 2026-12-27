@@ -26,8 +26,8 @@ describe("basket insights", () => {
     const m = { id: "m1", name: "Asha", ageBand: "adult", diet: "unspecified", allergens: ["peanut"], references: [], age: 34 } as never;
     const rows = familyCheck([item("Peanut chikki", { ing: "Jaggery, Peanuts (60%)" }), item("Plain rice", { ing: "Rice" }), item("Unknown snack")], [m]);
     expect(rows).toHaveLength(1);
-    expect(rows[0].avoid).toEqual(["Peanut chikki"]);
-    expect(rows[0].check).toEqual(["Unknown snack"]);
+    expect(rows[0].avoid.map((x) => x.name)).toEqual(["Peanut chikki"]);
+    expect(rows[0].check.map((x) => x.name)).toEqual(["Unknown snack"]);
     expect(rows[0].fits).toBe(1);
   });
   it("no swaps without a catalogue record for the top sugar item", () => {

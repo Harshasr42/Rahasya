@@ -38,7 +38,7 @@ export const BasketItemZ = z.object({
   amounts: z.partialRecord(z.enum(["energy", "protein", "total_sugars", "added_sugars", "saturated_fat", "trans_fat", "sodium", "fibre"]), z.string().regex(/^\d{1,7}(\.\d{1,3})?$/).nullable()),
 });
 export type BasketItem = z.infer<typeof BasketItemZ>;
-export const CardBodyZ = z.object({ store: z.string().max(60), facts: z.array(z.union([ItemZ, OtherZ])).min(1).max(200), basket: z.array(BasketItemZ).max(200).optional() });
+export const CardBodyZ = z.object({ store: z.string().max(60), facts: z.array(z.union([ItemZ, OtherZ])).min(1).max(200), basket: z.array(BasketItemZ).max(200).optional(), /** The whole basket as a QR code would hold it (basketCode.ts). */ code: z.string().max(16_000).optional() });
 
 const INK = "#1E2421";
 const MUTED = "#5F6862";

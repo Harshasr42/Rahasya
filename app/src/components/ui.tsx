@@ -567,6 +567,7 @@ export function ConfirmDialog({
   title,
   body,
   confirmLabel,
+  cancelLabel,
   onConfirm,
   onCancel,
   destructive = false,
@@ -574,6 +575,8 @@ export function ConfirmDialog({
   title: string;
   body?: string;
   confirmLabel: string;
+  /** When "Cancel" itself would be unclear. */
+  cancelLabel?: string;
   onConfirm: () => void;
   onCancel: () => void;
   destructive?: boolean;
@@ -581,7 +584,8 @@ export function ConfirmDialog({
   const box = useRef<HTMLDivElement>(null);
   const titleId = useId();
   useFocusTrap(box, onCancel);
-  return (
+  // Portalled like Sheet: an animated parent would otherwise shrink the backdrop to its own box.
+  return createPortal(
     <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4 transition-opacity duration-200 [@starting-style]:opacity-0" onClick={(e) => e.target === e.currentTarget && onCancel()}>
       <div
         ref={box}
@@ -596,14 +600,15 @@ export function ConfirmDialog({
         {body && <p className="mt-2 text-ink-2">{body}</p>}
         <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button variant="secondary" onClick={onCancel}>
-            {t("app.cancel")}
+            {cancelLabel ?? t("app.cancel")}
           </Button>
           <Button variant={destructive ? "danger" : "primary"} onClick={onConfirm}>
             {confirmLabel}
           </Button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
