@@ -139,7 +139,7 @@ test.describe("@visual Phase D", () => {
     await expect(page.getByText("Looking up…")).toHaveCount(0, { timeout: 10_000 });
     await audit(page, "retail-bill", info.project.name);
     await page.getByRole("button", { name: "Finish billing" }).click();
-    await page.getByRole("button", { name: "Hand to customer to share" }).click();
+    await page.getByRole("button", { name: "Customer can’t scan?" }).click();
     await audit(page, "retail-consent", info.project.name);
     await openSampleBoost(page);
     await page.getByRole("button", { name: "Report a concern" }).first().click();

@@ -1,19 +1,19 @@
 // Deterministic facts about a bill, each with a stable fact id. ONLY these are ever sent to the AI, and every number
 // an AI insight may use must appear in a cited fact. No customer data (phone, name) is ever part of a fact.
-// Arithmetic: the engine (per pack) × quantity, Decimal. Basket totals cover only items with known values and say so.
+// Arithmetic: the engine over the whole amount bought (purchase()), Decimal. Basket totals cover only items with known values and say so.
 import Decimal from "decimal.js";
 import { calculate } from "@/nutrition/engine";
 import { formatNutrient, type DisplayUnit } from "@/nutrition/format";
 import { checkSanity } from "@/nutrition/sanity";
 import { displayName } from "@/lib/productView";
 import type { NutrientId } from "@/types/nutrition";
-import { confirmedBy, type Line } from "./basket";
+import { confirmedBy, purchase, type Line } from "./basket";
 
 export const FACT_NUTRIENTS = ["total_sugars", "sodium", "saturated_fat"] as const satisfies readonly NutrientId[];
 export type FactNutrient = (typeof FACT_NUTRIENTS)[number];
 
 export type BillFact =
-  /** One item's contribution: amount per pack × quantity bought. */
+  /** One item's contribution: everything bought on that line. */
   | { id: string; kind: "item_amount"; item: string; nutrientId: FactNutrient; value: string; unit: "g" | "mg"; display: string; qty: number }
   /** Sum over the items whose value is known; `missingItems` > 0 means the total is partial. */
   | { id: string; kind: "basket_total"; nutrientId: FactNutrient; value: string; unit: "g" | "mg"; display: string; knownItems: number; missingItems: number }
@@ -28,12 +28,14 @@ const shown = (g: Decimal, id: FactNutrient): { value: string; unit: "g" | "mg";
   return { value: g.toDecimalPlaces(1, Decimal.ROUND_HALF_UP).toString(), unit: "g", display: formatNutrient(g, "g") };
 };
 
-function perPackGrams(l: Line, id: FactNutrient): Decimal | null {
+/** Grams of one nutrient in everything bought on this line (packs × pack size, or the weight sold). */
+function boughtGrams(l: Line, id: FactNutrient): Decimal | null {
   if (l.lookup.k !== "nutrition") return null;
-  const { nutrients, product } = l.lookup;
-  if (!product.netQty || !product.netUnit) return null;
-  for (const r of nutrients.filter((n) => n.nutrientId === id && n.declaredValue !== null)) {
-    const c = calculate(r, { kind: "quantity", value: product.netQty, unit: product.netUnit });
+  const p = purchase(l);
+  const bought = p.kind === "weighed" ? { value: p.amount, unit: p.unit } : p.total && p.pack ? { value: p.total, unit: p.pack.unit } : null;
+  if (!bought) return null;
+  for (const r of l.lookup.nutrients.filter((n) => n.nutrientId === id && n.declaredValue !== null)) {
+    const c = calculate(r, { kind: "quantity", value: bought.value.toString(), unit: bought.unit });
     if (c.blocked) continue;
     const unit = c.unit as DisplayUnit;
     return unit === "mg" ? c.value.div(1000) : unit === "mcg" ? c.value.div(1_000_000) : unit === "g" ? c.value : null;
@@ -41,9 +43,13 @@ function perPackGrams(l: Line, id: FactNutrient): Decimal | null {
   return null;
 }
 
+/** Longest name a fact or a share link carries. */
+export const NAME_MAX = 60;
+const clip = (s: string) => (s.length <= NAME_MAX ? s : `${s.slice(0, NAME_MAX - 1).replace(/[\ud800-\udbff]$/, "").trimEnd()}…`);
+
 /** A product's name is used only once the line's identity is confirmed (barcode or the user's Yes). */
 export const itemName = (l: Line) =>
-  (l.lookup.k === "nutrition" && confirmedBy(l) ? displayName(l.lookup.product.brand, l.lookup.product.name) : "") || l.item?.name || l.manualName || `Item ${l.barcode}`;
+  clip((l.lookup.k === "nutrition" && confirmedBy(l) ? displayName(l.lookup.product.brand, l.lookup.product.name) : "") || l.item?.name || l.manualName || `Item ${l.barcode}`);
 
 export function billFacts(lines: Line[]): BillFact[] {
   const facts: BillFact[] = [];
@@ -59,17 +65,16 @@ export function billFacts(lines: Line[]): BillFact[] {
     }
     if (checkSanity(l.lookup.nutrients).state === "suspicious") facts.push({ id: next(), kind: "suspicious", item });
     for (const id of FACT_NUTRIENTS) {
-      const g = perPackGrams(l, id);
+      const g = boughtGrams(l, id);
       const s = sums.get(id)!;
       if (g === null) {
         facts.push({ id: next(), kind: "missing", item, nutrientId: id });
         s.missing++;
         continue;
       }
-      const total = g.mul(l.qty);
-      s.g = s.g.plus(total);
+      s.g = s.g.plus(g);
       s.known++;
-      facts.push({ id: next(), kind: "item_amount", item, nutrientId: id, qty: l.qty, ...shown(total, id) });
+      facts.push({ id: next(), kind: "item_amount", item, nutrientId: id, qty: l.qty, ...shown(g, id) });
     }
   }
   for (const id of FACT_NUTRIENTS) {
@@ -77,6 +82,21 @@ export function billFacts(lines: Line[]): BillFact[] {
     if (s.known) facts.push({ id: next(), kind: "basket_total", nutrientId: id, knownItems: s.known, missingItems: s.missing, ...shown(s.g, id) });
   }
   return facts;
+}
+
+const CARD_TOP = 5;
+/**
+ * What the picture card and the share link need from the facts: the biggest sources (sugar, sodium) and every item with
+ * no record. Keeps a long bill small enough to share without dropping an item from the customer's checks.
+ */
+export function cardFacts(facts: BillFact[]): BillFact[] {
+  const top = (["total_sugars", "sodium"] as const).flatMap((id) =>
+    facts
+      .filter((f): f is Extract<BillFact, { kind: "item_amount" }> => f.kind === "item_amount" && f.nutrientId === id)
+      .sort((a, b) => new Decimal(b.value).cmp(a.value))
+      .slice(0, CARD_TOP),
+  );
+  return [...top, ...facts.filter((f) => f.kind === "missing" && f.nutrientId === null)];
 }
 
 /** One line per fact, as sent to the AI (no customer data, no prices). */

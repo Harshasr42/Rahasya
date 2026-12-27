@@ -109,7 +109,7 @@ async function journey(page: Page, context: BrowserContext, mode: Mode) {
   await expect(page.getByRole("heading", { name: "Where the sugar and sodium come from" })).toBeVisible();
   await page.getByRole("button", { name: "Summarise this bill" }).click();
   await expect(page.getByText("Standard summary (AI not available)")).toBeVisible();
-  await page.getByRole("button", { name: "Hand to customer to share" }).click();
+  await page.getByRole("button", { name: "Customer can’t scan?" }).click();
   await page.getByLabel("Your WhatsApp number").fill(PHONE);
   await page.getByLabel(/I agree to open WhatsApp/).check();
   await page.getByLabel(/Yes, this is my number/).check();

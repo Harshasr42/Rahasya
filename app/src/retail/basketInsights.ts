@@ -4,38 +4,61 @@
 // - swapsFor: 1–2 same-category swaps from the existing findAlternatives, run server-side on the catalogue
 import Decimal from "decimal.js";
 import { amountsFor } from "@/family/amounts";
-import { TRACKED, type TrackedNutrient } from "@/family/model";
+import { OFF_ALLERGEN_TAG } from "@/data/refs/dietTerms";
 import { findAlternatives } from "@/nutrition/alternatives";
+import { checkSanity } from "@/nutrition/sanity";
 import type { CatalogueProduct } from "@/types/catalogue";
 import { confirmedBy, type Line } from "./basket";
 import { itemName } from "./billFacts";
 import type { BasketItem, CardBody } from "./billCard";
 
-export const MAX_BASKET = 40;
+const ING_MAX = 4000;
+/** Bytes for the basket inside a share link (the link holds 64 KB in all). */
+const BASKET_BYTES = 36_000;
+const known = (tags?: string[]) => (tags ?? []).filter((x) => x in OFF_ALLERGEN_TAG);
 
+/**
+ * Every confirmed line. An ingredient list that does not fit is left out WHOLE, so the family check then says "Check"
+ * instead of reading half a list.
+ */
 export function buildBasket(lines: Line[]): BasketItem[] {
   const out: BasketItem[] = [];
   for (const l of lines) {
-    if (out.length >= MAX_BASKET) break;
     if (l.lookup.k !== "nutrition" || !confirmedBy(l)) continue;
-    const { product, nutrients } = l.lookup;
-    const amounts = Object.fromEntries(TRACKED.map((id) => [id, null])) as Record<TrackedNutrient, string | null>;
-    if (product.netQty && product.netUnit) {
-      const a = amountsFor(nutrients, { kind: "quantity", value: product.netQty, unit: product.netUnit });
-      for (const id of TRACKED) amounts[id] = a[id].value === null ? null : new Decimal(a[id].value).toDecimalPlaces(3, Decimal.ROUND_HALF_UP).toString();
-    }
-    out.push({ name: itemName(l).slice(0, 60), qty: l.qty, cat: l.item?.category.slice(0, 40) ?? null, ref: l.lookup.ref ?? null, code: /^\d{8,14}$/.test(l.barcode) ? l.barcode : null, ing: l.lookup.ingredients?.slice(0, 400) ?? null, amounts });
+    const { product, nutrients, ingredients, allergenTags, tracesTags, ref } = l.lookup;
+    const added = product.netQty && product.netUnit ? amountsFor(nutrients, { kind: "quantity", value: product.netQty, unit: product.netUnit }).added_sugars.value : null;
+    const [allergens, traces] = [known(allergenTags), known(tracesTags)];
+    out.push({
+      name: itemName(l),
+      qty: l.qty,
+      kind: kindOf(product),
+      ref: ref ?? null,
+      code: /^\d{8,14}$/.test(l.barcode) ? l.barcode : null,
+      ing: ingredients && ingredients.length <= ING_MAX ? ingredients : null,
+      ...(allergens.length ? { allergens } : {}),
+      ...(traces.length ? { traces } : {}),
+      ...(checkSanity(nutrients, ingredients ?? null).state === "suspicious" ? { suspicious: true } : {}),
+      amounts: added === null ? {} : { added_sugars: new Decimal(added).toDecimalPlaces(3, Decimal.ROUND_HALF_UP).toString() },
+    });
+  }
+  const bytes = (x: unknown) => new TextEncoder().encode(JSON.stringify(x)).length;
+  let size = bytes(out);
+  for (const b of [...out].sort((a, z) => (z.ing?.length ?? 0) - (a.ing?.length ?? 0))) {
+    if (size <= BASKET_BYTES || !b.ing) break;
+    size -= bytes(b.ing) - 4; // "null"
+    b.ing = null;
   }
   return out;
 }
 
 export type Kind = "staple" | "treat" | "other";
-const TREAT = /cadbury|dairy milk|kitkat|oreo|lays|kurkure|pepsi|coke|choco|biscuit|cookie|candy|sweet|toffee|cola|soda|soft drink|juice|beverage|health drink|chips|namkeen|wafer|cake|ice.?cream|jam|noodle|frooti|boost|bourbon|good day/i;
-const STAPLE = /rice|atta|flour|wheat|dal\b|dhal|lentil|millet|ragi|oil|ghee|milk|curd|egg|salt|groundnut|peanut|loose|vegetable|fruit/i;
-/** A name/category guess, shown as "by name". Treat wins over staple (a "chocolate milk" is a treat). */
-export const kindOf = (name: string, cat: string | null): Kind => {
-  const s = `${name} ${cat ?? ""}`;
-  return TREAT.test(s) ? "treat" : STAPLE.test(s) ? "staple" : "other";
+const TREAT = /\b(sugary|sweet|salty)[ -]snacks?\b|\b(biscuits?|cookies?|chocolates?|cand(y|ies)|confectioner(y|ies)|sweets|desserts?|cakes?|pastries|wafers?|chips|crisps|namkeens?|sodas?|colas?|(carbonated|sweetened|soft|health)[ -](drinks?|beverages?)|ice[ -]creams?|instant[ -]noodles?|jams?)\b/;
+const STAPLE = /\b(rices?|attas?|flours?|wheats?|pulses|dals?|lentils?|legumes?|millets?|semolinas?|(vegetable|cooking|edible)[ -]oils?|ghees?|milks?|curds?|yogurts?|eggs?|salts?|vegetables|fruits)\b/;
+/** From the record's own category (never the name): null when it has none. Treat wins ("milk-chocolates"). */
+export const kindOf = (p: { category?: string | null; categoryTags?: string[] }): Kind | null => {
+  const cats = [p.category, ...(p.categoryTags ?? [])].filter((c): c is string => !!c?.trim()).map((c) => c.toLowerCase().replace(/^[a-z]{2}:/, ""));
+  if (!cats.length) return null;
+  return cats.some((c) => TREAT.test(c)) ? "treat" : cats.some((c) => STAPLE.test(c)) ? "staple" : "other";
 };
 
 export interface Contributor {
@@ -43,7 +66,10 @@ export interface Contributor {
   display: string;
 }
 export interface Takeaways {
-  balance: Record<Kind, number>;
+  /** Packs per kind, over the items whose record has a category; null when none has. */
+  balance: Record<Kind, number> | null;
+  /** Items with no record: nothing about them was checked. */
+  notChecked: string[];
   topSugar: Contributor[];
   topSodium: Contributor[];
 }
@@ -57,8 +83,10 @@ const top2 = (card: CardBody, id: "total_sugars" | "sodium"): Contributor[] =>
 
 export function basketInsights(card: CardBody): Takeaways {
   const balance: Record<Kind, number> = { staple: 0, treat: 0, other: 0 };
-  for (const b of card.basket ?? []) balance[kindOf(b.name, b.cat)] += b.qty;
-  return { balance, topSugar: top2(card, "total_sugars"), topSodium: top2(card, "sodium") };
+  const sorted = (card.basket ?? []).filter((b) => b.kind);
+  for (const b of sorted) balance[b.kind!] += b.qty;
+  const notChecked = card.facts.flatMap((f) => (f.kind === "missing" && "nutrientId" in f && f.nutrientId === null && "item" in f && typeof f.item === "string" ? [f.item] : []));
+  return { balance: sorted.length ? balance : null, notChecked, topSugar: top2(card, "total_sugars"), topSodium: top2(card, "sodium") };
 }
 
 export interface Swap {

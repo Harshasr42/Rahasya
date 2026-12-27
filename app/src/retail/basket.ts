@@ -8,6 +8,7 @@ import { formatNutrient, type DisplayUnit } from "@/nutrition/format";
 import type { NutrientId, NutrientRecord } from "@/types/nutrition";
 import type { ProductInfo } from "@/contracts";
 import { displayName } from "@/lib/productView";
+import { parsePack } from "@/products/normalise";
 import type { SoldWeight } from "./billExtraction";
 import type { IdentifyStatus, MatchCandidate } from "./billIdentify";
 
@@ -20,10 +21,13 @@ export interface StoreItem {
   pricePaise: number;
 }
 
+/** Where a record's values come from. */
+export type RecordSource = "open_food_facts" | "catalogue" | "community" | "sample";
+
 export type Lookup =
   | { k: "pending" }
   /** `ref`: the catalogue id when the record came from the catalogue (to save it for later). */
-  | { k: "nutrition"; product: ProductInfo; nutrients: NutrientRecord[]; missing: NutrientId[]; source: "open_food_facts" | "catalogue" | "sample"; ingredients?: string | null; ref?: string }
+  | { k: "nutrition"; product: ProductInfo; nutrients: NutrientRecord[]; missing: NutrientId[]; source: RecordSource; ingredients?: string | null; allergenTags?: string[]; tracesTags?: string[]; ref?: string }
   | { k: "no_nutrition"; product: ProductInfo | null }
   | { k: "unidentified" }
   | { k: "failed"; reason: "rate_limited" | "service_unavailable" | "offline" | "unavailable" }
@@ -59,6 +63,23 @@ export interface Line {
 
 /** A barcode line is confirmed by its barcode; a bill line only once the user confirmed a match. */
 export const confirmedBy = (l: Pick<Line, "barcode" | "identityConfirmedBy">): "barcode" | "user" | null => l.identityConfirmedBy ?? (isBillLine(l) ? null : "barcode");
+
+/** What was bought, as amounts: the one place every screen, fact and card gets it from. */
+export type Purchase =
+  | { kind: "weighed"; amount: Decimal; unit: "g" | "ml" }
+  /** total = pack × count × qty, only when the pack size is known. */
+  | { kind: "packs"; qty: number; pack: { qty: Decimal; unit: "g" | "ml"; count: number } | null; total: Decimal | null };
+
+export function purchase(l: Line): Purchase {
+  const sold = l.bill?.soldWeight;
+  if (sold) return { kind: "weighed", amount: new Decimal(sold.amount), unit: sold.unit };
+  const printed = parsePack(l.bill?.packText);
+  const rec = l.lookup.k === "nutrition" && l.lookup.product.netQty && (l.lookup.product.netUnit === "g" || l.lookup.product.netUnit === "ml") ? parsePack(`${l.lookup.product.netQty} ${l.lookup.product.netUnit}`) : null;
+  const p = printed.qty ? printed : rec;
+  if (!p?.qty || !p.unit) return { kind: "packs", qty: l.qty, pack: null, total: null };
+  const pack = { qty: new Decimal(p.qty), unit: p.unit, count: p.count ?? 1 };
+  return { kind: "packs", qty: l.qty, pack, total: pack.qty.mul(pack.count).mul(l.qty) };
+}
 
 export const BarcodeZ = z.string().regex(/^\d{8,14}$/);
 /** Key of a line read from a bill photo (no barcode printed on the bill). */

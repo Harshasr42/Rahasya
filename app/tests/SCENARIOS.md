@@ -44,6 +44,8 @@ E2E = `tests/e2e/*.spec.ts` (Playwright, production build, 360 / 412 / 1366 px).
 | RT-05 | Retail | S3 store-internal code 2001000000050 accepted, priced from item master | E2E + unit | Pass |
 | RT-06 | Retail | S2 late answer for the previous bill never changes the next bill; out-of-order within a bill | E2E + unit | Pass |
 | RT-07 | Retail | S1 consent unticked, invalid number, confirm, preview, wa.me opens, number cleared, never in storage; refresh keeps bill not number; CSV counts only | E2E + unit + static grep | Pass |
+| RT-08 | Retail | Outside sample mode: no demo shop, items or prices | E2E `@retail` | Pass |
+| RT-09 | Retail → customer page | Allergen late in the list or only in tags is found; weighed amounts agree; 200 items shared; no day limits; category-based staples; record source kept | unit `retail/phase1Fixes.test.ts` (13) | Pass |
 | SL-01 | Share links | Token 32 B base64url, SHA-256 stored, malformed/unknown/expired/revoked → 404 | unit `shareTokens.test.ts` | Pass |
 | SL-02 | Share links | S4: no token / forged token → 401; revoke owner-filtered; extra fields (phone) → 400 | unit `share-routes.test.ts` (Supabase mocked) | Pass |
 | SL-03 | Share links | 0004 on PGlite: applies, re-runs, RLS, anon/authenticated denied, hash/expiry/personal-key checks, rollback | `supabase/checks/pglite-0004.mjs` 16/16 + static SQL tests | Pass (**not run on Supabase**) |

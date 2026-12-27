@@ -22,17 +22,23 @@ const OtherZ = z.object({ id: z.string().regex(/^f\d{1,3}$/), kind: z.enum(["bas
 export const BasketItemZ = z.object({
   name: z.string().min(1).max(60),
   qty: z.number().int().min(1).max(99),
-  cat: z.string().max(40).nullable(),
+  /** From the record's own category; null when it has none. */
+  kind: z.enum(["staple", "treat", "other"]).nullable().optional(),
   /** Catalogue id, when the record came from the catalogue (lets the server look up swaps). */
   ref: z.string().regex(/^[\w:-]{1,80}$/).nullable(),
   /** The product's barcode (to reopen it when it has no catalogue id). */
   code: z.string().regex(/^\d{8,14}$/).nullable(),
-  ing: z.string().max(400).nullable(),
-  /** Per whole pack, canonical units (g; kcal for energy). null = not declared. */
-  amounts: z.record(z.enum(["energy", "protein", "total_sugars", "added_sugars", "saturated_fat", "trans_fat", "sodium", "fibre"]), z.string().regex(/^\d{1,7}(\.\d{1,3})?$/).nullable()),
+  /** The whole ingredient list or null, never part of one: a cut list could hide an allergen. */
+  ing: z.string().max(4000).nullable(),
+  /** The source's own allergen / trace tags, and whether its record contradicts itself. */
+  allergens: z.array(z.string().max(60)).max(40).optional(),
+  traces: z.array(z.string().max(60)).max(40).optional(),
+  suspicious: z.boolean().optional(),
+  /** Per whole pack, canonical units (g; kcal for energy). Absent = not declared. */
+  amounts: z.partialRecord(z.enum(["energy", "protein", "total_sugars", "added_sugars", "saturated_fat", "trans_fat", "sodium", "fibre"]), z.string().regex(/^\d{1,7}(\.\d{1,3})?$/).nullable()),
 });
 export type BasketItem = z.infer<typeof BasketItemZ>;
-export const CardBodyZ = z.object({ store: z.string().max(60), facts: z.array(z.union([ItemZ, OtherZ])).min(1).max(200), basket: z.array(BasketItemZ).max(40).optional() });
+export const CardBodyZ = z.object({ store: z.string().max(60), facts: z.array(z.union([ItemZ, OtherZ])).min(1).max(200), basket: z.array(BasketItemZ).max(200).optional() });
 
 const INK = "#1E2421";
 const MUTED = "#5F6862";
@@ -84,7 +90,6 @@ export function renderCard(card: CardBody): ImageResponse {
         <div style={{ display: "flex", flexDirection: "column", marginTop: "auto", fontSize: 22, color: MUTED }}>
           {missing > 0 && <span>{t("card.partial", { n: missing })}</span>}
           <span>{t("card.declared")}</span>
-          <span>{t("card.simulated")}</span>
         </div>
       </div>
     ),

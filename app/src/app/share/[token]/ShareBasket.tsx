@@ -59,7 +59,6 @@ function Ready({ token, card, swaps }: { token: string; card: CardBody; swaps: S
   const basket = card.basket ?? [];
   const [rows, setRows] = useState<ReturnType<typeof familyCheck> | null>(null);
   const [savedN, setSavedN] = useState<number | null>(null);
-  const total = ins.balance.staple + ins.balance.treat + ins.balance.other;
 
   function save() {
     let n = 0;
@@ -81,11 +80,13 @@ function Ready({ token, card, swaps }: { token: string; card: CardBody; swaps: S
           {t("bshare.takeaways")}
         </h2>
         <ol className="mt-2 space-y-3 text-[15px]">
-          <li>
-            <b>{t("bshare.balanceTitle")}</b>
-            <br />
-            {total > 0 ? t("bshare.balance", { staple: ins.balance.staple, treat: ins.balance.treat, other: ins.balance.other }) : t("bshare.balanceNone")}
-          </li>
+          {ins.balance && (
+            <li>
+              <b>{t("bshare.balanceTitle")}</b>
+              <br />
+              {t("bshare.balance", ins.balance)}
+            </li>
+          )}
           <li>
             <b>{t("bshare.contribTitle")}</b>
             <br />
@@ -100,6 +101,8 @@ function Ready({ token, card, swaps }: { token: string; card: CardBody; swaps: S
           </li>
         </ol>
       </section>
+
+      {ins.notChecked.length > 0 && <p className="mt-4 rounded-2xl border border-line bg-surface p-4 text-[15px]">{t("bshare.notChecked", { list: ins.notChecked.join(", ") })}</p>}
 
       {basket.length > 0 && (
         <section className="mt-4 grid gap-2">

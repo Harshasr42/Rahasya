@@ -11,10 +11,11 @@ const card = {
     { id: "f1", kind: "item_amount", item: "Boost sachet", nutrientId: "total_sugars", value: "9.5", unit: "g", display: "9.5 g", qty: 2 },
     { id: "f2", kind: "item_amount", item: "Cadbury Dairy Milk", nutrientId: "total_sugars", value: "24", unit: "g", display: "24 g", qty: 1 },
     { id: "f3", kind: "item_amount", item: "Boost sachet", nutrientId: "sodium", value: "60", unit: "mg", display: "60 mg", qty: 2 },
+    { id: "f4", kind: "missing", item: "Loose chikki", nutrientId: null },
   ],
   basket: [
-    { name: "Boost sachet", qty: 2, cat: "Health drink", ref: null, code: "8909106018327", ing: "Malt extract, sugar, cocoa solids", amounts: { ...none, sodium: "0.03", total_sugars: "4.7" } },
-    { name: "Cadbury Dairy Milk", qty: 1, cat: "Chocolate", ref: null, code: "7622202818332", ing: "Sugar, milk solids, cocoa butter", amounts: { ...none, sodium: "0.05", total_sugars: "24" } },
+    { name: "Boost sachet", qty: 2, kind: "treat", ref: null, code: "8909106018327", ing: "Malt extract, sugar, cocoa solids", amounts: { ...none, sodium: "0.03", total_sugars: "4.7" } },
+    { name: "Cadbury Dairy Milk", qty: 1, kind: "treat", ref: null, code: "7622202818332", ing: "Sugar, milk solids, cocoa butter", amounts: { ...none, sodium: "0.05", total_sugars: "24" } },
   ],
 };
 
@@ -26,16 +27,17 @@ test.describe("@journey @retailfamily Retail → Family", () => {
     await page.route(`**/api/share/${TOKEN}/basket`, (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ card, swaps: [] }) }));
     await page.route(`**/api/share/${TOKEN}`, (route) => route.fulfill({ status: 200, contentType: "image/png", body: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64") }));
 
-    await addMember(page, "Asha", { self: true, age: "34", sodiumMg: "1" });
+    await addMember(page, "Asha", { self: true, age: "34" });
     await page.goto(`/share/${TOKEN}`);
     await expect(page.getByRole("heading", { name: "Three things to know" })).toBeVisible();
     await expect(page.getByText(/Sugar: Cadbury Dairy Milk \(24 g\), Boost sachet \(9\.5 g\)\./)).toBeVisible();
     await expect(page.getByText(/1 staples?, 3 treats|0 staples, 3 treats/)).toBeVisible();
 
+    await expect(page.getByText("Not checked, no record found. Read the packet: Loose chikki.")).toBeVisible();
     await page.getByRole("button", { name: "Check for My Family" }).click();
     const result = page.getByRole("list", { name: "Family check" });
     await expect(result.getByText("Asha")).toBeVisible();
-    await expect(result.getByText(/Check: /)).toBeVisible(); // Asha's own 1 mg sodium limit is passed
+    await expect(result.getByText("2 items: nothing found on their labels.")).toBeVisible(); // a whole pack is not held against a day limit
     expect(sent.join("")).not.toContain("Asha");
 
     await page.getByRole("button", { name: "Save Basket to Kitchen Staples" }).click();

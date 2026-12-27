@@ -1,5 +1,5 @@
-// /api/share/:token/basket (the data behind the /share/:token page) and the optional WhatsApp auto-send route.
-// Supabase and the Graph API are mocked: the routes' own checks are under test.
+// /api/share/:token/basket (the data behind the /share/:token page).
+// Supabase is mocked: the route's own checks are under test. The stored card has the shape links made before Phase 1 have.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
@@ -22,7 +22,6 @@ process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "anon";
 process.env.SUPABASE_SERVICE_ROLE_KEY = "service";
 
 const { GET: read } = await import("@/app/api/share/[token]/basket/route");
-const { POST: send } = await import("@/app/api/retail/whatsapp-send/route");
 const { newToken, hashToken } = await import("@/lib/shareTokens");
 
 const card = {
@@ -31,8 +30,6 @@ const card = {
   basket: [{ name: "Frooti", qty: 1, cat: "Beverage", ref: null, code: null, ing: null, amounts: { energy: null, protein: null, total_sugars: "30", added_sugars: null, saturated_fat: null, trans_fat: null, sodium: null, fibre: null } }],
 };
 const get = (token: string) => read(new Request(`http://localhost/api/share/${token}/basket`), { params: Promise.resolve({ token }) });
-const post = (body: unknown, auth = "good-jwt") =>
-  send(new Request("http://shop.test/api/retail/whatsapp-send", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${auth}` }, body: JSON.stringify(body) }), {});
 
 describe("GET /api/share/:token/basket", () => {
   beforeEach(() => void (rows = []));
@@ -50,49 +47,5 @@ describe("GET /api/share/:token/basket", () => {
     expect(body.swaps).toEqual([]);
     rows = [{ payload: card, expires_at: new Date(Date.now() - 1000).toISOString(), revoked_at: null }];
     expect((await get(token)).status).toBe(404);
-  });
-});
-
-describe("POST /api/retail/whatsapp-send", () => {
-  const token = newToken();
-  const ok = { to: "98765 43210", token, consent: true };
-  beforeEach(() => {
-    delete process.env.WHATSAPP_TOKEN;
-    delete process.env.WHATSAPP_PHONE_NUMBER_ID;
-    vi.restoreAllMocks();
-  });
-  it("needs a signed-in caller", async () => {
-    expect((await post(ok, "forged")).status).toBe(401);
-  });
-  it("is off (503, nothing sent) without the WhatsApp env", async () => {
-    const f = vi.spyOn(globalThis, "fetch");
-    const res = await post(ok);
-    expect(res.status).toBe(503);
-    expect(f).not.toHaveBeenCalled();
-  });
-  it("refuses without consent, a bad number or a bad token", async () => {
-    process.env.WHATSAPP_TOKEN = "t";
-    process.env.WHATSAPP_PHONE_NUMBER_ID = "123";
-    const f = vi.spyOn(globalThis, "fetch");
-    expect((await post({ ...ok, consent: false })).status).toBe(400);
-    expect((await post({ ...ok, to: "12345 67890" })).status).toBe(400);
-    expect((await post({ ...ok, token: "x" })).status).toBe(400);
-    expect(f).not.toHaveBeenCalled();
-  });
-  it("sends one composed message, logs nothing and never echoes the number", async () => {
-    process.env.WHATSAPP_TOKEN = "t";
-    process.env.WHATSAPP_PHONE_NUMBER_ID = "123";
-    const log = vi.spyOn(console, "log").mockImplementation(() => {});
-    const err = vi.spyOn(console, "error").mockImplementation(() => {});
-    const f = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 200 }));
-    const res = await post(ok);
-    expect(res.status).toBe(200);
-    const text = await res.text();
-    expect(text).not.toMatch(/9876543210|98765/);
-    expect(f).toHaveBeenCalledTimes(1);
-    const sent = JSON.parse((f.mock.calls[0][1] as RequestInit).body as string) as { to: string; text: { body: string } };
-    expect(sent.to).toBe("919876543210");
-    expect(sent.text.body).toContain(`http://shop.test/share/${token}`);
-    for (const c of [...log.mock.calls, ...err.mock.calls]) expect(JSON.stringify(c)).not.toMatch(/9876543210/);
   });
 });

@@ -1,20 +1,17 @@
 "use client";
 // End of bill (counter): makes the secure 7-day share link, shows the summary card PNG and a QR the customer scans
-// with their own phone. Optional: send the same link on WhatsApp automatically, only with the customer's consent and
-// only if the store's server has WhatsApp switched on. The customer's number lives in this component's memory only.
-import { useEffect, useMemo, useState } from "react";
-import { api, ApiError } from "@/lib/browser";
+// with their own phone. No customer data.
+import { useMemo, useState } from "react";
 import { apiUrl } from "@/lib/apiUrl";
 import { makeLink } from "@/lib/shareLinksClient";
 import { t } from "@/lib/i18n";
-import { normalisePhone, maskPhone, type Line } from "@/retail/basket";
-import { billFacts } from "@/retail/billFacts";
+import type { Line } from "@/retail/basket";
+import { billFacts, cardFacts } from "@/retail/billFacts";
 import { buildBasket } from "@/retail/basketInsights";
 import { Button } from "./ui";
 import { QrCode } from "./QrCode";
 
 type State = { k: "idle" } | { k: "making" } | { k: "ready"; url: string; token: string } | { k: "error"; reason: "not_enabled" | "sign_in" | "failed" };
-type Send = "idle" | "sending" | "sent" | "off" | "failed";
 
 export function BillQr({ lines, store, sample }: { lines: Line[]; store: string; sample: boolean }) {
   const [state, setState] = useState<State>({ k: "idle" });
@@ -22,7 +19,7 @@ export function BillQr({ lines, store, sample }: { lines: Line[]; store: string;
   const basket = useMemo(() => buildBasket(lines), [lines]);
   async function make() {
     setState({ k: "making" });
-    const r = await makeLink({ store, facts, basket }, store);
+    const r = await makeLink({ store, facts: cardFacts(facts), basket }, store);
     if (!r.ok) return setState({ k: "error", reason: r.reason });
     const token = new URL(r.url).pathname.split("/").pop() ?? "";
     setState({ k: "ready", url: new URL(`/share/${token}`, r.url).toString(), token });
@@ -55,53 +52,8 @@ export function BillQr({ lines, store, sample }: { lines: Line[]; store: string;
           <QrCode value={state.url} label={t("bshare.qrAlt")} size={200} />
           {/* eslint-disable-next-line @next/next/no-img-element -- the server-drawn PNG card */}
           <img src={apiUrl(`/api/share/${state.token}`)} alt={t("bshare.cardAlt")} className="max-h-72 w-auto rounded-lg border border-line" />
-          <AutoSend token={state.token} />
         </div>
       )}
     </section>
-  );
-}
-
-function AutoSend({ token }: { token: string }) {
-  const [consent, setConsent] = useState(false);
-  const [phone, setPhone] = useState("");
-  const [send, setSend] = useState<Send>("idle");
-  useEffect(() => {
-    const wipe = () => setPhone("");
-    window.addEventListener("pagehide", wipe);
-    return () => window.removeEventListener("pagehide", wipe);
-  }, []);
-  const e164 = normalisePhone(phone);
-  async function go() {
-    if (!consent || !e164) return;
-    setSend("sending");
-    try {
-      await api("/api/retail/whatsapp-send", { method: "POST", body: JSON.stringify({ to: e164, token, consent: true }) });
-      setSend("sent");
-    } catch (e) {
-      setSend(e instanceof ApiError && e.code === "not_enabled" ? "off" : "failed");
-    } finally {
-      setPhone("");
-      setConsent(false);
-    }
-  }
-  return (
-    <details className="w-full rounded-xl border border-line bg-bg p-3">
-      <summary className="cursor-pointer font-bold">{t("bshare.autoTitle")}</summary>
-      <label className="mt-2 flex min-h-11 items-start gap-3 font-bold">
-        <input type="checkbox" className="mt-1 size-5 accent-[var(--color-ink)]" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-        {t("bshare.autoConsent")}
-      </label>
-      <input inputMode="tel" autoComplete="off" aria-label={t("retail.phone")} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="98765 43210" className="mt-1 min-h-12 w-full rounded-xl border border-line bg-surface px-3 text-lg font-bold" />
-      {e164 && <p className="mt-1 text-[13px]">{maskPhone(e164)}</p>}
-      <Button className="mt-2" disabled={!consent || !e164 || send === "sending"} onClick={() => void go()}>
-        {t("bshare.autoSend")}
-      </Button>
-      {send !== "idle" && send !== "sending" && (
-        <p role={send === "sent" ? "status" : "alert"} className="mt-1 text-[13px] font-bold">
-          {t(`bshare.auto.${send}`)}
-        </p>
-      )}
-    </details>
   );
 }

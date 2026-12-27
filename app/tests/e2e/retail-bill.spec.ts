@@ -55,7 +55,7 @@ test("@retail @billmatch nothing about a suggested match is used until Yes", asy
   await expect(main).not.toContainText("22.0 g"); // Marie Gold's sugar is not shown before Yes
   await expect(page.getByRole("heading", { name: "At a glance" })).toHaveCount(0); // one confirmed item: nothing to rank
   await expect(page.getByRole("button", { name: "Check for my family" })).toHaveCount(1); // Dark Fantasy only
-  await page.getByRole("button", { name: "Hand to customer to share" }).click();
+  await page.getByRole("button", { name: "Customer can’t scan?" }).click();
   await page.getByText("Preview the message").click();
   const preview = page.locator("pre");
   await expect(preview).toContainText("1. Sunfeast Dark Fantasy · 1 × 75 g pack (75 g bought)");
@@ -73,7 +73,7 @@ test("@retail @billmatch nothing about a suggested match is used until Yes", asy
   await expect(main).toContainText("Most total sugars per 100 g among these items: Sunfeast Dark Fantasy (35.0 g), Britannia Marie Gold (22.0 g)");
   await expect(page.getByRole("button", { name: "Check for my family" })).toHaveCount(2);
   await expect(main).toContainText("You marked this as a loose item");
-  await page.getByRole("button", { name: "Hand to customer to share" }).click();
+  await page.getByRole("button", { name: "Customer can’t scan?" }).click();
   await page.getByText("Preview the message").click();
   await expect(preview).toContainText("Britannia Marie Gold · 2 × 100 g pack (200 g bought) · per 100 g: Total sugars 22.0 g");
   await expect(preview).not.toContainText("BRIT MARIE GOLD");

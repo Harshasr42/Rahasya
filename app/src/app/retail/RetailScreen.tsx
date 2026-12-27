@@ -1,5 +1,5 @@
 "use client";
-// RAHASYA Retail Connect — SIMULATED store (not a real POS). The cashier's barcode scan becomes the customer's
+// RAHASYA Retail Connect — a shop counter, not a POS (the demo shop and its prices exist in sample mode only). The cashier's barcode scan becomes the customer's
 // nutrition summary: same lookup pipeline (catalogue → Open Food Facts), lookups queued 2 at a time, checkout never
 // waits, unknown prices give a partial total, and the customer consents before WhatsApp opens for THEM to send.
 // Session-only: nothing about the customer is stored or sent to a server.
@@ -53,19 +53,23 @@ import {
   waLink,
   type Line,
   type Lookup,
+  type RecordSource,
 } from "@/retail/basket";
 import { ITEM_MASTER, STORE } from "@/retail/store";
-import { liveRetailLookup } from "@/retail/liveLookup";
+import { liveRetailLookup, lookupOf } from "@/retail/liveLookup";
 import { createItemCache, idbItemBackend } from "@/retail/itemCache";
 import { isTypingTarget, wedgeKey, wedgeStart } from "@/retail/wedge";
 
 type Step = "bill" | "summary" | "consent" | "opened";
 const freshId = (prefix: string) => `${prefix}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+const SRC_KEY: Record<RecordSource, string> = { open_food_facts: "retail.src.off", catalogue: "retail.src.catalogue", community: "retail.src.community", sample: "retail.src.sample" };
+const VALUES_KEY: Record<RecordSource, string> = { open_food_facts: "retail.r.valuesOff", catalogue: "retail.r.valuesCatalogue", community: "retail.r.valuesCommunity", sample: "retail.r.valuesSample" };
 const NUTRIENT_SHORT: Record<string, string> = { energy: "Energy", total_sugars: "Sugar", sodium: "Sodium", saturated_fat: "Sat. fat", protein: "Protein" };
 
 export function RetailScreen() {
   const params = useSearchParams();
   const sample = fixtureParam(params) === "retail";
+  const store = sample ? STORE.name : t("retail.yourShop");
   const [lines, setLines] = useState<Line[]>([]);
   const [step, setStep] = useState<Step>("bill");
   const [code, setCode] = useState("");
@@ -91,7 +95,7 @@ export function RetailScreen() {
   const STORE_KEY = `rahasya.retail.bill.v1${sample ? ".sample" : ""}`;
   // Local store-item cache (product + price only): repeat lookups answer from memory; never holds customer data.
   const cache = useRef(createItemCache(null));
-  const master = () => [...ITEM_MASTER, ...cache.current.all().filter((c) => !ITEM_MASTER.some((m) => m.barcode === c.barcode))];
+  const master = () => [...cache.current.all(), ...(sample ? ITEM_MASTER : [])]; // the shop's own price first
   const addRef = useRef<(raw: string) => void>(() => {});
 
   async function resolve(barcode: string): Promise<Lookup> {
@@ -152,10 +156,8 @@ export function RetailScreen() {
     const label = candidateLabel(c);
     chosen.current[l.id] = label;
     if (c.catalogue) {
-      const cur = catalogueToCurrent(c.catalogue);
-      const lk: Lookup = cur.nutrients.some((n) => n.declaredValue !== null)
-        ? { k: "nutrition", product: cur.product, nutrients: cur.nutrients, missing: cur.missingEssentials ?? [], ingredients: cur.ingredients ?? null, source: c.catalogue.isSample ? "sample" : "catalogue", ref: c.catalogue.id }
-        : { k: "identified_no_record", label };
+      const found = lookupOf(catalogueToCurrent(c.catalogue), c.catalogue.isSample);
+      const lk: Lookup = found.k === "nutrition" ? found : { k: "identified_no_record", label };
       setLines((ls) => setLineLookup(ls, l.id, lk, "user"));
     } else if (c.barcode && gtinValid(c.barcode)) link(l, c.barcode, "user");
     else setLines((ls) => setLineLookup(ls, l.id, { k: "identified_no_record", label }, "user"));
@@ -342,7 +344,8 @@ export function RetailScreen() {
         </section>
         <p className="mt-1 flex flex-wrap items-center gap-x-3 text-[12px] text-ink-3">
           <span>
-            {STORE.name}, {STORE.city} · {t("retail.dashboardNote")}
+            {sample && `${STORE.name}, ${STORE.city} · `}
+            {t("retail.dashboardNote")}
           </span>
           <button type="button" onClick={downloadCsv} className="min-h-11 font-bold text-primary-ink underline">
             {t("retail.csv")}
@@ -390,13 +393,15 @@ export function RetailScreen() {
                 {err}
               </p>
             )}
-            <div className="mt-2 flex flex-wrap gap-1.5" aria-label={t("retail.quickAdd")}>
-              {ITEM_MASTER.map((m) => (
-                <button key={m.barcode} type="button" onClick={() => add(m.barcode)} className="pressable min-h-10 rounded-full border border-line-strong bg-surface px-3 text-[13px] font-bold">
-                  + {m.name}
-                </button>
-              ))}
-            </div>
+            {sample && (
+              <div className="mt-2 flex flex-wrap gap-1.5" aria-label={t("retail.quickAdd")}>
+                {ITEM_MASTER.map((m) => (
+                  <button key={m.barcode} type="button" onClick={() => add(m.barcode)} className="pressable min-h-10 rounded-full border border-line-strong bg-surface px-3 text-[13px] font-bold">
+                    + {m.name}
+                  </button>
+                ))}
+              </div>
+            )}
             <BillPhotoImport onAdd={addFromBill} />
 
             <ul className="mt-4 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
@@ -506,7 +511,7 @@ export function RetailScreen() {
                 </button>
               </p>
             )}
-            <p className="mt-2 text-[12px] text-ink-3">{t("retail.pricesSimulated")}</p>
+            {sample && <p className="mt-2 text-[12px] text-ink-3">{t("retail.pricesSimulated")}</p>}
             <div className="sticky bottom-[calc(var(--nav-h)+0.5rem)] z-20 mt-4 flex flex-col gap-2 rounded-2xl border border-line bg-bg/80 px-4 py-3 shadow-lg backdrop-blur-md">
               <div className="flex items-end justify-between gap-3">
                 <span className="num text-[12px] text-ink-3">
@@ -568,7 +573,7 @@ export function RetailScreen() {
                     {lk.k === "nutrition" && card.confirmedBy ? (
                       <>
                         <p className="mt-1 text-[12px] text-ink-2">
-                          {t(card.confirmedBy === "user" ? "retail.r.matchedByYou" : "retail.r.matchedByBarcode")} · {t(card.source === "open_food_facts" ? "retail.r.valuesOff" : card.source === "sample" ? "retail.r.valuesSample" : "retail.r.valuesCatalogue")}
+                          {t(card.confirmedBy === "user" ? "retail.r.matchedByYou" : "retail.r.matchedByBarcode")} · {t(VALUES_KEY[lk.source])}
                         </p>
                         {checkSanity(lk.nutrients, lk.ingredients ?? null).state === "suspicious" && <p className="mt-1 text-[13px] font-bold text-danger">{t("retail.suspicious")}</p>}
                         <div className="mt-2 grid grid-cols-5 gap-1 text-center">
@@ -603,7 +608,7 @@ export function RetailScreen() {
                           {t(familyFor === l.id ? "retail.r.hideFamily" : "retail.r.checkFamily")}
                         </button>
                         {familyFor === l.id && (
-                          <WhoIsThisFor records={lk.nutrients} productLabel={card.name} productRef={lk.ref ? `cat:${lk.ref}` : (lk.product.barcode ?? l.barcode)} sourceLabel={t(card.source === "open_food_facts" ? "retail.src.off" : card.source === "sample" ? "retail.src.sample" : "retail.src.catalogue")} sample={card.source === "sample"} />
+                          <WhoIsThisFor records={lk.nutrients} productLabel={card.name} productRef={lk.ref ? `cat:${lk.ref}` : (lk.product.barcode ?? l.barcode)} sourceLabel={t(SRC_KEY[lk.source])} sample={card.source === "sample"} />
                         )}
                       </>
                     ) : (
@@ -628,9 +633,9 @@ export function RetailScreen() {
               </div>
             )}
 
-            <BillInsights lines={lines} sample={sample} store={STORE.name} />
+            <BillInsights lines={lines} sample={sample} store={store} />
             <div className="mx-auto mt-4 max-w-sm rounded-3xl bg-white p-6 text-center shadow-lg">
-              <BillQr lines={lines} sample={sample} store={STORE.name} />
+              <BillQr lines={lines} sample={sample} store={store} />
             </div>
 
             {step === "summary" && (
@@ -643,6 +648,7 @@ export function RetailScreen() {
             )}
             {step !== "summary" && (
               <Consent
+                store={store}
                 lines={lines}
                 onOpened={() => {
                   setStats((s) => ({ ...s, consents: s.consents + 1 }));
@@ -659,7 +665,7 @@ export function RetailScreen() {
       {qrOpen && (
         <Sheet title={t("retail.showQr")} onClose={() => setQrOpen(false)}>
           <div className="mx-auto max-w-sm rounded-3xl bg-white p-6 text-center shadow-lg">
-            <BillQr lines={lines} sample={sample} store={STORE.name} />
+            <BillQr lines={lines} sample={sample} store={store} />
           </div>
         </Sheet>
       )}
@@ -680,7 +686,7 @@ function StatusChip({ lookup }: { lookup: Lookup }) {
   };
   const matchKey = lookup.k === "match" ? { pending_retry: "retail.status.pending", unidentified: "retail.status.unidentified", not_food: "retail.status.not_food", suggested: null, choose: null }[lookup.status] : null;
   const m = matchKey ? { ...map[lookup.k], key: matchKey } : map[lookup.k];
-  const src = lookup.k === "nutrition" ? (lookup.source === "open_food_facts" ? t("retail.src.off") : lookup.source === "sample" ? t("retail.src.sample") : t("retail.src.catalogue")) : null;
+  const src = lookup.k === "nutrition" ? t(SRC_KEY[lookup.source]) : null;
   return (
     <span className={`inline-flex max-w-full items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-bold ${m.cls}`}>
       {lookup.k === "nutrition" && <IconCheck size={11} />}
@@ -691,7 +697,7 @@ function StatusChip({ lookup }: { lookup: Lookup }) {
   );
 }
 
-function Consent({ lines, onOpened, onCancel, opened, onNewBill }: { lines: Line[]; onOpened: () => void; onCancel: () => void; opened: boolean; onNewBill: () => void }) {
+function Consent({ store, lines, onOpened, onCancel, opened, onNewBill }: { store: string; lines: Line[]; onOpened: () => void; onCancel: () => void; opened: boolean; onNewBill: () => void }) {
   const [agree, setAgree] = useState(false);
   const [prices, setPrices] = useState(false);
   const [phone, setPhone] = useState("");
@@ -706,7 +712,7 @@ function Consent({ lines, onOpened, onCancel, opened, onNewBill }: { lines: Line
   }, []);
   const e164 = normalisePhone(phone);
   const appUrl = typeof window !== "undefined" ? publicOrigin() : "";
-  const message = buildMessage(lines, { includePrices: prices, storeName: STORE.name, appUrl, lang });
+  const message = buildMessage(lines, { includePrices: prices, storeName: store, appUrl, lang });
   if (opened)
     return (
       <div className="rise mt-6 rounded-2xl border border-line bg-primary-wash p-4">

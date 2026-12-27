@@ -46,6 +46,15 @@ test.describe("@retail checklist", () => {
     await expect(page.getByText(/doesn’t look like a complete barcode/)).toHaveCount(0);
   });
 
+  test("RT-08 a real shop never sees the demo shop, its items or its prices", async ({ page }) => {
+    await page.route("**/api/products/barcode/**", (r) => r.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ error: { code: "not_found" } }) }));
+    await page.goto("/retail");
+    await add(page, "7622202818332"); // priced at a simulated ₹40 in the demo shop
+    await expect(page.getByText("Price unavailable")).toBeVisible();
+    await expect(page.locator("body")).not.toContainText(/Demo Mart|Simulated|₹40/);
+    await expect(page.getByLabel("Demo items")).toHaveCount(0);
+  });
+
   test("RT-06 S2 a late answer for the previous bill never changes the next bill", async ({ page }) => {
     let n = 0;
     await page.route("**/api/products/barcode/**", async (route) => {
@@ -73,7 +82,7 @@ test.describe("@retail checklist", () => {
     await add(page, "8909106018327");
     await add(page, "7622202818332");
     await page.getByRole("button", { name: "Finish billing" }).click();
-    await page.getByRole("button", { name: "Hand to customer to share" }).click();
+    await page.getByRole("button", { name: "Customer can’t scan?" }).click();
     const agree = page.getByLabel(/I agree to open WhatsApp/);
     await expect(agree).not.toBeChecked();
     await page.getByLabel("Your WhatsApp number").fill("12345");

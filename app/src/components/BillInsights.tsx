@@ -10,7 +10,7 @@ import { makeLink, type LinkResult } from "@/lib/shareLinksClient";
 import { Button, Skeleton, StatusPill } from "./ui";
 import { IconCheck } from "./icons";
 import { t } from "@/lib/i18n";
-import { billFacts, type BillFact } from "@/retail/billFacts";
+import { billFacts, cardFacts, type BillFact } from "@/retail/billFacts";
 import { templateSummary, type BillSummary } from "@/retail/billInsights";
 import type { Line } from "@/retail/basket";
 
@@ -27,7 +27,7 @@ export function BillInsights({ lines, sample, store }: { lines: Line[]; sample: 
   async function shareCard() {
     setCard("making");
     try {
-      const res = await fetch(apiUrl("/api/bill-card"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ store, facts }) });
+      const res = await fetch(apiUrl("/api/bill-card"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ store, facts: cardFacts(facts) }) });
       if (!res.ok) throw new Error("card");
       const file = new File([await res.blob()], "rahasya-bill-summary.png", { type: "image/png" });
       if (!isNativeApp() && typeof navigator !== "undefined" && navigator.canShare?.({ files: [file] })) {
@@ -115,7 +115,7 @@ export function BillInsights({ lines, sample, store }: { lines: Line[]; sample: 
               <Button
                 variant="secondary"
                 onClick={async () => {
-                  const r = await makeLink({ store, facts }, store);
+                  const r = await makeLink({ store, facts: cardFacts(facts) }, store);
                   if (r.ok) await navigator.clipboard?.writeText(r.url).catch(() => undefined);
                   setLink(r);
                 }}

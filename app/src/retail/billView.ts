@@ -10,32 +10,17 @@
 import Decimal from "decimal.js";
 import { calculate } from "@/nutrition/engine";
 import { formatNutrient, type DisplayUnit } from "@/nutrition/format";
-import { parsePack } from "@/products/normalise";
 import { t, type Lang } from "@/lib/i18n";
 import type { BlockReason, NutrientId, NutrientRecord } from "@/types/nutrition";
-import { billTotal, confirmedBy, KEY_NUTRIENTS, rupees, unitPrice, type Line } from "./basket";
+import { billTotal, confirmedBy, KEY_NUTRIENTS, purchase, rupees, unitPrice, type Line, type Purchase, type RecordSource } from "./basket";
 import { itemName } from "./billFacts";
+
+export { purchase, type Purchase } from "./basket";
 
 export const isConfirmed = (l: Line) => l.lookup.k === "nutrition" && confirmedBy(l) !== null;
 
 const qtyText = (amount: Decimal, unit: "g" | "ml") =>
   amount.gte(1000) ? `${amount.div(1000).toDecimalPlaces(3).toString()} ${unit === "g" ? "kg" : "L"}` : `${amount.toDecimalPlaces(3).toString()} ${unit}`;
-
-export type Purchase =
-  | { kind: "weighed"; amount: Decimal; unit: "g" | "ml" }
-  /** total = pack × count × qty, only when the pack size is known. */
-  | { kind: "packs"; qty: number; pack: { qty: Decimal; unit: "g" | "ml"; count: number } | null; total: Decimal | null };
-
-export function purchase(l: Line): Purchase {
-  const sold = l.bill?.soldWeight;
-  if (sold) return { kind: "weighed", amount: new Decimal(sold.amount), unit: sold.unit };
-  const printed = parsePack(l.bill?.packText);
-  const rec = l.lookup.k === "nutrition" && l.lookup.product.netQty && (l.lookup.product.netUnit === "g" || l.lookup.product.netUnit === "ml") ? parsePack(`${l.lookup.product.netQty} ${l.lookup.product.netUnit}`) : null;
-  const p = printed.qty ? printed : rec;
-  if (!p?.qty || !p.unit) return { kind: "packs", qty: l.qty, pack: null, total: null };
-  const pack = { qty: new Decimal(p.qty), unit: p.unit, count: p.count ?? 1 };
-  return { kind: "packs", qty: l.qty, pack, total: pack.qty.mul(pack.count).mul(l.qty) };
-}
 
 export function purchaseText(p: Purchase, lang?: Lang): string {
   if (p.kind === "weighed") return t("retail.r.bought", { amount: qtyText(p.amount, p.unit) }, lang);
@@ -53,7 +38,7 @@ export interface ItemCard {
   name: string;
   confirmedBy: "barcode" | "user" | null;
   /** Trust Engine provenance of the VALUES, unchanged by who confirmed the identity. */
-  source: "open_food_facts" | "catalogue" | "sample" | null;
+  source: RecordSource | null;
   purchase: string;
   basisUnit: "g" | "ml" | null;
   per100: { nutrientId: NutrientId; display: string | null }[];

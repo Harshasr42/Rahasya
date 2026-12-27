@@ -91,8 +91,9 @@ function childFlags(p: FitProduct, m: FitMember): FitReason[] {
   return out;
 }
 
-/** One member. `today` is that member's day totals (dayTotals); omit it to judge this portion alone. */
-export function memberFit(p: FitProduct, m: FitMember, today?: Record<TrackedNutrient, DayTotal>, alerts: AlertResult[] = allergenAlerts(p)): MemberFit {
+/** One member. `today` is that member's day totals (dayTotals); omit it to judge this portion alone.
+ *  `limits: false` keeps to what the label says: a whole pack is not a day's portion (basket check). */
+export function memberFit(p: FitProduct, m: FitMember, today?: Record<TrackedNutrient, DayTotal>, alerts: AlertResult[] = allergenAlerts(p), opts: { limits?: boolean } = {}): MemberFit {
   const reasons: FitReason[] = [];
 
   let allergenUnknown = false;
@@ -114,7 +115,7 @@ export function memberFit(p: FitProduct, m: FitMember, today?: Record<TrackedNut
   if (p.sanity?.state === "suspicious") reasons.push({ kind: "label_inconsistent" });
   reasons.push(...childFlags(p, m));
 
-  for (const id of TRACKED) {
+  for (const id of opts.limits === false ? [] : TRACKED) {
     const ref = resolveReference(m, id);
     if (!ref || !isLimit(ref)) continue;
     const portion = p.amounts[id]?.value ?? null;

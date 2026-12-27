@@ -1,8 +1,8 @@
-// The SIMULATED store's item master: real Indian product barcodes, store shelf names and SIMULATED prices.
+// SAMPLE MODE ONLY. The simulated store's item master: real Indian product barcodes, store shelf names and SIMULATED prices.
 // No nutrition here — nutrition always comes from the shared lookup pipeline (catalogue → Open Food Facts).
 import type { StoreItem } from "./basket";
 
-export const STORE = { name: "RAHASYA Demo Mart", city: "Bengaluru", simulated: true } as const;
+export const STORE = { name: "RAHASYA Demo Mart", city: "Bengaluru" } as const;
 
 export const ITEM_MASTER: StoreItem[] = [
   { barcode: "7622202818332", name: "Cadbury Dairy Milk", category: "Chocolate", pricePaise: 4000 },

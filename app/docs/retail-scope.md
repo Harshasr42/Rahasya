@@ -4,7 +4,7 @@ RAHASYA Retail Connect is a **simulated store counter**. It never claims a live 
 
 ## Works now
 - Billing counter: scan/type barcodes (check digit by symbology; store-internal 20–29 codes accepted and found in the
-  demo item master), repeat scan raises the quantity, remove with Undo, name and price an unknown item by hand
+  demo item master in sample mode), repeat scan raises the quantity, remove with Undo, name and price an unknown item by hand
   (labelled "named by hand" / "entered manually"), "Price unavailable" and a partial total otherwise (S5).
 - Lookups: the same public barcode pipeline as the app (catalogue → Open Food Facts), 2 at a time, never blocking
   checkout; each lookup carries the bill ID and page-session ID and late answers for another bill are dropped (S2).
@@ -59,3 +59,16 @@ The code calls the **Gemini Developer API** (`generativelanguage.googleapis.com/
 - Real bills. A live check needs paid Gemini calls (your approval) and 2–3 real bill photos. Until then, Phase R is verified only against mocked AI and identify responses.
 - Matching quality on real Indian bill abbreviations against live OFF data. The unit tests cover the scoring rules, not real-world recall.
 - The `text:` cache rows reuse `external_product_cache`. No migration is needed (the key is free text). Writes need `SUPABASE_SERVICE_ROLE_KEY`, as before.
+
+## Retail Connect Phase 1: corrections (2026-12-27)
+
+What the customer's page says about a bill now matches the bill. Tests: `src/retail/phase1Fixes.test.ts`.
+
+- **Family check:** the link carries the whole ingredient list, the source's allergen and trace tags, and whether the record contradicts itself. A list that does not fit is left out whole, so the answer is "Check", never "nothing found". Items with no record are named as not checked.
+- **No day limits in the basket check:** a whole pack is not a day's portion. Sugar and sodium stay under "Biggest sources". The product page still compares a portion with the member's limit.
+- **Amounts:** screens, facts and the card all use `purchase()` (`src/retail/basket.ts`), so weighed items agree.
+- **Long bills:** up to 200 lines per link. The card and link carry the 5 biggest sugar and sodium sources plus every item with no record (`cardFacts`).
+- **Staples and treats** come from the record's category. Nothing is shown when no item has one.
+- **Sources:** records shared by users are labelled as such, no longer as Open Food Facts. Scanned catalogue items keep their id, so swaps can appear.
+- **Demo shop, items and prices** exist in sample mode only. A real bill says "your shop" until shop accounts exist (Phase 5).
+- **Automatic WhatsApp sending was removed:** WhatsApp only delivers a pre-approved template to someone who has not written in the last 24 hours. "Customer can't scan?" opens WhatsApp on the shop's phone and says that the shop will see the number.
