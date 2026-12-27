@@ -1,6 +1,6 @@
 // Module hooks so plain Node (≥ 22.18, built-in type stripping) can run the app's own TypeScript for the T5 eval:
 // "@/x" → src/x.ts, extensionless relative imports → .ts, and the react-server condition so "server-only" loads.
-// Used only by scripts/eval-extract.mjs; never by the app.
+// Used only by scripts/eval-extract.mjs and scripts/off-import-india.mjs; never by the app.
 import { existsSync } from "node:fs";
 
 const SRC = new URL("../src/", import.meta.url);

@@ -81,6 +81,16 @@ describe("barcode lookup orchestration", () => {
     const { lookup } = setup([json(200, b)]);
     expect((await lookup("8901063139374")).kind).toBe("ok");
   });
+  it("a 12-digit code uses the 13-digit cache key OFF stores it under", async () => {
+    const b = structuredClone(found.body) as { product: { code: string } };
+    b.product.code = "0012345678905";
+    const { lookup, fetchMock, sets } = setup([json(200, b)]);
+    expect((await lookup("012345678905")).kind).toBe("ok");
+    expect(sets).toEqual(["0012345678905:ok"]);
+    expect(await lookup("0012345678905")).toMatchObject({ kind: "ok", cached: true });
+    expect(await lookup("012345678905")).toMatchObject({ kind: "ok", cached: true });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
   it("identity travels with the cached result", async () => {
     const { lookup } = setup([json(200, found.body)]);
     const a = await lookup("8901063139374");
