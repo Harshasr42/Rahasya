@@ -17,6 +17,9 @@ import { basisValue, hundredUnit, type ViewBasis } from "@/nutrition/basisView";
 import { verifyLabel, type VerifyStatus } from "@/nutrition/labelVerify";
 import { UNIT_WHITELIST } from "@/nutrition/validate";
 import { pendingRows } from "@/lib/productView";
+import { validateNutritionPhysics } from "@/lib/nutrition-resolver/validator";
+import { useSharing } from "@/lib/sharePref";
+import { confirmRecord } from "@/nutrition/provenance";
 import { basisLabel, sourceLabel } from "@/lib/labels";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/browser";
@@ -165,13 +168,17 @@ export function ReviewDetails({
   const [name, setName] = useState(product.name ?? "");
   const [brand, setBrand] = useState(product.brand ?? "");
   const pending = pendingRows(nutrients);
-  // Opt-in sharing with other RAHASYA users: unticked by default, offered only when the shared identity is complete.
-  const [share, setShare] = useState(false);
+  // Sharing follows the Privacy switch. A label that passed every check was already shared when it was read, so it goes
+  // again only when the user corrected something; a doubtful one goes once the user confirmed it AND the checks pass.
   const [shareNote, setShareNote] = useState<string | null>(null);
-  const shareable = !isLocal && contributionFromScan(product, nutrients, pending.awaiting) !== null;
+  const sharing = useSharing();
+  const alreadyShared = nutrients.some((n) => n.evidenceStatus === "live_decoded") && !nutrients.some((n) => n.extractionState === "corrected_by_user");
+  const settled = nutrients.map((n) => (pending.awaiting.includes(n) ? confirmRecord(n) : n));
+  const shareable =
+    sharing && !isLocal && !alreadyShared && !pending.needsReview.length && validateNutritionPhysics(settled, scan.pack?.ingredients, scan.pack ?? {}).ok && contributionFromScan(product, nutrients, pending.awaiting, scan.pack) !== null;
   async function confirmAndShare() {
     const rows = pending.awaiting;
-    const body = share ? contributionFromScan(product, nutrients, rows) : null;
+    const body = shareable ? contributionFromScan(product, nutrients, rows, scan.pack) : null;
     await onConfirm(rows);
     if (!body) return;
     try {
@@ -311,6 +318,11 @@ export function ReviewDetails({
 
       {scan.pack && <PackTextView pack={scan.pack} />}
 
+      {scan.basisFixed && pending.awaiting.length > 0 && (
+        <Banner tone="warning" icon="fact_check" title={t("capture.basisFixed.title")}>
+          <p>{t("capture.basisFixed.body")}</p>
+        </Banner>
+      )}
       {columnConflict && (
         <Banner
           tone="warning"
@@ -367,10 +379,7 @@ export function ReviewDetails({
       </InfoNote>
 
       {shareable && pending.awaiting.length > 0 && (
-        <label className="flex min-h-11 items-start gap-3 font-body text-body-sm text-on-surface">
-          <input type="checkbox" className="mt-1 size-5 shrink-0 accent-[var(--color-primary)]" checked={share} onChange={(e) => setShare(e.target.checked)} />
-          {t("share.checkbox")}
-        </label>
+        <p className="font-body text-body-sm text-on-surface-variant">{t("capture.shareNotice")}</p>
       )}
       {shareNote && (
         <p role="status" className="font-body text-body-sm text-on-surface-variant">

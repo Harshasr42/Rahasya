@@ -28,11 +28,11 @@ test.describe("@repeat", () => {
       await expect(page).toHaveURL(/\/product$/, { timeout: 10_000 });
       expect(errors.filter((e) => !ignorable(e))).toEqual([]);
     });
-    test(`R-${i} unknown code → recovery, every time`, async ({ page }) => {
+    test(`R-${i} unknown code → the label photo, every time`, async ({ page }) => {
       await stubBarcode(page, "404", 3000);
       await page.goto("/barcode");
       await typeBarcode(page, "8902579000738");
-      await expect(page.getByRole("heading", { name: /couldn’t find an exact match yet/ })).toBeVisible({ timeout: 10_000 });
+      await expect(page.getByRole("heading", { name: /first to scan this/ })).toBeVisible({ timeout: 10_000 });
     });
   }
 });

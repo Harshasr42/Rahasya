@@ -16,7 +16,8 @@ function toCanonical(value: string, unit: string | null, id: TrackedNutrient): s
 }
 
 export function amountsFor(records: NutrientRecord[], portion: Portion): Record<TrackedNutrient, LoggedAmount> {
-  const rows = quickRows(records, portion);
+  // Estimates stay out of limits, targets and day totals: here they are unknown, not 0.
+  const rows = quickRows(records.filter((r) => r.source !== "estimate"), portion);
   const out = {} as Record<TrackedNutrient, LoggedAmount>;
   for (const id of TRACKED) {
     const r = rows.find((x) => x.nutrientId === id);

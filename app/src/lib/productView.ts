@@ -10,6 +10,23 @@ import { ESSENTIALS } from "@/nutrition/essentials";
 import type { RecentKind } from "./recents";
 import { matchProduct, type MatchInfo } from "./match";
 import { parseQuery, rankProducts } from "@/products/search";
+import type { RequiredField } from "@/lib/nutrition-resolver/schema";
+
+/** What the resolver adds to a product: whose words may warn, whether they may clear, and what is still unknown. */
+export interface ResolvedInfo {
+  /** Every source's words and tags: the allergy check reads these, not only the list shown. */
+  warn: { ingredients: string | null; allergenTags: string[]; tracesTags: string[] };
+  clears: boolean;
+  estimated: boolean;
+  /** "120 g": the pack some or all values come from. */
+  fromPack: string | null;
+  links: { title: string; url: string }[];
+  missing: RequiredField[];
+  /** A source did not answer: asking again may give more. */
+  retry: boolean;
+  /** Small, medium, large in grams (a named common food). */
+  portions?: [number, number, number];
+}
 
 export interface Current {
   scanId: string;
@@ -26,6 +43,9 @@ export interface Current {
   tracesTags?: string[];
   match?: MatchInfo;
   verification?: import("@/components/AppState").Verification;
+  finding?: ResolvedInfo;
+  /** Rows had the wrong "per" and were corrected by code: the user is asked to check them. */
+  basisFixed?: boolean;
 }
 
 // ---------- barcode lookup results (client side of /api/products/barcode/:code) ----------
@@ -184,9 +204,18 @@ export function searchLocal(products: CatalogueProduct[], q: string): CatalogueP
 export function quickRows(records: NutrientRecord[], portion: Portion): LensRow[] {
   return familyLens(records, [{ profileId: "quick", displayName: "", isIllustrative: false, portion, targets: [] }])[0]?.rows ?? [];
 }
+/** "≈ 120–180 kcal": an estimate for this portion, with how far off it could be. Only estimated nutrients are listed. */
+export function approxAmounts(records: NutrientRecord[], portion: Portion): Partial<Record<NutrientId, string>> {
+  const est = records.filter((r) => r.source === "estimate" && r.declaredValue !== null);
+  const at = (end: "low" | "high") => quickRows(est.map((r) => (r.range ? { ...r, declaredValue: r.range[end] } : r)), portion);
+  const [low, high] = [at("low"), at("high")];
+  return Object.fromEntries(
+    low.flatMap((l, i) => (l.kind !== "calculated" ? [] : [[l.nutrientId, l.display === high[i].display ? `≈ ${l.display}` : `≈ ${l.display.slice(0, l.display.lastIndexOf(" "))}–${high[i].display}`]])),
+  );
+}
 export const essentialRows = (rows: LensRow[]) => ESSENTIALS.map((id) => rows.find((r) => r.nutrientId === id)).filter((r): r is LensRow => !!r);
 
-export type QuickSource = "photo" | "manual" | "open_food_facts" | "catalogue" | "catalogue_checked" | "community_agreed" | "community_single" | "community_conflict" | "community_admin" | "sample";
+export type QuickSource = "photo" | "photo_read" | "web" | "other_pack" | "estimate" | "manual" | "open_food_facts" | "catalogue" | "catalogue_checked" | "community_agreed" | "community_single" | "community_conflict" | "community_admin" | "sample";
 export function quickSource(c: Current, sample: boolean): QuickSource {
   if (sample) return "sample";
   switch (c.product.dataSource) {
@@ -200,10 +229,34 @@ export function quickSource(c: Current, sample: boolean): QuickSource {
       return e === "community_agreed" || e === "community_single" || e === "community_admin" ? e : "community_conflict";
     }
     case "manual":
-      return "manual";
+    case "web":
+    case "other_pack":
+    case "estimate":
+      return c.product.dataSource;
     default:
-      return c.nutrients.some((n) => n.source === "user_entry") ? "manual" : "photo";
+      return c.nutrients.some((n) => n.source === "user_entry") ? "manual" : labelConfirmed(c.nutrients) ? "photo" : "photo_read";
   }
+}
+const USER_CHECKED: readonly NutrientRecord["extractionState"][] = ["user_confirmed", "corrected_by_user"];
+/** Every value was confirmed or corrected by the user. One unchecked value and nothing may say "confirmed by you". */
+export const labelConfirmed = (ns: NutrientRecord[]) => ns.some((n) => n.declaredValue !== null) && ns.every((n) => n.declaredValue === null || USER_CHECKED.includes(n.extractionState));
+
+export type ProductBadge = "matched" | "label" | "estimated";
+/** The three badges. Any other source is named instead: "Read from your label" would be untrue for it. */
+export function badgeOf(src: QuickSource): ProductBadge | null {
+  return src === "community_agreed" ? "matched" : src === "photo_read" || src === "photo" ? "label" : src === "estimate" || src === "other_pack" ? "estimated" : null;
+}
+
+/** Values that are not a record of this very product: they are never confirmed as "my packet", reported or ranked. */
+export const notThisPacket = (p: Pick<ProductInfo, "dataSource">) => p.dataSource === "web" || p.dataSource === "other_pack" || p.dataSource === "estimate";
+/** Web results are shown live with their link and never kept on the device. */
+export const mayKeepCopy = (c: Pick<Current, "nutrients">) => !c.nutrients.some((n) => n.source === "web");
+
+/** What every family check reads. One person's entry, a web page, another pack or an estimate may warn, never clear. */
+export function fitInput(c: Pick<Current, "product" | "nutrients" | "ingredients" | "pack" | "allergenTags" | "tracesTags" | "finding">) {
+  const oneSource = c.product.dataSource === "community" && !c.nutrients.some((n) => n.evidenceStatus === "community_agreed");
+  const words = c.finding?.warn ?? { ingredients: alertText(c.pack, c.ingredients), allergenTags: c.allergenTags, tracesTags: c.tracesTags };
+  return { ...words, clears: c.finding ? c.finding.clears : !oneSource && !notThisPacket(c.product), estimated: c.finding?.estimated ?? c.product.dataSource === "estimate" };
 }
 
 /** Family Lens and Compare need a persisted scan (live) or sample data; external records stay view-only in Phase 2. */
@@ -245,6 +298,7 @@ type SampleName = "clear" | "partial" | "unreadable" | "barcode" | "catalogue";
 export function recentRef(c: Current, sample: SampleName | null): { kind: RecentKind; ref: string } | null {
   if (sample === "barcode" && c.product.barcode) return { kind: "barcode", ref: c.product.barcode };
   if (sample && sample !== "catalogue") return { kind: "sample", ref: sample };
+  if (c.scanId.startsWith("res:")) return { kind: "barcode", ref: c.scanId.slice(4) };
   if (c.scanId.startsWith("off:")) return { kind: "barcode", ref: c.scanId.slice(4) };
   if (c.scanId.startsWith("cat:")) return { kind: "catalogue", ref: c.scanId.slice(4) };
   if (c.scanId.startsWith("com:") && c.product.barcode) return { kind: "barcode", ref: c.product.barcode };

@@ -470,7 +470,11 @@
       "community_agreed": "Community values · matched by 2 or more people · not checked by RAHASYA",
       "community_single": "Shared by one RAHASYA user · not checked",
       "community_conflict": "Values shared by users differ · check your packet",
-      "community_admin": "Community values · chosen in RAHASYA review from users’ entries · not checked against your packet"
+      "community_admin": "Community values · chosen in RAHASYA review from users’ entries · not checked against your packet",
+      "photo_read": "From your label photo · not confirmed by you yet",
+      "web": "From web pages · not checked against your packet",
+      "other_pack": "From another pack size · not checked against your packet",
+      "estimate": "Estimate · not from this packet"
     },
     "notChecked": "Not checked",
     "retrieved": "Retrieved {date}",
@@ -478,7 +482,7 @@
     "stale": "may be out of date — check the packet",
     "viewRecord": "View record",
     "missing": "Not available for this product: {list}. Missing values are never counted as zero.",
-    "photographToFill": "Photograph the nutrition label to fill these",
+    "photographToFill": "Snap the back label",
     "portion": "Portion you’re considering",
     "chip": {
       "serving": "1 serving",
@@ -521,7 +525,32 @@
     "refresh": "Check for newer data",
     "savedOffline": "Saved — it opens offline too.",
     "savedNoOffline": "Saved, but this device couldn't keep an offline copy.",
-    "dateUnknown": "date not recorded"
+    "dateUnknown": "date not recorded",
+    "badge": {
+      "matched": "Matched by 2 people",
+      "label": "Read from your label",
+      "estimated": "Estimated"
+    },
+    "ingredients": "ingredients",
+    "fromPack": "From the {pack} pack",
+    "fromPackNote": "Values can differ between pack sizes.",
+    "linksTitle": "Where these values were read",
+    "retakeLabel": "Spotted a typo? Retake label",
+    "askAgain": "Ask the databases again",
+    "estimateTitle": "These are estimates",
+    "estimateBody": "Real values can be higher or lower. They are not checked against anyone’s limits.",
+    "estimateNoLimits": "Estimates are not checked against limits.",
+    "logNotCounted": "Estimated amounts are not added to the day’s totals.",
+    "savedNoCopy": "It will be under Saved. Values from web pages are not kept on this device, so it needs the internet to open.",
+    "noEstimate": "Nutrition is not known. The ingredient list doesn’t say enough to estimate it.",
+    "notKnown": "Not known",
+    "allFrom": "Source: {source}",
+    "noBetter": "These values aren’t from this packet’s own label, so we don’t rank other products against them.",
+    "size": {
+      "small": "Small",
+      "medium": "Medium",
+      "large": "Large"
+    }
   },
   "barcode": {
     "title": "Scan barcode",
@@ -536,7 +565,7 @@
     "lookingFor": "Looking up {code}…",
     "invalid": "That doesn’t look like a complete barcode. Check the digits under the bars.",
     "otherWays": "Other ways to find it",
-    "sourceNote": "We check RAHASYA’s checked catalogue and Open Food Facts (community data, not checked against your packet). Nothing is filled in by guesswork.",
+    "sourceNote": "We check RAHASYA’s checked catalogue and Open Food Facts (community data, not checked against your packet). Any estimate is marked “Estimated”.",
     "lead": "Point the camera at the bars, or type the number printed under them.",
     "tryAgain": "Try again",
     "useAvailable": "Use the available camera",
@@ -1484,7 +1513,7 @@
       "Saved alternatives, likes and “not relevant” marks, and your shopping list.",
       "A count of AI requests used today, to limit cost. This record stays even after you delete your data.",
       "Sign-in is anonymous and belongs to this browser or phone: there is no sync to another device.",
-      "Label values you choose to share with other RAHASYA users are kept with a random contributor id, not your name. “Delete all my data” removes your shared entries; values already published from several users’ entries keep only the product facts and counts, with nothing that points back to you."
+      "Label values shared with other RAHASYA users (see the switch above) are kept with a random contributor id, not your name. “Delete all my data” removes your shared entries; values already published from several users’ entries keep only the product facts and counts, with nothing that points back to you."
     ],
     "leaves": "When information leaves the app",
     "leavesRules": [
@@ -1498,7 +1527,10 @@
     "exportFailed": "The export could not be made. Please try again.",
     "exportNoServer": "The file holds this device’s data only: the server copy could not be read. Try again.",
     "deleteServerFailed": "This device was cleared, but some server data could not be deleted. Reconnect and press Delete again.",
-    "deleteDeviceFailed": "Some data on this device could not be removed. Clear the app’s storage in your phone or browser settings."
+    "deleteDeviceFailed": "Some data on this device could not be removed. Clear the app’s storage in your phone or browser settings.",
+    "shareTitle": "Share label values",
+    "shareBody": "When a label you photograph passes every check, its product facts are shared with other RAHASYA users: barcode, name, pack size, nutrition and ingredients. Never your photo, name or family.",
+    "shareNotKept": "This device didn’t keep that choice. It holds until you close the tab."
   },
   "why": {
     "title": "Why this?",
@@ -1574,7 +1606,12 @@
       "open_food_facts": "Open Food Facts",
       "catalogue": "Checked catalogue",
       "manual": "Typed by you",
-      "photo": "From your label photo"
+      "photo": "From your label photo",
+      "package_photo": "From your label photo",
+      "community": "Shared by RAHASYA users",
+      "web": "From web pages",
+      "other_pack": "From another pack size",
+      "estimate": "Estimate"
     },
     "same": "Both slots hold the same product. Replace one of them.",
     "basis": "These can’t be compared: one is declared per {a}, the other per {b}. We never compare across bases.",
@@ -1593,7 +1630,8 @@
     "notComparable": {
       "different_food_group": "These are different kinds of food, so their numbers are not compared.",
       "preparation_differs": "One is a dry mix and one is ready to eat, so they are not compared.",
-      "category_unknown": "The food category of at least one product is unknown, so they are not compared."
+      "category_unknown": "The food category of at least one product is unknown, so they are not compared.",
+      "estimate": "An estimate isn’t compared with a label. Photograph the label first."
     }
   },
   "intel": {
@@ -2554,7 +2592,10 @@
     "perMember": "Per-member view",
     "logFor": "Food log · {date}",
     "loggedCount": "{n} logged",
-    "noInsights": "Insights appear once food is logged."
+    "noInsights": "Insights appear once food is logged.",
+    "needsLabel": "We don’t have this product’s nutrition yet. Photograph its label, then log it.",
+    "checkProduct": "We found a match, but please check it is your product.",
+    "openLabel": "Go to this product"
   },
   "share": {
     "button": "Share on WhatsApp",
@@ -2574,10 +2615,10 @@
     "source": "Source: {source}",
     "sanity": "Note: some of these numbers do not fit together. Check the packet.",
     "footer": "Shared from RAHASYA. Label information, not medical advice.",
-    "checkbox": "Share these label values with other RAHASYA users. Only product details are shared, nothing about you or your family.",
     "needs": "Sharing needs the product's barcode and pack size.",
-    "done": "Thank you. Your values are shared and shown as “Shared by one RAHASYA user · not checked” until others match them.",
-    "failed": "Your scan is saved, but the values could not be shared right now."
+    "done": "Thank you. Your confirmed values are shared, without your name.",
+    "failed": "Your scan is saved, but the values could not be shared right now.",
+    "notConfirmedYet": "Read from a label photo, not confirmed yet."
   },
   "p5": {
     "profile": "My profile",
@@ -2768,5 +2809,74 @@
     "home": "Go home",
     "nfTitle": "Page not found",
     "nfBody": "That page does not exist or has moved."
+  },
+  "capture": {
+    "title": {
+      "first": "You’re the first to scan this! Flip to the back label and I’ll decode it live.",
+      "unknown": "We don’t have this product yet. Flip to the back label and I’ll decode it live.",
+      "known": "We found your product, but not its nutrition",
+      "down": "A product database didn’t answer. The back label works too.",
+      "store": "This is a shop’s own code. Flip to the back label and I’ll decode it live.",
+      "rejected": "Okay, not that one. Flip to the back label and I’ll decode it live."
+    },
+    "body": {
+      "first": "Barcode {code} stays linked to your photo.",
+      "unknown": "Barcode {code} stays linked to your photo.",
+      "known": "Flip to the back label and I’ll decode it live. Barcode {code} stays linked.",
+      "down": "Barcode {code} is kept. Try again, or photograph the nutrition label.",
+      "store": "{code} is a shop’s own code, so only that shop knows it.",
+      "rejected": "Barcode {code} stays saved."
+    },
+    "needIngredients": {
+      "title": "This is {name}. Now snap its ingredient list.",
+      "body": "We know no bigger pack of it. The ingredient list lets us check allergens and estimate some values."
+    },
+    "snapLabel": "Snap the back label",
+    "snapIngredients": "Snap the ingredients",
+    "smallPack": "No table on this small pack?",
+    "smallPackNote": "Snap the front. We look for a bigger pack of the same product, then estimate.",
+    "noLabel": "No nutrition label? Snap the ingredients or food instead.",
+    "noLabelNote": "You get an estimate, clearly marked.",
+    "startOver": "Start again with the back label",
+    "otherWays": "Other ways",
+    "web": "Search the web",
+    "webNote": "Looks for this product on web pages and shows the links",
+    "webNothing": "The web search found nothing we could use.",
+    "webLimit": "Today’s web searches are used up. The label photo still works.",
+    "shareNotice": "Label values that pass every check are shared with other RAHASYA users, without your name or photo. You can turn this off in Privacy.",
+    "signIn": {
+      "title": "One quick check before the photo",
+      "body": "It uses an anonymous account for this browser. No name, email or phone number. Your barcode stays here."
+    },
+    "busy": {
+      "photo": "Looking at your photo…",
+      "estimate": "Working out an estimate…",
+      "foods": "Searching common foods…",
+      "web": "Searching the web…"
+    },
+    "foods": {
+      "pick": "Which food is it?",
+      "none": "We don’t have that food. Try another name.",
+      "label": "Or type the food’s name",
+      "placeholder": "e.g. samosa",
+      "find": "Find food"
+    },
+    "retake": "We couldn’t read that photo. Hold the packet steady, in good light, and try again.",
+    "cannotEstimate": "That isn’t enough to estimate from. Try the back label, or type the food’s name.",
+    "back": "Back",
+    "howEstimate": "Estimate used",
+    "basisFixed": {
+      "title": "Please check the “per” on these values",
+      "body": "The numbers only made sense with a different “per” (serving or 100 g), so we corrected it. Compare with your packet, then confirm."
+    },
+    "err": {
+      "busy": "Too many photos right now. Wait a minute and try again.",
+      "quota": "Today’s photo limit is reached. Try again tomorrow, or type the values from the packet.",
+      "tooLarge": "That photo is too large. Take a new one.",
+      "provider": "We couldn’t read the photo right now. Try again in a minute.",
+      "check": "The quick check didn’t finish. Check your connection and try again.",
+      "signIn": "Please do the quick check again, then take the photo.",
+      "unreadable": "We got an answer we can’t read. Try again."
+    }
   }
 }

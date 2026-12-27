@@ -10,18 +10,20 @@ import { destinationAfterFind, useApp, type SampleName } from "@/components/AppS
 import { Alert, Button, Expander, Header, Page, ScreenLoader } from "@/components/ui";
 import { Banner, SK } from "@/components/stitchKit";
 import { IconBarcode, IconCamera, IconExternal, IconPencil, IconSearch } from "@/components/icons";
-import { CalculatePortion } from "./CalculatePortion";
+import { CalculatePortion, type Saved } from "./CalculatePortion";
 import { api, liveConfigured } from "@/lib/browser";
 import { t } from "@/lib/i18n";
-import { lookupBarcodeClient, searchCatalogue } from "@/lib/products";
-import { asProduct, catalogueToCurrent, displayName, quickActions, quickRows, quickSource, recentRef, type Current } from "@/lib/productView";
+import { searchCatalogue } from "@/lib/products";
+import { resolveBarcode } from "@/lib/nutrition-resolver/client";
+import { asProduct, badgeOf, catalogueToCurrent, displayName, labelConfirmed, mayKeepCopy, notThisPacket, quickActions, quickRows, quickSource, recentRef, type Current } from "@/lib/productView";
 import { keyOf, recordRecent, setSaved, useRecents } from "@/lib/recents";
 import { getSnapshot, makeSnapshot, putSnapshot } from "@/lib/snapshots";
 import { isFixtureName, SAMPLE_CATALOGUE, sampleBarcodeView } from "@/fixtures";
 import { freshnessOf } from "@/nutrition/freshness";
 import { confirmRecord } from "@/nutrition/provenance";
 import { defaultChip, portionChips } from "@/nutrition/portion";
-import type { Portion } from "@/types/nutrition";
+import type { NutrientId, Portion } from "@/types/nutrition";
+import { FIELD_OF } from "@/lib/nutrition-resolver/schema";
 import { checkSanity, type SanityFinding } from "@/nutrition/sanity";
 import { trustLine } from "@/trust/line";
 import { ClaimCheck } from "@/components/PackDetails";
@@ -32,6 +34,7 @@ import { StatusBadge, VerificationTable } from "@/components/LabelVerification";
 import { summarise } from "@/nutrition/labelVerify";
 
 const QUICK = "quick";
+const NUTRIENT_OF = Object.fromEntries(Object.entries(FIELD_OF).map(([id, f]) => [f, id])) as Record<string, NutrientId>;
 
 type Load = { k: "idle" } | { k: "loading" } | { k: "error"; message: string; retry: boolean } | { k: "gone" };
 
@@ -63,7 +66,7 @@ export function ProductScreen() {
       setFromSaved(savedAt);
       // A saved product opened online refreshes its offline copy (this also back-fills products starred before
       // snapshots existed: the one-time migration of the old identifier-only list).
-      if (!savedAt && entry?.saved) void putSnapshot(makeSnapshot(open, c, checkSanity(c.nutrients, c.ingredients, c.pack), !!mode));
+      if (!savedAt && entry?.saved && mayKeepCopy(c)) void putSnapshot(makeSnapshot(open, c, checkSanity(c.nutrients, c.ingredients, c.pack), !!mode));
       reset(mode ? { kind: "fixture", name: mode } : { kind: "live" });
       update({ scan: c, portions: kept ? { [QUICK]: kept } : {} });
       // Opened from Compare's "Recently checked": the product goes into the slot being filled.
@@ -83,11 +86,14 @@ export function ProductScreen() {
         const snap = bypass ? null : await getSnapshot(open);
         if (snap && (FIXTURES_ENABLED || !snap.sample)) return done(snap.current, snap.sample ? (kind === "catalogue" ? "catalogue" : "barcode") : null, snap.savedAt, snap.portion);
         if (kind === "barcode") {
-          const v = isSample ? sampleBarcodeView(ref) : await lookupBarcodeClient(ref, ctrl.signal);
-          const p = asProduct(v);
-          if (p) return done(p.current, isSample ? "barcode" : null);
+          if (isSample) {
+            const p = asProduct(sampleBarcodeView(ref));
+            return p ? done(p.current, "barcode") : setLoad({ k: "gone" });
+          }
+          const v = await resolveBarcode(ref, { signal: ctrl.signal });
+          if (v.k === "product") return done(v.current, null);
           if (v.k === "error") return setLoad({ k: "error", message: v.message, retry: v.retry });
-          return setLoad({ k: "gone" });
+          return router.replace(`/barcode?code=${encodeURIComponent(ref)}`); // "is this yours?" or the label photo
         }
         if (kind === "catalogue") {
           if (isSample) {
@@ -121,7 +127,7 @@ export function ProductScreen() {
   const ident = useResolvedProduct(scan?.product);
   const recordName = scan ? displayName(scan.product.brand, scan.product.name) : "";
   const label = ident?.label ?? "";
-  const sanity = useMemo(() => (scan ? checkSanity(scan.nutrients, scan.ingredients, scan.pack) : null), [scan]);
+  const sanity = useMemo(() => (scan && scan.product.dataSource !== "estimate" ? checkSanity(scan.nutrients, scan.ingredients, scan.pack) : null), [scan]);
   const trust = useMemo(() => (scan ? trustLine(scan, data.identity ?? null, sanity) : null), [scan, data.identity, sanity]);
   useEffect(() => {
     if (!scan || !ref || open) return;
@@ -174,30 +180,42 @@ export function ProductScreen() {
   const srcLabel = t(`product.source.${src}`, { date: (scan.product.retrievedAt ?? "").slice(0, 10) || t("product.dateUnknown") });
   const actions = quickActions(scan, sample);
   const fresh = freshnessOf(scan.product.retrievedAt ?? scan.nutrients[0]?.capturedAt);
-  const external = scan.nutrients.filter((n) => n.extractionState === "external_record" && n.declaredValue !== null);
-  const missing = scan.missingEssentials ?? [];
+  const badge = sample ? null : badgeOf(src);
+  const foreign = notThisPacket(scan.product);
+  const info = scan.finding;
+  const external = foreign ? [] : scan.nutrients.filter((n) => n.extractionState === "external_record" && n.declaredValue !== null && !["estimate", "other_pack", "web"].includes(n.source));
+  // A named food (samosa) has no packet, so there is no label to ask for.
+  const missing = info?.portions ? [] : info ? info.missing.map((f) => (f === "ingredients_raw" ? t("product.ingredients") : t(`nutrient.${NUTRIENT_OF[f]}`))) : (scan.missingEssentials ?? []).map((m) => t(`nutrient.${m}`));
+  const labelHref = scan.product.barcode ? `/scan?barcode=${encodeURIComponent(scan.product.barcode)}` : "/scan";
   const pack = scan.product.netQty ? `${scan.product.netQty} ${scan.product.netUnit ?? ""}`.trim() : null;
   // OFF often uses the pack size as the "variant" text; don't print it twice.
   const showVariant = !pack || scan.product.variant?.replace(/\s/g, "") !== pack.replace(/\s/g, "");
   const setPortion = (p: Portion) => update((d) => ({ portions: { ...d.portions, [QUICK]: p } }));
   const fromLabel = scan.nutrients.some((n) => n.source === "package_photo" || n.source === "user_entry");
-  const confirmed = scan.nutrients.some((n) => n.source === "package_photo") && scan.nutrients.every((n) => n.declaredValue === null || n.extractionState === "user_confirmed" || n.extractionState === "corrected_by_user");
+  const confirmed = scan.nutrients.some((n) => n.source === "package_photo") && labelConfirmed(scan.nutrients);
 
   /** "Save Calculation": the saved-product snapshot (IndexedDB) with the chosen portion. Logs nothing. */
-  async function saveCalculation(): Promise<boolean> {
-    if (!scan) return false;
+  async function saveCalculation(): Promise<Saved> {
+    if (!scan) return "failed";
     let target = ref;
     if (!target && scan.scanId.startsWith("local:")) {
       target = { kind: "local", ref: scan.scanId.slice(6) };
       recordRecent({ ...target, label, checkedAt: null, sample }); // listed under Saved from here on
     }
-    if (!target || !setSaved(keyOf(target), true)) return false;
-    return putSnapshot(makeSnapshot(keyOf(target), scan, sanity, sample, new Date(), portion));
+    if (!target || !setSaved(keyOf(target), true)) return "failed";
+    if (!mayKeepCopy(scan)) return "no_copy";
+    return (await putSnapshot(makeSnapshot(keyOf(target), scan, sanity, sample, new Date(), portion))) ? "saved" : "failed";
   }
 
   const variantLine = [showVariant && scan.product.variant, pack].filter(Boolean).join(" · ");
   const cardExtra = (
     <>
+      {badge && !confirmed && <p className="font-body text-body-sm text-on-surface-variant">{srcLabel}</p>}
+      {info?.fromPack && (
+        <p className="font-body text-body-sm text-on-surface">
+          <b>{t("product.fromPack", { pack: info.fromPack })}</b> {t("product.fromPackNote")}
+        </p>
+      )}
       {variantLine && <p className="font-body text-body-sm text-on-surface-variant">{variantLine}</p>}
       {fresh.status !== "not_checked" && src === "open_food_facts" && (
         <p className="font-body text-label-sm text-on-surface-variant">
@@ -220,6 +238,27 @@ export function ProductScreen() {
 
   const notices = (
     <>
+      {src === "estimate" && scan.nutrients.length > 0 && (
+        <Banner tone="primary" icon="info" title={t("product.estimateTitle")}>
+          <p>{t("product.estimateBody")}</p>
+        </Banner>
+      )}
+      {!!info?.links.length && (
+        <section aria-labelledby="links-h" className={`${SK.card} flex flex-col gap-gutter-xs`}>
+          <h2 id="links-h" className="font-headline text-title-md text-on-surface">
+            {t("product.linksTitle")}
+          </h2>
+          <ul>
+            {info.links.map((l) => (
+              <li key={l.url}>
+                <a className="inline-flex min-h-11 items-center gap-1 break-words font-label text-primary underline" href={l.url} target="_blank" rel="noopener noreferrer">
+                  {l.title || l.url} <IconExternal size={12} />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {nameFailed && <Banner tone="error" icon="error" title={t("product.saveFailed")} />}
       {src === "open_food_facts" && (
         <Banner tone="warning" icon="public" title={t("stitchx.communityNote")}>
@@ -306,13 +345,25 @@ export function ProductScreen() {
         <Banner
           tone="primary"
           icon="info"
-          title={t("product.missing", { list: missing.map((m) => t(`nutrient.${m}`)).join(", ") })}
+          title={t("product.missing", { list: missing.join(", ") })}
           actions={
-            <Link href={scan.product.barcode ? `/scan?barcode=${encodeURIComponent(scan.product.barcode)}` : "/scan"} className={SK.pillOutline}>
-              {t("product.photographToFill")}
-            </Link>
+            <>
+              <Link href={labelHref} className={SK.pillOutline}>
+                {t("product.photographToFill")}
+              </Link>
+              {info?.retry && scan.product.barcode && (
+                <Link href={`/product?open=${encodeURIComponent(`barcode:${scan.product.barcode}`)}&fresh=1`} className={SK.pillOutline}>
+                  {t("product.askAgain")}
+                </Link>
+              )}
+            </>
           }
         />
+      )}
+      {!sample && (badge === "label" || scan.product.dataSource === "community") && (
+        <Link href={labelHref} className={SK.textLink}>
+          {t("product.retakeLabel")}
+        </Link>
       )}
     </>
   );
@@ -323,7 +374,7 @@ export function ProductScreen() {
         scan={scan}
         title={label}
         brand={scan.product.brand}
-        status={{ confirmed, text: confirmed ? t("stitch.calculatePortion.statusConfirmed") : srcLabel }}
+        status={{ confirmed, text: confirmed ? t("stitch.calculatePortion.statusConfirmed") : badge ? t(`product.badge.${badge}`) : srcLabel }}
         chips={chips}
         portion={portion}
         rows={chips.length ? rows : []}

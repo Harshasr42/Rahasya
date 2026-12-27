@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import Decimal from "decimal.js";
 import { Expander, Sym } from "@/components/ui";
-import { Banner, InfoNote, MemberPicker, ProductTile, SK } from "@/components/stitchKit";
+import { Banner, InfoNote, MemberPicker, nutrientName, ProductTile, SK } from "@/components/stitchKit";
 import { ProductActions } from "@/components/ProductActions";
 import { LensRowView } from "@/components/LensRowView";
 import { useApp, type CurrentProduct } from "@/components/AppState";
@@ -14,13 +14,14 @@ import { amountsFor } from "@/family/amounts";
 import { dayTotals } from "@/family/totals";
 import { fitLine } from "@/family/fitText";
 import { limitLines, productFit, type FitState, type MemberFit } from "@/family/productFit";
-import { alertText } from "@/nutrition/extraction";
+import { approxAmounts, fitInput } from "@/lib/productView";
 import { teaspoons } from "@/nutrition/labelIntel";
 import type { SanityResult } from "@/nutrition/sanity";
 import type { TrustLine } from "@/trust/line";
 import { localDay, type Member, type TrackedNutrient } from "@/family/model";
 import { portionToQuantity, presetBase, stepPortion, type PortionChip } from "@/nutrition/portion";
-import { portionLabel } from "@/lib/labels";
+import { portionLabel, sourceLabel } from "@/lib/labels";
+import { FIELD_OF } from "@/lib/nutrition-resolver/schema";
 import { t } from "@/lib/i18n";
 import type { LensRow } from "@/nutrition/familyLens";
 import type { NutrientId, Portion } from "@/types/nutrition";
@@ -28,6 +29,7 @@ import type { NutrientId, Portion } from "@/types/nutrition";
 const s = (k: string) => t(`stitch.calculatePortion.${k}`);
 const ORDER: NutrientId[] = ["energy", "protein", "carbohydrate", "total_sugars", "added_sugars", "fibre", "total_fat", "saturated_fat", "trans_fat", "sodium", "salt", "cholesterol"];
 const PRESETS = ["0.5", "1", "1.5", "2"];
+const SIZES = ["small", "medium", "large"];
 
 /** Canonical amount (kcal, or grams) → display; sodium in mg. */
 function show(id: TrackedNutrient, v: string): string {
@@ -35,6 +37,8 @@ function show(id: TrackedNutrient, v: string): string {
   return `${new Decimal(v).mul(mg ? 1000 : 1).toDecimalPlaces(mg ? 0 : 1).toNumber().toLocaleString("en-IN")} ${id === "energy" ? "kcal" : mg ? "mg" : "g"}`;
 }
 
+/** no_copy: remembered, but web values are never kept on the device. */
+export type Saved = "saved" | "no_copy" | "failed";
 type Notice = { tone: "success" | "error"; title: string; body: string; entryId?: string; member?: Member } | null;
 
 export function CalculatePortion({
@@ -72,7 +76,7 @@ export function CalculatePortion({
   sourceName: string;
   sample: boolean;
   /** Keep this calculation on the device (existing saved-product snapshot, with the portion). */
-  onSave: () => Promise<boolean>;
+  onSave: () => Promise<Saved>;
   backLink: { href: string; label: string } | null;
   cardExtra?: ReactNode;
   /** Source, safety and verification notices that apply to this product. */
@@ -92,7 +96,16 @@ export function CalculatePortion({
   const shownValue = amount ? amount.value : portion.kind === "pack" ? portion.fraction : portion.kind === "quantity" ? portion.value : portion.count;
   const shownUnit = amount ? amount.unit : t(portion.kind === "servings" ? "stitchx.portionServings" : portion.kind === "pieces" ? "stitchx.portionPieces" : "stitchx.portionPack");
   const ratio = amount && serving && amount.unit === serving.unit ? new Decimal(amount.value).div(serving.qty).toFixed(1) : null;
-  const presets = PRESETS.map((m) => {
+  const fit = fitInput(scan);
+  // 100 g is only our base for the buttons: without a declared serving, no "printed serving" is claimed.
+  const printed = servingQty || ref?.servingQty ? serving : null;
+  const sizes = scan.finding?.portions?.map((g, i) => ({
+    key: SIZES[i],
+    portion: { kind: "quantity", value: String(g), unit: "g" } as Portion,
+    label: `${t(`product.size.${SIZES[i]}`)} · ${g} g`,
+    on: amount?.unit === "g" && new Decimal(amount.value).eq(g),
+  }));
+  const presets = sizes ?? PRESETS.map((m) => {
     const value = serving ? new Decimal(serving.qty).mul(m).toString() : m;
     const next: Portion = serving ? { kind: "quantity", value, unit: serving.unit } : { kind: "servings", count: m };
     const on = serving ? amount?.unit === serving.unit && new Decimal(amount.value).eq(value) : portion.kind === "servings" && portion.count === m;
@@ -108,6 +121,11 @@ export function CalculatePortion({
     else setPortion(portion.kind === "pack" ? { ...portion, fraction: n } : portion.kind === "quantity" ? { ...portion, value: n } : { ...portion, count: n });
   }
   const portionText = amount ? `${amount.value} ${amount.unit}` : portionLabel(portion);
+  const approx = approxAmounts(scan.nutrients, portion);
+  // Each value names its source when they differ; when they are all the same, one line above the list says it.
+  const mixed = new Set(scan.nutrients.filter((n) => n.declaredValue !== null).map((n) => n.source)).size > 1;
+  const sourceOf = (r: LensRow) => (r.provenance.source === "other_pack" && scan.finding?.fromPack ? t("product.fromPack", { pack: scan.finding.fromPack }) : sourceLabel(r.provenance.source));
+  const unknown = ORDER.filter((id) => scan.finding?.missing.some((f) => f === FIELD_OF[id]) && !rows.some((r) => r.nutrientId === id));
   const sorted = [...rows].sort((a, b) => ORDER.indexOf(a.nutrientId) - ORDER.indexOf(b.nutrientId));
 
   async function addToLog() {
@@ -115,7 +133,7 @@ export function CalculatePortion({
     setBusy(true);
     try {
       const e = await addToToday({ memberId: member.id, productLabel, productRef: scan.scanId, sourceLabel: sourceName, portion, records: scan.nutrients, sample });
-      setNotice({ tone: "success", title: t("stitchx.addedTitle"), body: t("stitchx.addedBody", { portion: portionText, name: member.name }), entryId: e.id, member });
+      setNotice({ tone: "success", title: t("stitchx.addedTitle"), body: [t("stitchx.addedBody", { portion: portionText, name: member.name }), fit.estimated ? t("product.logNotCounted") : ""].join(" ").trim(), entryId: e.id, member });
     } catch {
       setNotice({ tone: "error", title: t("stitchx.addFailedTitle"), body: t("fam.form.saveFailed") });
     } finally {
@@ -123,8 +141,8 @@ export function CalculatePortion({
     }
   }
   async function save() {
-    const ok = await onSave();
-    setNotice(ok ? { tone: "success", title: t("stitchx.savedTitle"), body: t("stitchx.savedBody") } : { tone: "error", title: t("stitchx.saveFailedTitle"), body: t("product.saveFailed") });
+    const r = await onSave();
+    setNotice(r === "no_copy" ? { tone: "success", title: t("stitchx.savedTitle"), body: t("product.savedNoCopy") } : r === "saved" ? { tone: "success", title: t("stitchx.savedTitle"), body: t("stitchx.savedBody") } : { tone: "error", title: t("stitchx.saveFailedTitle"), body: t("product.saveFailed") });
   }
 
   const stepBtn = "w-11 h-11 rounded-full bg-surface-container-low border border-outline-variant text-on-surface hover:bg-primary-container hover:border-sage-green flex items-center justify-center shrink-0 transition-colors duration-state-change";
@@ -171,9 +189,9 @@ export function CalculatePortion({
                 <Sym name={status.confirmed ? "verified" : "info"} className="text-[13px]" />
                 <span>{status.text}</span>
               </span>
-              {serving && (
+              {printed && (
                 <span className="px-gutter-sm py-gutter-xs rounded-full bg-surface-container-low border border-outline-variant font-label text-label-sm text-on-surface-variant tabular-nums">
-                  {t("stitchx.servingChip", { qty: serving.qty, unit: serving.unit })}
+                  {t("stitchx.servingChip", { qty: printed.qty, unit: printed.unit })}
                 </span>
               )}
             </div>
@@ -186,7 +204,7 @@ export function CalculatePortion({
       {members.length > 0 && (
         <FitCard
           fits={productFit(
-            { ingredients: alertText(scan.pack, scan.ingredients), allergenTags: scan.allergenTags, tracesTags: scan.tracesTags, sanity, amounts: amountsFor(scan.nutrients, portion) },
+            { ...fit, sanity, amounts: amountsFor(scan.nutrients, portion) },
             members,
             (id) => dayTotals(fam.entries, id, localDay()),
           )}
@@ -197,7 +215,7 @@ export function CalculatePortion({
 
       {chips.length === 0 ? (
         <InfoNote label={t("product.noValuesTitle")}>
-          <p>{t("product.noValuesTitle")}</p>
+          <p>{t(scan.finding ? "product.noEstimate" : "product.noValuesTitle")}</p>
         </InfoNote>
       ) : (
         <>
@@ -219,7 +237,7 @@ export function CalculatePortion({
                   <Sym name="add" className="text-[20px]" />
                 </button>
               </div>
-              <div className="grid grid-cols-4 gap-1 rounded-full bg-black/[0.04] p-1" role="group" aria-label={s("portionTitle")}>
+              <div className={`grid ${sizes ? "grid-cols-3" : "grid-cols-4"} gap-1 rounded-full bg-black/[0.04] p-1`} role="group" aria-label={s("portionTitle")}>
                 {presets.map((p) => (
                   <button key={p.key} type="button" aria-pressed={p.on} onClick={() => setPortion(p.portion)} className={seg(p.on)}>
                     {p.label}
@@ -240,9 +258,9 @@ export function CalculatePortion({
                   })}
                 </div>
               )}
-              {serving && (
+              {printed && (
                 <p className="font-body text-body-sm text-on-surface-variant text-center tabular-nums">
-                  {ratio ? t("stitchx.servingRef", { qty: serving.qty, unit: serving.unit, ratio }) : t("stitchx.servingChip", { qty: serving.qty, unit: serving.unit })}
+                  {ratio ? t("stitchx.servingRef", { qty: printed.qty, unit: printed.unit, ratio }) : t("stitchx.servingChip", { qty: printed.qty, unit: printed.unit })}
                 </p>
               )}
             </article>
@@ -257,11 +275,18 @@ export function CalculatePortion({
                 {amount ? t("stitchx.forPortion", { qty: amount.value, unit: amount.unit }) : portionText}
               </span>
             </div>
+            {!mixed && sorted[0] && <p className="font-body text-body-sm text-on-surface-variant">{t("product.allFrom", { source: sourceOf(sorted.find((r) => r.kind === "calculated") ?? sorted[0]) })}</p>}
             <SpoonRow rows={rows} />
             <article className="bg-surface-container-lowest border border-outline-variant rounded-xl shadow-sm overflow-hidden" aria-live="polite">
               <ul className="divide-y divide-outline-variant">
                 {sorted.map((r) => (
-                  <LensRowView key={r.nutrientId} stitch row={r} portion={portion} servingQty={servingQty} servingUnit={servingUnit} />
+                  <LensRowView key={r.nutrientId} stitch row={r} portion={portion} servingQty={servingQty} servingUnit={servingUnit} approx={approx[r.nutrientId]} note={mixed && r.kind === "calculated" ? sourceOf(r) : undefined} />
+                ))}
+                {unknown.map((id) => (
+                  <li key={id} data-nutrient={id} data-unknown className="flex items-center justify-between gap-gutter-sm px-gutter-lg py-gutter-md">
+                    <span className="font-body text-body-md font-medium text-on-surface">{nutrientName(id)}</span>
+                    <span className="rounded-full bg-surface-container-low px-gutter-sm py-gutter-xs font-label text-label-sm text-on-surface-variant">{t("product.notKnown")}</span>
+                  </li>
                 ))}
               </ul>
             </article>
@@ -280,7 +305,8 @@ export function CalculatePortion({
             </button>
           </div>
           <MemberPicker members={members} value={member?.id ?? null} onChange={(id) => update({ checkingFor: id })} label={s("whoTitle")} />
-          {member && chips.length > 0 && <Targets member={member} amounts={amountsFor(scan.nutrients, portion)} entries={fam.entries} />}
+          {member && chips.length > 0 && fit.estimated && <p className="font-body text-body-sm text-on-surface-variant">{t("product.estimateNoLimits")}</p>}
+          {member && chips.length > 0 && !fit.estimated && <Targets member={member} amounts={amountsFor(scan.nutrients, portion)} entries={fam.entries} />}
         </section>
       )}
 

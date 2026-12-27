@@ -12,6 +12,8 @@ export const productView = (m: Merged) => ({
   warn: m.warn,
   clears: m.clears,
   estimated: m.base?.origin === "estimate",
+  /** Where the shown values mainly come from; null when only ingredients are known. */
+  origin: m.base?.origin ?? null,
   fromPack: m.fromPack,
   links: m.links,
 });
@@ -25,7 +27,9 @@ export const resolvedView = (r: Resolved) => ({
   missing: r.missing,
   view: r.merged && r.payload ? productView(r.merged) : null,
   payload: r.payload,
-  // Candidates for the existing "is this your product?" step.
-  confirm: r.next === "confirm_product" && r.discovery ? shapeDiscovery(r.discovery).body : null,
+  /** Nobody has this barcode: every source was asked, answered, and had no match. Never true when one was down or off. */
+  first: r.discovery?.kind === "none" && !!r.discovery.canonicalCode && r.discovery.providers.length > 0 && r.discovery.providers.every((p) => p.status === "no_match"),
+  // The identification itself, as /api/products/barcode/:code shapes it: names, candidates and what each source said.
+  discovery: r.discovery ? shapeDiscovery(r.discovery) : null,
 });
 export type ResolvedView = ReturnType<typeof resolvedView>;

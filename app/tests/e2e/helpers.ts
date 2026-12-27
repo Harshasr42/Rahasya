@@ -75,11 +75,12 @@ export async function photographLabelInSampleMode(page: Page) {
 }
 
 /** Add a family member through the Add Family Member screen, ending on Family Lens. Adults other than "self" consent. */
-export async function addMember(page: Page, name: string, opts: { self?: boolean; age?: string; sodiumMg?: string } = {}) {
+export async function addMember(page: Page, name: string, opts: { self?: boolean; age?: string; sodiumMg?: string; allergen?: string } = {}) {
   await page.goto("/family/add");
   await page.getByLabel(/Full name/).fill(name);
   if (opts.self) await page.getByLabel("Relationship").selectOption({ label: "This is me" });
   if (opts.age) await page.getByLabel("Age (optional)").fill(opts.age);
+  if (opts.allergen) await page.getByRole("button", { name: opts.allergen, exact: true }).click();
   if (opts.sodiumMg) {
     await page.getByRole("button", { name: "Configure" }).click();
     await page.getByLabel(/^Sodium \(mg\)/).fill(opts.sodiumMg);

@@ -33,19 +33,23 @@ function Equation({ expression, unrounded, display }: { expression: string; unro
   );
 }
 
-export function LensRowView({ row, portion, servingQty, servingUnit, stitch = false }: { row: LensRow; portion: Portion; servingQty: string | null; servingUnit: "g" | "ml" | null; stitch?: boolean }) {
+export function LensRowView({ row, portion, servingQty, servingUnit, stitch = false, approx, note }: { row: LensRow; portion: Portion; servingQty: string | null; servingUnit: "g" | "ml" | null; stitch?: boolean; /** Shown instead of the exact figure: an estimate with its range. */ approx?: string; /** Where this value comes from, when the list mixes sources. */ note?: string }) {
   const p = row.provenance;
   const calculated = row.kind === "calculated";
   const [open, setOpen] = useState(false);
   const id = useId();
   // Stitch "Nutrition in your portion" row: name left, big number + small unit right; unavailable is a grey pill.
-  const cut = row.display.lastIndexOf(" ");
+  const display = approx ?? row.display;
+  const cut = display.lastIndexOf(" ");
   const stitchHead = (
     <>
-      <span className="font-body text-body-md font-medium text-on-surface">{nutrientName(row.nutrientId)}</span>
+      <span className="min-w-0 font-body text-body-md font-medium text-on-surface">
+        {nutrientName(row.nutrientId)}
+        {note && <span className="block text-body-sm font-normal text-on-surface-variant">{note}</span>}
+      </span>
       {calculated ? (
         <span className="font-headline text-title-md text-on-surface tabular-nums text-right">
-          {cut > 0 ? row.display.slice(0, cut) : row.display} {cut > 0 && <span className="font-body text-body-sm text-on-surface-variant">{row.display.slice(cut + 1)}</span>}
+          {cut > 0 ? display.slice(0, cut) : display} {cut > 0 && <span className="font-body text-body-sm text-on-surface-variant">{display.slice(cut + 1)}</span>}
         </span>
       ) : (
         <span className="px-gutter-sm py-gutter-xs rounded-full bg-surface-container-low font-label text-label-sm text-on-surface-variant text-right">{row.display}</span>
@@ -80,7 +84,7 @@ export function LensRowView({ row, portion, servingQty, servingUnit, stitch = fa
           type="button"
           aria-expanded={open}
           aria-controls={id}
-          aria-label={`${t(`nutrient.${row.nutrientId}`)} ${row.display}: ${t("family.howCalculated")}`}
+          aria-label={`${t(`nutrient.${row.nutrientId}`)} ${display}: ${t("family.howCalculated")}`}
           onClick={() => setOpen((o) => !o)}
           className={stitch ? "w-full flex items-center justify-between gap-gutter-sm py-gutter-md text-left" : "pressable flex min-h-14 w-full items-center justify-between gap-3 py-2 text-left"}
         >
@@ -99,9 +103,9 @@ export function LensRowView({ row, portion, servingQty, servingUnit, stitch = fa
           <p className="mb-2 font-extrabold">{t("family.howCalculated")}</p>
           <ol className="space-y-3">
             <li>
-              <div className="text-[13px] font-bold uppercase tracking-[0.06em] text-ink-3">1 · {t("family.howPrinted")}</div>
+              <div className="text-[13px] font-bold uppercase tracking-[0.06em] text-ink-3">1 · {t(p.source === "estimate" ? "capture.howEstimate" : "family.howPrinted")}</div>
               <div className="num font-bold">
-                {p.printed.value} {p.printed.unit} {basisLabel({ basis: p.printed.basis, servingQty, servingUnit })} <Tag>{t("family.printed")}</Tag>
+                {p.printed.value} {p.printed.unit} {basisLabel({ basis: p.printed.basis, servingQty, servingUnit })} {p.source !== "estimate" && <Tag>{t("family.printed")}</Tag>}
               </div>
             </li>
             <li>

@@ -1,4 +1,4 @@
-// @catalogue — Phase A: user A confirms a label photo and ticks "Share these label values" (unticked by default) →
+// @catalogue — Phase A: user A confirms a label photo and (automatic sharing on, with a notice) →
 // user B scans/searches the same barcode → B sees "Shared by one RAHASYA user · not checked".
 // Route fakes stand in for the server, but what A sends is checked with the REAL validator, and B's lookup runs the REAL
 // discovery pipeline with the REAL community adapter over exactly what A shared (plus recorded Open Food Facts data).
@@ -10,12 +10,12 @@ import { BOOST, offFrom, stubDiscovery } from "./discoveryStubs";
 import { watchErrors } from "./helpers";
 
 const SCAN_ID = "5c3a0000-0000-4000-8000-0000000000a1";
-const label = (id: "energy" | "total_sugars" | "protein", v: string) =>
+const label = (id: "energy" | "total_sugars" | "protein" | "carbohydrate" | "total_fat", v: string) =>
   rec({ id: `n-${id}`, nutrientId: id, declaredValue: v, declaredUnit: id === "energy" ? "kcal" : "g", basis: "per_100g", servingQty: null, servingUnit: null, extractionState: "awaiting_confirmation", evidenceStatus: "extracted_from_package_photo", productId: SCAN_ID } as never);
 const SCAN = {
   scanId: SCAN_ID,
   product: { name: "Boost", brand: "Boost", variant: null, netQty: "500", netUnit: "g", servingQty: null, servingUnit: null, piecesPerServing: null, fssaiLicence: "10012345000123", barcode: BOOST, dataSource: "package_photo" },
-  nutrients: [label("energy", "377"), label("total_sugars", "31"), label("protein", "7.5")],
+  nutrients: [label("energy", "377"), label("total_sugars", "31"), label("protein", "7.5"), label("carbohydrate", "85.5"), label("total_fat", "0.6")] // complete enough for every check to run,
 };
 
 async function signedIn(page: Page) {
@@ -28,7 +28,7 @@ async function signedIn(page: Page) {
   });
 }
 
-test("@catalogue A shares label values (opt-in) → B finds them labelled 'Shared by one RAHASYA user · not checked'", async ({ browser }) => {
+test("@catalogue A confirms label values, shared under the notice → B finds them labelled 'Shared by one RAHASYA user · not checked'", async ({ browser }) => {
   const shared: ContributionRow[] = [];
   const sentBodies: unknown[] = [];
 
@@ -50,12 +50,10 @@ test("@catalogue A shares label values (opt-in) → B finds them labelled 'Share
   await a.evaluate((s) => sessionStorage.setItem("rahasya.state.v1", JSON.stringify({ mode: { kind: "live" }, scan: s })), SCAN);
   await a.goto("/scan?review=1");
 
-  const box = a.getByRole("checkbox", { name: "Share these label values with other RAHASYA users. Only product details are shared, nothing about you or your family." });
-  await expect(box).toBeVisible();
-  await expect(box).not.toBeChecked(); // unticked by default
-  await box.check();
+  await expect(a.getByText(/shared with other RAHASYA users, without your name or photo/)).toBeVisible();
+  await expect(a.getByRole("checkbox")).toHaveCount(0); // the old opt-in is gone: nothing can be shared twice
   await a.getByRole("button", { name: "Confirm Nutrition Details" }).click();
-  await expect(a.getByText("Thank you. Your values are shared", { exact: false })).toBeVisible();
+  await expect(a.getByText("Thank you. Your confirmed values are shared", { exact: false })).toBeVisible();
   expect(sentBodies).toHaveLength(1);
   // Only product facts travel: identity, names, confirmed per-100 values. Nothing about a person or family.
   expect(Object.keys(sentBodies[0] as object).sort()).toEqual(["barcode", "brand", "categoryTags", "market", "method", "name", "nutrients", "pack", "preparation", "variant"]);

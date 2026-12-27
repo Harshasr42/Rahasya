@@ -2,6 +2,7 @@
 // (WCAG 2 A/AA) and an overflow check on each. Run: npx playwright test --grep @visual
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { stubBarcode } from "./stubs";
 import { expectNoOverflow, counterAdd, makePhoto, openSampleBoost, watchErrors, addMember, addToLog } from "./helpers";
 import path from "node:path";
 
@@ -118,13 +119,11 @@ test.describe("@visual S6 baseline", () => {
   });
 
   test("barcode recovery (unknown code, API stubbed)", async ({ page }, info) => {
-    await page.route("**/api/products/barcode/**", (r) =>
-      r.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ error: { code: "not_found" }, discovery: { storeInternal: false } }) }),
-    );
+    await stubBarcode(page, "404");
     await page.goto("/barcode");
     await page.getByLabel(/type the barcode/i).fill("8902579000738");
     await page.getByRole("button", { name: "Find" }).click();
-    await expect(page.getByRole("heading", { name: /couldn’t find an exact match yet/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /first to scan this/i })).toBeVisible();
     await audit(page, "scan-recovery", info.project.name);
   });
 });

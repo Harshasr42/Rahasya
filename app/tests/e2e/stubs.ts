@@ -1,6 +1,9 @@
 // Live-mode API stubs built from REAL captured records (no invented data): OFF v3.6 Boost and Dairy Milk records
 // through the project's own strict mapper, and the captured Glucon-D community record.
 import type { Page, Route } from "@playwright/test";
+import { mergeLayers, toPayload } from "../../src/lib/nutrition-resolver/merger";
+import { getMissingRequiredFields } from "../../src/lib/nutrition-resolver/schema";
+import { productView } from "../../src/lib/nutrition-resolver/view";
 import { mapProductV36 } from "../../src/lib/off/mapper";
 import boost from "../../src/lib/__fixtures__/off-v3.6-product-boost.json";
 import dairy from "../../src/lib/__fixtures__/off-v3.6-product-dairymilk.json";
@@ -30,7 +33,21 @@ export const LIVE: Record<string, unknown> = {
 };
 
 export type Mode = "ok" | "404" | "429" | "503" | "offline" | "hang";
-/** Route the barcode API: per-call modes let a test fail first and succeed on retry. */
+const store = (code: string) => /^2\d/.test(code) && code.length === 13;
+const notFound = (code: string) => ({ status: 404, body: { error: { code: "not_found" }, discovery: { storeInternal: store(code) } } });
+
+/** What /api/products/resolve answers for the same recorded data, through the real merge code. */
+export function resolvedBody(code: string, mode: "ok" | "404" | "503" = "ok") {
+  const b = LIVE[code] as any; // eslint-disable-line @typescript-eslint/no-explicit-any
+  if (mode === "503") return { status: "ok", next: "capture_label", retry: true, web: "off", missing: [], view: null, payload: null, first: false, discovery: { status: 503, body: { error: { code: "service_unavailable" } } } };
+  if (mode === "404" || !b) return { status: "ok", next: "capture_label", retry: false, web: "off", missing: [], view: null, payload: null, first: !store(code), discovery: notFound(code) };
+  const merged = mergeLayers([{ layer: 2, origin: "open_food_facts", product: b.product, nutrients: b.nutrients, ingredients: b.ingredients ?? null, allergenTags: b.allergenTags, tracesTags: b.tracesTags }]);
+  const payload = toPayload(merged, code)!;
+  const missing = getMissingRequiredFields(payload);
+  return { status: "ok", next: missing.length ? "optional_label" : "none", retry: false, web: "not_needed", missing, view: productView(merged), payload, first: false, discovery: { status: 200, body: b } };
+}
+
+/** Route the barcode APIs (the resolver, and the older route retail and WhatsApp still use): per-call modes let a test fail first and succeed on retry. */
 export async function stubBarcode(page: Page, modes: Mode[] | Mode = "ok", maxDelayMs = 0) {
   const queue = Array.isArray(modes) ? [...modes] : null;
   let calls = 0;
@@ -46,6 +63,16 @@ export async function stubBarcode(page: Page, modes: Mode[] | Mode = "ok", maxDe
     const b = LIVE[code];
     if (mode === "404" || !b) return route.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ error: { code: "not_found" }, discovery: { storeInternal: /^2\d/.test(code) && code.length === 13 } }) });
     return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(b) });
+  });
+  await page.route("**/api/products/resolve", async (route: Route) => {
+    calls++;
+    const mode = queue ? (queue.shift() ?? "ok") : (modes as Mode);
+    if (maxDelayMs) await new Promise((r) => setTimeout(r, Math.floor(Math.random() * maxDelayMs)));
+    if (mode === "offline") return route.abort("internetdisconnected");
+    if (mode === "hang") return;
+    // 429: our own limiter refused the request. 503: the route answered, and says a source was down.
+    if (mode === "429") return route.fulfill({ status: 429, contentType: "application/json", body: JSON.stringify({ error: { code: "rate_limited" } }) });
+    return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(resolvedBody(route.request().postDataJSON().barcode, mode)) });
   });
   return () => calls;
 }

@@ -11,6 +11,9 @@ import type { NutrientId, NutrientRecord, Portion } from "@/types/nutrition";
 import type { LensTarget } from "@/nutrition/familyLens";
 import type { Goal } from "@/nutrition/alternatives";
 import type { MatchInfo } from "@/lib/match";
+import type { ResolvedInfo } from "@/lib/productView";
+import type { WebState } from "@/lib/nutrition-resolver/orchestrator";
+import type { EntryView, IdentityBlock } from "@/products/response";
 import type { Decision, FieldResult } from "@/nutrition/labelVerify";
 import type { Viewed } from "@/components/ComparisonView";
 
@@ -53,6 +56,24 @@ export interface CurrentProduct {
   /** How the packet relates to the community-database record (separate from the OCR / record values themselves). */
   match?: MatchInfo;
   verification?: Verification;
+  finding?: ResolvedInfo;
+  /** Rows had the wrong "per" and were corrected by code: the user is asked to check them. */
+  basisFixed?: boolean;
+}
+
+/** The label-photo step (LabelCapture). Kept in app state, so signing in or reloading comes back to the same product. */
+export interface CaptureState {
+  code: string;
+  /** first: every source answered and none has it. down: a source did not answer. known: identified, no nutrition. */
+  kind: "first" | "unknown" | "known" | "down" | "store" | "rejected";
+  /** Message key of what went wrong, when a source was down. */
+  message: string | null;
+  retry: boolean;
+  web: WebState;
+  known: { entry: EntryView; handoff: IdentityHandoff } | null;
+  rejected: { identity: IdentityBlock; entries: EntryView[] } | null;
+  /** Read from a front-of-pack photo; the ingredient photo comes next. */
+  front: { brand: string | null; name: string | null; flavour: string | null } | null;
 }
 
 export interface AppData {
@@ -82,6 +103,7 @@ export interface AppData {
   identity: IdentityHandoff | null;
   /** What to keep when identification failed or was rejected (barcode, query, turned-down candidates, provider outcomes). */
   recovery: RecoveryContext | null;
+  capture: CaptureState | null;
   /** Scan Food "Checking for" (Stitch): the family member a check is for, carried to Calculate Portion. Never logs. */
   checkingFor: string | null;
   /** The comparison opened from Choose Better, Saved or recent comparisons (a snapshot of both products). */
@@ -107,6 +129,7 @@ export const INITIAL: AppData = {
   entry: null,
   identity: null,
   recovery: null,
+  capture: null,
   checkingFor: null,
   comparison: null,
 };
@@ -160,7 +183,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }, []);
   // A new product resets the product state, but never the compare slots the user is building.
   const reset = useCallback<Ctx["reset"]>(
-    (mode) => write({ ...INITIAL, mode, barcodeDraft: load().barcodeDraft, searchDraft: load().searchDraft, compare: load().compare, pickingSlot: load().pickingSlot, verifyRef: load().verifyRef, recovery: load().recovery, checkingFor: load().checkingFor, comparison: load().comparison }),
+    (mode) => write({ ...INITIAL, mode, barcodeDraft: load().barcodeDraft, searchDraft: load().searchDraft, compare: load().compare, pickingSlot: load().pickingSlot, verifyRef: load().verifyRef, recovery: load().recovery, capture: load().capture, checkingFor: load().checkingFor, comparison: load().comparison }),
     [],
   );
   const value = useMemo(() => ({ data, update, reset, ready }), [data, update, reset, ready]);
@@ -179,7 +202,8 @@ export function useApp(): Ctx {
  */
 export function destinationAfterFind(current: CurrentProduct, update: Ctx["update"]): "/compare" | "/product" {
   const slot = load().pickingSlot;
-  if (!slot) return "/product";
+  // An estimate is never compared, so it never fills a slot.
+  if (!slot || current.product.dataSource === "estimate") return "/product";
   update((d) => ({ compare: { ...d.compare, [slot]: current }, pickingSlot: null, comparison: null }));
   return "/compare";
 }

@@ -7,6 +7,7 @@ import { RahasyaConnect } from "./RahasyaConnect";
 import { Sheet, Sym } from "./ui";
 import { SK } from "./stitchKit";
 import { currentLang, t, type Lang } from "@/lib/i18n";
+import { notThisPacket } from "@/lib/productView";
 import { nutritionSummary, whatsappLink } from "@/share/nutritionSummary";
 import { useApp, type CurrentProduct } from "./AppState";
 import type { Portion } from "@/types/nutrition";
@@ -53,7 +54,7 @@ export function ProductActions({ scan, portion }: { scan: CurrentProduct; portio
         <Sym name="share" className="text-[18px]" />
         <span>{t("share.button")}</span>
       </button>
-      <button
+      {scan.product.dataSource !== "estimate" && <button
         type="button"
         className={link}
         onClick={() => {
@@ -68,13 +69,14 @@ export function ProductActions({ scan, portion }: { scan: CurrentProduct; portio
       >
         <Sym name="compare_arrows" className="text-[18px]" />
         <span>{t("p5.cmp.compareWith")}</span>
-      </button>
-      <button type="button" className={link} onClick={() => setOpen("report")}>
+      </button>}
+      {/* A label problem can only be reported from this packet's own record. */}
+      {!notThisPacket(scan.product) && <button type="button" className={link} onClick={() => setOpen("report")}>
         <Sym name="flag" className="text-[18px]" />
         <span>{t("share.report")}</span>
-      </button>
+      </button>}
       {open === "share" && <ShareSheet scan={scan} portion={portion} onClose={() => setOpen(null)} />}
-      {open === "report" && <RahasyaConnect scan={scan} onClose={() => setOpen(null)} onPreference={() => router.push("/choose")} />}
+      {open === "report" && !notThisPacket(scan.product) && <RahasyaConnect scan={scan} onClose={() => setOpen(null)} onPreference={() => router.push("/choose")} />}
     </div>
   );
 }

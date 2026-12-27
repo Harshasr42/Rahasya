@@ -4,7 +4,7 @@
 import { fixtureParam } from "@/fixtures/gate";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useApp } from "@/components/AppState";
+import { destinationAfterFind, useApp } from "@/components/AppState";
 import { ManualEntry, type ManualPayload } from "@/components/ManualEntry";
 import type { Correction } from "@/components/NutrientRow";
 import { Turnstile, type TurnstileHandle } from "@/components/Turnstile";
@@ -29,7 +29,8 @@ import type { ExtractResult } from "@/types/catalogue";
 import type { NutrientRecord } from "@/types/nutrition";
 import { canOpenResult, pendingRows } from "@/lib/productView";
 import { checkBarcode, cleanCode } from "@/products/barcode";
-import { matchProduct } from "@/lib/match";
+import { labelForm, readLabel, willShare } from "@/lib/nutrition-resolver/client";
+import { labelToCurrent } from "@/lib/nutrition-resolver/toCurrent";
 import { LabelVerification } from "@/components/LabelVerification";
 
 type Phase =
@@ -40,7 +41,7 @@ type Phase =
   | { k: "rows" }
   | { k: "manual" };
 
-type ScanPayload = { status: "ok"; scanId: string; product: NonNullable<ReturnType<typeof useApp>["data"]["scan"]>["product"]; nutrients: NutrientRecord[]; pack?: PackText };
+type ScanPayload = { status: "ok"; scanId: string; product: NonNullable<ReturnType<typeof useApp>["data"]["scan"]>["product"]; nutrients: NutrientRecord[]; pack?: PackText; basisFixed?: boolean };
 
 const HINT: Record<QualityIssue | "no_table" | "tilted", string> = {
   blur: "scan.hint.blur",
@@ -74,9 +75,11 @@ export function ScanScreen() {
   // The review rows follow the current scan (derived, not synced by an effect).
   // Only a package photo / manual entry is reviewed here. An external (OFF) or catalogue product held in state is not
   // shown as review rows: photographing its label starts a fresh capture that replaces it.
-  const review = data.scan && data.scan.product.dataSource !== "open_food_facts" && data.scan.product.dataSource !== "catalogue" ? data.scan : null;
+  const review = data.scan && ["package_photo", "manual"].includes(data.scan.product.dataSource ?? "package_photo") ? data.scan : null;
   // The scan tab opens Scan Food; the review rows come back while values still wait for the user, or on ?review=1.
-  const unfinished = !!review && (params.get("review") === "1" || !!verifyRef || pendingRows(review.nutrients).awaiting.length > 0 || pendingRows(review.nutrients).needsReview.length > 0);
+  // Values that passed every check are already in use: they do not bring the review back by themselves.
+  const waiting = review ? pendingRows(review.nutrients).awaiting.filter((n) => n.evidenceStatus !== "live_decoded") : [];
+  const unfinished = !!review && (params.get("review") === "1" || !!verifyRef || waiting.length > 0 || pendingRows(review.nutrients).needsReview.length > 0);
   const phase: Phase = unfinished && rawPhase.k === "idle" ? { k: "rows" } : !review && rawPhase.k === "rows" ? { k: "idle" } : rawPhase;
   const [token, setToken] = useState<string | null>(null);
   const [signedIn, setSignedIn] = useState(false);
@@ -133,22 +136,7 @@ export function ScanScreen() {
   );
 
   const setScan = (p: ScanPayload) =>
-    update({
-      scan: {
-        scanId: p.scanId,
-        product: { ...p.product, barcode: p.product.barcode ?? linkedBarcode },
-        nutrients: p.nutrients,
-        // T1: the packet's own ingredient list and statements feed the allergen, diet and label checks.
-        ...(p.pack ? { pack: p.pack, ingredients: p.pack.ingredients } : {}),
-        // Arrived here from a barcode the community database did not know: say so (the values stay the packet's own).
-        ...(verifyRef
-          ? { match: matchProduct({ barcode: linkedBarcode, ...p.product }, { id: verifyRef.scanId, ...verifyRef.product }, true) }
-          : linkedBarcode && checkBarcode(linkedBarcode).kind === "gtin"
-            ? { match: matchProduct({ barcode: linkedBarcode, ...p.product }, null, true) }
-            : {}),
-      },
-      portions: {},
-    });
+    update({ scan: labelToCurrent(p, linkedBarcode, verifyRef), portions: {}, capture: null });
 
   /** Run a server action; on failure keep the user's work and say what happened in plain words. */
   async function guarded(fn: () => Promise<void>) {
@@ -168,6 +156,8 @@ export function ScanScreen() {
     }
     setScan(r as ScanPayload);
     update({ entry: entryRef.current });
+    // Every check passed: straight to the result. Checking a database record against the packet still needs the review.
+    if (r.accepted && !verifyRef && !fixture) return router.push(destinationAfterFind(labelToCurrent(r, linkedBarcode), update));
     setPhase({ k: "rows" });
   }
 
@@ -271,18 +261,10 @@ export function ScanScreen() {
     }
     setPhase({ k: "extracting" });
     abort.current = new AbortController();
-    const form = new FormData();
-    form.set("image", blob, "label.jpg");
-    // The ingredients and front photos go in the SAME request: one model call, one quota unit (T1).
-    for (const [slot, field] of [["ingredients", "image_ingredients"], ["front", "image_front"]] as const) {
-      const extra = slots[slot] ? photos.getPrepared(slots[slot]!.ref) : null;
-      if (extra) form.set(field, extra, `${slot}.jpg`);
-    }
-    form.set("turnstileToken", token);
-    form.set("idempotencyKey", crypto.randomUUID());
-    form.set("qualityVersion", QUALITY_V1.version);
+    const extra = (slot: PhotoSlot) => (slots[slot] ? photos.getPrepared(slots[slot]!.ref) : null);
+    const form = labelForm({ nutrition: blob, ingredients: extra("ingredients"), front: extra("front") }, token, linkedBarcode);
     try {
-      const r = await api<ExtractResult>("/api/extract", { method: "POST", body: form, signal: abort.current.signal });
+      const r = await readLabel(form, abort.current.signal);
       if (mounted.current) applyResult(r);
     } catch (e) {
       if ((e as Error).name === "AbortError") {
@@ -466,7 +448,9 @@ export function ScanScreen() {
             onRetake={discardPhoto}
             onExtract={() => void submitPhotos()}
             onCancel={() => abort.current?.abort()}
-          />
+          >
+            {!fixture && willShare(linkedBarcode) && <p className="font-body text-body-sm text-on-surface-variant">{t("capture.shareNotice")}</p>}
+          </ReviewLabel>
         )}
 
         {phase.k === "manual" && <ManualEntry onSubmit={saveManual} onCancel={() => setPhase({ k: "idle" })} />}

@@ -57,12 +57,16 @@ export function trustLine(scan: CurrentProduct, identity: IdentityHandoff | null
   const fromDatabase = scan.product.dataSource === "open_food_facts" || scan.product.dataSource === "catalogue";
   const id: LineIdentity = req.barcode && fromDatabase ? "exact_barcode" : req.confirmed || req.current.labelConfirmed ? "user_confirmed" : "unconfirmed";
 
+  // Our own estimate always passes our own checks: counting them would say nothing.
+  if (scan.product.dataSource === "estimate") return { identity: id, basis: "estimate", passed: 0, toCheck: [], licence: "not_read" };
+
   const toCheck: ToCheck[] = [];
   let passed = 0;
-  const state = new Map(scan.nutrients.map((n) => [n.nutrientId, n.extractionState]));
+  // A label value that passed every check when it was read counts as checked, though the user has not confirmed it.
+  const open = new Set(scan.nutrients.filter((n) => UNDER_REVIEW.includes(n.extractionState) && n.evidenceStatus !== "live_decoded").map((n) => n.nutrientId));
   for (const f of validateFields(scan.nutrients, scan.ingredients)) {
     if (f.status === "NOT_DECLARED" || f.status === "MISSING") continue;
-    const review = UNDER_REVIEW.includes(state.get(f.nutrientId)!);
+    const review = open.has(f.nutrientId);
     if ((f.status === "VALID" || f.status === "ZERO_DECLARED") && !review) passed++;
     else toCheck.push({ kind: "field", nutrientId: f.nutrientId });
   }

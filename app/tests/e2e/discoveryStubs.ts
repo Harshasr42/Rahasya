@@ -7,6 +7,8 @@ import type { OffDeps } from "../../src/lib/off/client";
 import { createBarcodeLookup } from "../../src/lib/off/lookup";
 import { mapSearchHit } from "../../src/lib/off/textSearch";
 import { discoverByBarcode, type SourceAdapter } from "../../src/products/productDiscovery";
+import { resolveProduct, type ResolveDeps } from "../../src/lib/nutrition-resolver/orchestrator";
+import { resolvedView } from "../../src/lib/nutrition-resolver/view";
 import { shapeDiscovery } from "../../src/products/response";
 import { createCatalogueAdapter } from "../../src/products/sources/catalogue";
 import { createOffAdapter } from "../../src/products/sources/off";
@@ -31,8 +33,14 @@ export const row = (o: Record<string, unknown> = {}) => ({
   last_verified_at: "2026-11-01", recall_status: "not_checked_by_app", conflicts: null, catalogue_nutrients: [], ...o,
 });
 
-/** Answer /api/products/barcode/:code with the shaped result of the given adapters (live pipeline, recorded data). */
-export async function stubDiscovery(page: Page, adapters: SourceAdapter<SourceHit>[], onCall?: (code: string) => void) {
+/** Answer the resolver and /api/products/barcode/:code with the shaped result of the given adapters (live pipeline, recorded data). */
+export async function stubDiscovery(page: Page, adapters: SourceAdapter<SourceHit>[], onCall?: (code: string) => void, more: Partial<ResolveDeps> = {}) {
+  await page.route("**/api/products/resolve", async (route: Route) => {
+    const { barcode, web } = route.request().postDataJSON() as { barcode: string; web?: boolean };
+    onCall?.(barcode);
+    const r = await resolveProduct({ barcode, web }, { discover: (c, o) => discoverByBarcode(c, adapters, { ...o, evidence: { expectedMarket: "INDIA" } }), findPacks: async () => [], web: { state: async () => "off", run: async () => ({ kind: "nothing" }) }, ...more });
+    return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(resolvedView(r)) });
+  });
   await page.route("**/api/products/barcode/**", async (route: Route) => {
     const code = route.request().url().split("/").pop()!.split("?")[0];
     onCall?.(code);

@@ -5,6 +5,7 @@ import { api, hasSession, liveConfigured } from "@/lib/browser";
 import { exportFamily, deleteAllFamily, loadFamily } from "@/family/store";
 import { writeRecents } from "@/lib/recents";
 import { clearSnapshots } from "@/lib/snapshots";
+import { SHARE_KEY } from "@/lib/sharePref";
 import { clearSharedFiles } from "@/lib/saveFile";
 
 export type ServerState = "included" | "none" | "failed";
@@ -35,11 +36,11 @@ export async function exportAll(): Promise<{ json: string; server: ServerState }
   return { json: JSON.stringify({ exportedAt: new Date().toISOString(), app: "RAHASYA", device, server: server ?? state }, null, 2), server: state };
 }
 
-/** Every key this app writes, except the language choice. */
+/** Every key this app writes, except the language and sharing choices: deleting data must not switch sharing back on. */
 function clearBrowserStorage(): boolean {
   try {
     for (const store of [localStorage, sessionStorage])
-      for (const key of Object.keys(store)) if (key.startsWith("rahasya.") && key !== "rahasya.lang") store.removeItem(key);
+      for (const key of Object.keys(store)) if (key.startsWith("rahasya.") && key !== "rahasya.lang" && key !== SHARE_KEY) store.removeItem(key);
     return true;
   } catch {
     return false;

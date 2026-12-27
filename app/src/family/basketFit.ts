@@ -28,7 +28,7 @@ export function familyCheck(basket: CheckItem[], members: FitMemberIn[]): Family
     const row: FamilyRow = { memberId: m.id, name: m.name, avoid: [], check: [], fits: 0, unchecked: [] };
     for (const b of basket) {
       const amounts = Object.fromEntries(TRACKED.map((id): [TrackedNutrient, LoggedAmount] => [id, { value: b.amounts[id] ?? null, formula: null }])) as Record<TrackedNutrient, LoggedAmount>;
-      const fit = memberFit({ ingredients: b.ing, allergenTags: b.allergens, tracesTags: b.traces, sanity: b.suspicious ? { state: "suspicious" } : null, amounts }, m, undefined, undefined, { limits: false });
+      const fit = memberFit({ ingredients: b.ing, allergenTags: b.allergens, tracesTags: b.traces, clears: b.clears, estimated: b.estimated, sanity: b.suspicious ? { state: "suspicious" } : null, amounts }, m, undefined, undefined, { limits: false });
       const reason = fit.reasons[0];
       if (fit.state === "avoid") row.avoid.push({ name: b.name, reason });
       else if (b.unknown) row.unchecked.push(b.name);

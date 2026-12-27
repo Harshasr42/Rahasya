@@ -9,8 +9,9 @@ import { t } from "@/lib/i18n";
 import { sourceLabel } from "@/lib/labels";
 import { keyOf, useRecents } from "@/lib/recents";
 import { getSnapshot } from "@/lib/snapshots";
-import { lookupBarcodeClient, searchCatalogue, searchExternal } from "@/lib/products";
-import { asProduct, catalogueToCurrent, displayName, type Current } from "@/lib/productView";
+import { searchCatalogue, searchExternal } from "@/lib/products";
+import { resolveBarcode } from "@/lib/nutrition-resolver/client";
+import { catalogueToCurrent, displayName, type Current } from "@/lib/productView";
 import type { ProductCandidate } from "@/contracts/candidate";
 import type { CatalogueProduct } from "@/types/catalogue";
 
@@ -75,6 +76,8 @@ interface Results {
   products: CatalogueProduct[];
   candidates: ProductCandidate[];
   searched: string;
+  /** A barcode without usable nutrition: the next step is its label photo. */
+  label?: string;
 }
 
 export function SearchPanel({ chosen, choose }: Props) {
@@ -87,11 +90,11 @@ export function SearchPanel({ chosen, choose }: Props) {
   };
 
   async function byCode(code: string) {
-    setState((x) => ({ ...x, busy: true, message: null }));
-    const v = await lookupBarcodeClient(code);
-    const found = asProduct(v);
-    if (found) take(found.current);
-    setState((x) => ({ ...x, busy: false, message: found ? null : v.k === "error" ? t(v.message) : t("p4.noResults") }));
+    setState((x) => ({ ...x, busy: true, message: null, label: undefined }));
+    const v = await resolveBarcode(code);
+    const found = v.k === "product" && v.current.nutrients.some((n) => n.declaredValue !== null);
+    if (found) take(v.current);
+    setState((x) => ({ ...x, busy: false, label: found || v.k === "check_barcode" ? undefined : code, message: found ? null : v.k === "error" ? t(v.message) : t(v.k === "confirm" ? "p4.checkProduct" : v.k === "check_barcode" ? "barcode.badCheckDigit" : "p4.needsLabel") }));
   }
   async function search() {
     const query = q.trim().slice(0, 80);
@@ -122,6 +125,11 @@ export function SearchPanel({ chosen, choose }: Props) {
       </form>
       {state.busy && <p role="status" className="font-body text-body-sm text-on-surface-variant">{t("p4.searching")}</p>}
       {state.message && <p role="status" className="font-body text-body-sm text-on-surface-variant">{state.message}</p>}
+      {state.label && (
+        <Link href={`/barcode?code=${encodeURIComponent(state.label)}`} className={`${SK.pillPrimary} self-start`}>
+          {t("p4.openLabel")}
+        </Link>
+      )}
       <div className="flex flex-col gap-gutter-sm" role="radiogroup" aria-label={t("stitch.addFood.tabSearch")}>
         {picked.map((c) => (
           <Choice key={c.scanId} on={chosen?.scanId === c.scanId} title={nameOf(c)} sub={c.nutrients[0] ? sourceLabel(c.nutrients[0].source) : t("p4.noNutrition")} onClick={() => choose(c)} />

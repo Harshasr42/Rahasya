@@ -20,7 +20,7 @@ import { amountAt, availableGoals, findAlternatives, GOALS, type Candidate, type
 import { compareTwo } from "@/nutrition/compareTwo";
 import { formatNutrient, type DisplayUnit } from "@/nutrition/format";
 import { defaultChip, portionChips, portionToQuantity } from "@/nutrition/portion";
-import { LOOKUP_ERROR } from "@/lib/productView";
+import { LOOKUP_ERROR, notThisPacket } from "@/lib/productView";
 import { useResolvedProduct } from "@/lib/productName";
 import { compareSide, sideFromProduct, sideFromScan, sideLabel } from "@/saved/build";
 import type { Side, Snapshot } from "@/saved/snapshot";
@@ -54,7 +54,11 @@ export function ChooseScreen() {
     <>
       <Header title={s("headerTitle")} sub={s("headerSub")} back={{ href: "/product", label: s("backDetailsBtn") }} />
       <Page pad={184}>
-        {data.scan ? (
+        {data.scan && notThisPacket(data.scan.product) ? (
+          <Banner tone="primary" icon="info" title={t("compareHub.notComparable")} actions={<Link href={data.scan.product.barcode ? `/scan?barcode=${encodeURIComponent(data.scan.product.barcode)}` : "/scan"} className={SK.pillPrimary}>{t("product.photographToFill")}</Link>}>
+            {t("product.noBetter")}
+          </Banner>
+        ) : data.scan ? (
           <Choose scan={data.scan} sample={data.mode?.kind === "fixture"} />
         ) : (
           <Banner tone="primary" icon="qr_code_scanner" title={t("compareHub.emptyTitle")} actions={<Link href="/scan" className={SK.pillPrimary}>{t("nav.scan")}</Link>}>

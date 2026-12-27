@@ -33,6 +33,7 @@ test("@entry DS-03 a record for another market is NOT presented as the product: 
   await expect(page.getByText(/verified/i).first()).toBeVisible(); // only as "nutrition is not verified"
   await page.getByRole("button", { name: "This isn’t my product" }).click();
   await expect(page.getByText(`Barcode ${BOOST} stays saved`)).toBeVisible();
+  await page.getByRole("button", { name: "Other ways" }).click();
   await page.getByRole("button", { name: /Look at the matches again/ }).click();
   await expect(page.getByRole("heading", { name: "This record is for another market" })).toBeVisible();
   await page.getByRole("button", { name: "Yes, this is my product" }).click();
@@ -61,16 +62,16 @@ test("@entry DS-05 identified but nutrition unreadable → still the product; co
   await open(page);
   await typeBarcode(page, BOOST);
   await expect(page.getByRole("heading", { name: "We found your product, but not its nutrition" })).toBeVisible();
-  await page.getByRole("button", { name: "Photograph the nutrition label" }).click();
-  await expect(page).toHaveURL(new RegExp(`/scan\\?barcode=${BOOST}`));
-  expect((await appState(page)).identity).toMatchObject({ nutrition: "unreadable", candidate: { sourceId: BOOST } });
+  await expect(page.getByRole("button", { name: "Snap the back label" })).toBeVisible();
+  expect((await appState(page)).capture).toMatchObject({ code: BOOST, kind: "known", known: { handoff: { nutrition: "unreadable", candidate: { sourceId: BOOST } } } });
 });
 
 test("@entry DS-06 no source has it → recovery → name it yourself → label photo, identity kept as the user's note", async ({ page }) => {
   await stubDiscovery(page, [catalogueRows([]), offFrom(undefined, 404)]);
   await open(page);
   await typeBarcode(page, BOOST);
-  await expect(page.getByRole("heading", { name: /couldn.t find an exact match/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /first to scan this/i })).toBeVisible();
+  await page.getByRole("button", { name: "Other ways" }).click();
   await page.getByRole("button", { name: /Name the product yourself/ }).click();
   await page.getByLabel("Product name").fill("Horlicks Boost");
   await page.getByLabel("Pack size (optional)").fill("500 g");
@@ -85,10 +86,10 @@ test("@entry DS-07 no source has it → continue straight to the label photo wit
   await stubDiscovery(page, [catalogueRows([]), offFrom(undefined, 404)]);
   await open(page);
   await typeBarcode(page, BOOST);
-  await page.getByRole("link", { name: /photograph/i }).first().click();
-  await expect(page).toHaveURL(new RegExp(`/scan\\?barcode=${BOOST}`));
+  await expect(page.getByRole("button", { name: "Snap the back label" })).toBeVisible();
   const s = await appState(page);
   expect(s.identity).toBeNull();
+  expect(s.capture).toMatchObject({ code: BOOST, kind: "first", known: null });
   expect(s.recovery).toMatchObject({ barcode: BOOST });
 });
 
@@ -97,7 +98,7 @@ test("@entry DS-08 a database that did not answer is never 'not found'", async (
   await open(page);
   await typeBarcode(page, BOOST);
   await expect(page.getByText(/couldn.t reach|temporarily unavailable|didn.t answer/i).first()).toBeVisible();
-  await expect(page.getByRole("heading", { name: /couldn.t find an exact match/i })).toHaveCount(0);
+  await expect(page.getByText(/first to scan/i)).toHaveCount(0);
 });
 
 test("@entry DS-09 search: a typed barcode goes to the barcode lookup, not a name search", async ({ page }) => {
@@ -124,7 +125,7 @@ test("@entry DS-10 search: nothing in the catalogue → search more sources → 
   await expect(page).toHaveURL(/\/barcode\?code=/);
   // The stubbed OFF answers with the Boost record for ANY code: a record carrying a different code than the one asked
   // for must be refused (code mismatch), so the user lands in recovery, not on the wrong product.
-  await expect(page.getByRole("heading", { name: /couldn.t find an exact match/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Snap the back label" })).toBeVisible();
   await expect(page).not.toHaveURL(/\/product/);
 });
 

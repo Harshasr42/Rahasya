@@ -4,7 +4,7 @@
 //   offline: every /api request blocked; the same journey on the built-in sample records
 import { test, expect, type Page, type BrowserContext } from "@playwright/test";
 import { expectNoOverflow, watchErrors, addToLog, counterAdd, productName, addMember } from "./helpers";
-import { LIVE } from "./stubs";
+import { LIVE, stubBarcode } from "./stubs";
 import { sampleCompare } from "../../src/fixtures/sampleCompare";
 import type { ProductInfo } from "../../src/contracts";
 import type { NutrientRecord } from "../../src/types/nutrition";
@@ -16,13 +16,7 @@ type Mode = "live" | "offline";
 const PHONE = "9876543210";
 
 async function stubLive(page: Page) {
-  await page.route("**/api/products/barcode/**", (r) => {
-    const code = r.request().url().split("/").pop()!.split("?")[0];
-    const b = LIVE[code];
-    return b
-      ? r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(b) })
-      : r.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ error: { code: "not_found" }, discovery: { storeInternal: false } }) });
-  });
+  await stubBarcode(page);
   await page.route("**/api/products/compare", async (r) => {
     const { barcode, goal } = r.request().postDataJSON() as { barcode: string; goal: Goal };
     const b = LIVE[barcode] as { product: ProductInfo; nutrients: NutrientRecord[] };
@@ -128,6 +122,7 @@ async function journey(page: Page, context: BrowserContext, mode: Mode) {
 
   // 9) Frooti → not found → recovery → type values by hand
   await find(page, mode, "8902579000738");
+  await page.getByRole("button", { name: "Other ways" }).click();
   await page.getByRole("link", { name: /Type the values from the packet/ }).click();
   await expect(page).toHaveURL(/manual=1/);
   await expectNoOverflow(page);

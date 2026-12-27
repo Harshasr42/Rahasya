@@ -136,7 +136,7 @@ function Row({ item: i }: { item: Item }) {
       </p>
       <p className="text-[14px] text-ink-2 first-letter:uppercase">{note}</p>
       {photo && (
-        <Link href={i.code ? `/scan?barcode=${i.code}` : "/scan"} className="inline-flex min-h-11 items-center font-bold text-primary-ink underline">
+        <Link href={i.code ? `/barcode?code=${i.code}` : "/scan"} className="inline-flex min-h-11 items-center font-bold text-primary-ink underline">
           {t("retail.r.photoLabel")}
           <span className="sr-only">: {i.title}</span>
         </Link>

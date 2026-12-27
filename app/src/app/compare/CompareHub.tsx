@@ -12,7 +12,7 @@ import { track } from "@/lib/usage";
 import { Alert, Header, Page, Sym, ScreenLoader } from "@/components/ui";
 import { keyOf, useRecents } from "@/lib/recents";
 import { t } from "@/lib/i18n";
-import { quickActions } from "@/lib/productView";
+import { mayKeepCopy, quickActions } from "@/lib/productView";
 import { labelOf } from "@/lib/productName";
 import { ComparisonView } from "@/components/ComparisonView";
 import { sideFromScan } from "@/saved/build";
@@ -180,9 +180,9 @@ function AbResult({ a, b, sample }: { a: CurrentProduct; b: CurrentProduct; samp
   const same = a.scanId === b.scanId;
   // A finished comparison is kept on this device (last 10) and counted, once per pair shown.
   useEffect(() => {
-    if (same || sample) return;
+    if (same || sample || !mayKeepCopy({ nutrients: [...original.nutrients, ...alternative.nutrients] }) || [original, alternative].some((x) => x.source === "estimate")) return;
     void recordComparison(snapshot).then((kept) => kept && track("compare_done"));
-  }, [same, sample, snapshot]);
+  }, [same, sample, snapshot, original, alternative]);
   if (same)
     return (
       <div className="mt-4">

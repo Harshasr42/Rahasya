@@ -29,7 +29,7 @@ export function SourceBadge({ side, short = false }: { side: Side; short?: boole
   if (side.confirmed) return <Badge tone="success" icon="verified">{s("statusConfirmed")}</Badge>;
   if (side.source === "rahasya_catalogue") return <Badge tone="primary" icon="menu_book">{s(short ? "srcAltVal" : "sourceCatalogue")}</Badge>;
   if (side.source === "open_food_facts") return <Badge tone="warning" icon="public">{t("compare3.off")}</Badge>;
-  return <Badge tone="neutral" icon="help_outline">{t(side.source === "manual" ? "compare3.typed" : "compare3.unconfirmed")}</Badge>;
+  return <Badge tone="neutral" icon="help_outline">{t(side.source === "manual" ? "compare3.typed" : side.source === "web" || side.source === "other_pack" || side.source === "estimate" ? `ab.src.${side.source}` : "compare3.unconfirmed")}</Badge>;
 }
 
 function ProductCard({ label, side, portion, alt }: { label: string; side: Side; portion: string; alt?: boolean }) {

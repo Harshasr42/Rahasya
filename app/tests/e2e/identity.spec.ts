@@ -2,7 +2,7 @@
 // Live mode with recorded real OFF records (Dairy Milk has NO product_name/brands in OFF; Boost is complete).
 import { test, expect, type Page } from "@playwright/test";
 import { expectNoOverflow, watchErrors, productName } from "./helpers";
-import { LIVE } from "./stubs";
+import { LIVE, stubBarcode } from "./stubs";
 import { sampleCompare } from "../../src/fixtures/sampleCompare";
 import type { ProductInfo } from "../../src/contracts";
 import type { NutrientRecord } from "../../src/types/nutrition";
@@ -13,11 +13,7 @@ let posted: { barcode: string; original?: { name: string | null; brand: string |
 
 async function stub(page: Page) {
   posted = null;
-  await page.route("**/api/products/barcode/**", (r) => {
-    const code = r.request().url().split("/").pop()!.split("?")[0];
-    const b = LIVE[code];
-    return b ? r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(b) }) : r.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ error: { code: "not_found" }, discovery: { storeInternal: false } }) });
-  });
+  await stubBarcode(page);
   await page.route("**/api/products/compare", async (r) => {
     posted = r.request().postDataJSON();
     const { barcode, goal } = posted as unknown as { barcode: string; goal: Goal };

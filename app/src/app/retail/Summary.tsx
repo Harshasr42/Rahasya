@@ -112,7 +112,7 @@ export function Summary({ lines, sample, store, edit, onShared }: { lines: Line[
                   {card.per100.some((r) => !r.display) && (
                     <p className="mt-1 text-[12px] text-ink-3">
                       {t("retail.r.notOnRecord", { list: card.per100.filter((r) => !r.display).map((r) => NUTRIENT_SHORT[r.nutrientId]).join(", ") })}{" "}
-                      <Link href="/scan" className="font-bold text-primary-ink underline">
+                      <Link href={l.barcode && !sample ? `/scan?barcode=${encodeURIComponent(l.barcode)}` : "/scan"} className="font-bold text-primary-ink underline">
                         {t("retail.r.photoLabel")}
                       </Link>
                     </p>
@@ -128,6 +128,12 @@ export function Summary({ lines, sample, store, edit, onShared }: { lines: Line[
                 <p className="mt-1 text-[14px] text-ink-2">
                   {t(lk.k === "loose" ? "retail.r.looseNote" : lk.k === "identified_no_record" ? "retail.r.noRecord" : lk.k === "match" && lk.status === "not_food" ? "retail.r.notFood" : lk.k === "match" ? "retail.r.notConfirmed" : "retail.unavailableLine")}
                 </p>
+              )}
+              {!sample && l.barcode && ["unidentified", "no_nutrition", "identified_no_record", "failed"].includes(lk.k) && (
+                <Link href={`/barcode?code=${encodeURIComponent(l.barcode)}`} className="inline-flex min-h-11 items-center font-bold text-primary-ink underline">
+                  {t("retail.r.photoLabel")}
+                  <span className="sr-only">: {card.name}</span>
+                </Link>
               )}
               {edit && l.bill && !isLoose(l) && <Matching line={l} edit={edit} />}
             </li>

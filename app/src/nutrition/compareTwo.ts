@@ -44,7 +44,7 @@ export type CompareTwo =
       suspicious: ("a" | "b")[];
       allergens: { onlyA: string[]; onlyB: string[]; known: boolean };
     }
-  | { status: "not_comparable"; reason: "different_food_group" | "preparation_differs" | "category_unknown" }
+  | { status: "not_comparable"; reason: "different_food_group" | "preparation_differs" | "category_unknown" | "estimate" }
   | { status: "incompatible_basis"; aUnit: QtyUnit | null; bUnit: QtyUnit | null }
   | { status: "same_product" };
 
@@ -66,6 +66,7 @@ const clean = (tags: string[] | null | undefined) => (tags ?? []).map((t) => t.r
 
 export function compareTwo(a: CompareSide, b: CompareSide, sameIdentity = false, wanted?: { value: string; unit: QtyUnit } | null): CompareTwo {
   if (sameIdentity || (a.identity && b.identity && resolveIdentity(a.identity, b.identity).status === "EXACT_MATCH")) return { status: "same_product" };
+  if ([a, b].some((s) => s.nutrients.some((n) => n.source === "estimate"))) return { status: "not_comparable", reason: "estimate" };
   const comparability = assessComparability(a.categories, b.categories, { original: a.label, candidate: b.label });
   if (comparability.status === "NOT_COMPARABLE") return { status: "not_comparable", reason: comparability.reason === "preparation_differs" ? "preparation_differs" : "different_food_group" };
   if (comparability.status === "INSUFFICIENT_CLASSIFICATION_DATA") return { status: "not_comparable", reason: "category_unknown" };

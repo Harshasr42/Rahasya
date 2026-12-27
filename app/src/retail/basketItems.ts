@@ -7,7 +7,7 @@ import { decodeBasket } from "./basketCode";
 import type { Line } from "./basket";
 import { lookupOf } from "./liveLookup";
 import { itemName } from "./billFacts";
-import type { Current } from "@/lib/productView";
+import { fitInput, type Current } from "@/lib/productView";
 import { checkSanity } from "@/nutrition/sanity";
 
 export type Answer =
@@ -36,6 +36,9 @@ export interface CheckItem {
   suspicious?: boolean;
   amounts: BasketItem["amounts"];
   unknown?: boolean;
+  /** false: the words may warn, never clear (one person's entry, a web page, another pack). */
+  clears?: boolean;
+  estimated?: boolean;
 }
 
 function make(c: CodeItem, i: number, answers: Answers, stored: BasketItem | null): Item {
@@ -79,17 +82,20 @@ export function checkItems(items: Item[]): CheckItem[] {
   return items.map((i) => {
     const cur = i.answer && "current" in i.answer ? i.answer.current : null;
     const known = i.answer?.k === "found" || (!i.code && !!i.stored);
-    const texts = [...new Set([cur?.ingredients, i.stored?.ing].filter((x): x is string => !!x?.trim()))];
+    const words = cur ? fitInput(cur) : null;
+    const texts = [...new Set([words?.ingredients, i.stored?.ing].filter((x): x is string => !!x?.trim()))];
     const suspicious = (cur && checkSanity(cur.nutrients, cur.ingredients ?? null).state === "suspicious") || i.stored?.suspicious;
     return {
       name: i.title,
       // An unknown item's own name can name the allergen ("Groundnut oil").
       ing: (known ? texts : [i.name ?? i.title, ...texts]).join(". ") || null,
-      allergens: [...(cur?.allergenTags ?? []), ...(i.stored?.allergens ?? [])],
-      traces: [...(cur?.tracesTags ?? []), ...(i.stored?.traces ?? [])],
+      allergens: [...(words?.allergenTags ?? []), ...(i.stored?.allergens ?? [])],
+      traces: [...(words?.tracesTags ?? []), ...(i.stored?.traces ?? [])],
       ...(suspicious ? { suspicious: true } : {}),
       amounts: i.stored?.amounts ?? {},
       ...(known ? {} : { unknown: true }),
+      ...(words && !words.clears ? { clears: false } : {}),
+      ...(words?.estimated ? { estimated: true } : {}),
     };
   });
 }

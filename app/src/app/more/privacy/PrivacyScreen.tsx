@@ -9,6 +9,7 @@ import { liveMembers, useFamily } from "@/family/store";
 import { useRecents } from "@/lib/recents";
 import { deleteEverything, exportAll } from "@/privacy/data";
 import { saveFile } from "@/lib/saveFile";
+import { setSharing, useSharing } from "@/lib/sharePref";
 
 type Notice = { tone: "success" | "error"; title: string } | null;
 
@@ -29,6 +30,7 @@ export function PrivacyScreen() {
   const fam = useFamily();
   const recents = useRecents();
   const { update } = useApp();
+  const sharing = useSharing();
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
@@ -69,6 +71,29 @@ export function PrivacyScreen() {
         <p className="text-[15px] text-ink-2" data-counts>
           {t("privacy.counts", { members, entries })} · {t("privacy.recentCount", { n: recents.length })}
         </p>
+        <Card as="section">
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <h2 id="share-h" className="text-lg font-semibold">{t("privacy.shareTitle")}</h2>
+              <p id="share-d" className="mt-1 text-[15px] text-ink-2">{t("privacy.shareBody")}</p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={sharing}
+              aria-labelledby="share-h"
+              aria-describedby="share-d"
+              onClick={() => {
+                if (!setSharing(!sharing)) setNotice({ tone: "error", title: t("privacy.shareNotKept") });
+              }}
+              className="pressable grid min-h-11 min-w-14 shrink-0 place-items-center"
+            >
+              <span aria-hidden="true" className={`flex h-8 w-14 items-center rounded-full p-1 transition-colors duration-200 ${sharing ? "justify-end bg-primary" : "justify-start bg-ink-3"}`}>
+                <span className="size-6 rounded-full bg-white" />
+              </span>
+            </button>
+          </div>
+        </Card>
         <Block title={t("privacy.onDevice")} items={tList("privacy.deviceRules")} />
         <Block title={t("privacy.onServer")} items={tList("privacy.serverRules")} />
         <Block title={t("privacy.leaves")} items={tList("privacy.leavesRules")} />

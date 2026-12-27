@@ -6,7 +6,7 @@ import { SK } from "./stitchKit";
 import { signInAnonymously } from "@/lib/browser";
 import { t } from "@/lib/i18n";
 
-export function SignInGate({ onSignedIn }: { onSignedIn: () => void }) {
+export function SignInGate({ onSignedIn, title = t("savedAlt.signInTitle"), body = t("savedAlt.signInBody") }: { onSignedIn: () => void; title?: string; body?: string }) {
   const [failed, setFailed] = useState(false);
   const widget = useRef<TurnstileHandle>(null);
   const busy = useRef(false);
@@ -22,9 +22,9 @@ export function SignInGate({ onSignedIn }: { onSignedIn: () => void }) {
     }
   }
   return (
-    <div className={`${SK.card} flex flex-col gap-gutter-sm`} role="group" aria-label={t("savedAlt.signInTitle")}>
-      <p className="font-headline text-title-md text-on-surface">{t("savedAlt.signInTitle")}</p>
-      <p className="font-body text-body-sm text-on-surface-variant">{t("savedAlt.signInBody")}</p>
+    <div className={`${SK.card} flex flex-col gap-gutter-sm`} role="group" aria-label={title}>
+      <p className="font-headline text-title-md text-on-surface">{title}</p>
+      <p className="font-body text-body-sm text-on-surface-variant">{body}</p>
       <Turnstile ref={widget} onToken={(tk) => void token(tk)} onError={() => setFailed(true)} />
       {failed && (
         <p role="alert" className="font-body text-body-sm text-error">

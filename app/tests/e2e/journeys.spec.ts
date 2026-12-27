@@ -52,12 +52,16 @@ test.describe("@journey Scan", () => {
     await expect(page.getByText(/first ingredient is “Dextrose/)).toBeVisible();
   });
 
-  test("SC-05 unknown barcode → recovery flow (never a dead end); photo link keeps the barcode", async ({ page }) => {
+  test("SC-05 unknown barcode → the label photo (never a dead end); the other ways keep the barcode", async ({ page }) => {
     await stubBarcode(page, "404");
     await page.goto("/barcode");
     await typeBarcode(page, "8902579000738");
-    await expect(page.getByRole("heading", { name: /couldn’t find an exact match yet/ })).toBeVisible();
-    await page.getByRole("link", { name: /Photograph the nutrition label/ }).click();
+    await expect(page.getByRole("heading", { name: /You’re the first to scan this!/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Snap the back label" })).toBeVisible();
+    await page.getByRole("button", { name: "Other ways" }).click();
+    for (const way of [/Search by name/, /Type the values/]) await expect(page.getByRole("link", { name: way })).toBeVisible();
+    for (const way of [/Check the barcode digits/, /Name the product yourself/]) await expect(page.getByRole("button", { name: way })).toBeVisible();
+    await page.getByRole("link", { name: /Type the values/ }).click();
     await expect(page).toHaveURL(/\/scan\?barcode=8902579000738/);
     await expect(page.getByText("For barcode 8902579000738", { exact: false })).toBeVisible();
   });
@@ -66,6 +70,7 @@ test.describe("@journey Scan", () => {
     await stubBarcode(page, "404");
     await page.goto("/barcode");
     await typeBarcode(page, "8902579000738");
+    await page.getByRole("button", { name: "Other ways" }).click();
     await page.getByRole("link", { name: /Type the values from the packet/ }).click();
     await expect(page).toHaveURL(/manual=1/);
     await expect(page.getByRole("heading", { name: /type|enter/i }).first()).toBeVisible();
@@ -83,7 +88,8 @@ test.describe("@journey Scan", () => {
     await stubBarcode(page, "404");
     await page.goto("/barcode");
     await typeBarcode(page, "2012345000009");
-    await expect(page.getByText(/is a shop’s own code/)).toBeVisible();
+    await expect(page.getByText(/so only that shop knows it/)).toBeVisible();
+    await expect(page.getByText(/first to scan/)).toHaveCount(0); // we can't know that
   });
 
   for (const [mode, text] of [
@@ -97,7 +103,8 @@ test.describe("@journey Scan", () => {
       await page.goto("/barcode");
       await typeBarcode(page, "8909106018327");
       await expect(page.locator("main:visible [role=alert]").first()).toContainText(new RegExp(text, "i"));
-      await expect(page.getByRole("link", { name: /Photograph the nutrition label/ })).toBeVisible();
+      await expect(page.getByRole(mode === "503" ? "button" : "link", { name: mode === "503" ? "Snap the back label" : /Photograph the nutrition label/ })).toBeVisible();
+      await expect(page.getByText(/first to scan/)).toHaveCount(0);
       await page.getByRole("button", { name: "Try again" }).click();
       await expect(page).toHaveURL(/\/product$/);
       expect(errors.filter((e) => !/Failed to load resource|ERR_INTERNET_DISCONNECTED/.test(e))).toEqual([]);
